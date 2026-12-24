@@ -1562,7 +1562,8 @@ function kick() {
     if (me.shield.snap === undefined) Object.assign(me.shield, { snap: 0, wave: null, how: me.tool === 'dagger' ? shank : me.tool === 'katana' ? runThrough : me.tool === 'pistol' ? (loaded() ? headshot : pummel) : snapNeck });
     return;
   }
-  if (me.blow || me.hurl || me.pitch || holding() || me.kick || me.swing) { me.queued = 'kick'; return; }
+  if (holding()) return;                      // 업어치거나 뺏거나 끝내는 동안 누른 것은 쌓아 두지 않습니다
+  if (me.blow || me.hurl || me.pitch || me.kick || me.swing) { me.queued = 'kick'; return; }
   if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
   else if (foe) me.angle = aimAt(me, foe);
   endSlip(me.slip);
