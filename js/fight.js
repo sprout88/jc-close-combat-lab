@@ -145,7 +145,7 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
     if (foe.act.done || guarded()) continue;               // 공격 하나는 한 번만 맞고, 한번 흘렸으면 다시 맞지 않습니다
     if (def.tool && coverOf().some(c => hits(c.at, c.r, def.tool))) { foe.act.done = true; coverHit(foe.angle); continue; }   // 앞에 세운 적이 무기를 대신 맞습니다. 주먹은 그 너머로 나를 때립니다. 몽둥이는 손잡이까지 걸립니다
     if (slipping()) { if (hits(head) || hits(uprightHead())) { foe.act.done = true; openUp(foe); } }
-    else if (hits(head)) { foe.act.done = true; if (takeHit(foe.angle) && fight.lost && foe.type === 'katana') behead(fight.me.down, head, foe.angle - foe.hand * TAU / 4); }
+    else if (hits(head)) { foe.act.done = true; if (takeHit(foe.angle) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
   }
 }
 // 내딛기. 칼은 찌르는 직선을 따라, 나머지는 보는 쪽으로 나갑니다. 나와 부딪힐 만큼은 나가지 않습니다. 몽둥이는 굵은 끝이 내 머리에 오도록 발을 앞뒤로 맞추므로, 당기기 시작한 뒤에 파고들어야 삽니다
@@ -1971,7 +1971,7 @@ function runSheath(dt) {
   me.noto = was + dt;
   if (was === 0) me.sheath = 0;
   if (past(NOTO.wait)) sound.swing();
-  if (past(NOTO.flick) && fight.bodies.some(o => o.lop)) { const { at, angle } = swordRest(); splashAt(polar(at, angle, 80), angle + 0.5, 9); }
+  if (past(NOTO.flick) && fight.bodies.some(o => o.slash)) { const { at, angle } = swordRest(); splashAt(polar(at, angle, 80), angle + 0.5, 9); }
   if (past(NOTO.slide)) sound.sheathe();
   if (past(NOTO.end)) { me.sheath = 1; me.noto = 0; sound.seated(); }
 }
@@ -2098,12 +2098,12 @@ function dismember(w) {   // 팔(rend)이나 손목(kote) 하나를 잘라 냅�
 }
 const FOREARM = 36;                           // 떨어진 팔의 길이. 시체에 위팔이 남아 있어서 팔뚝만큼입니다
 const maimed = (o, pose) => ({ ...pose, arms: pose.arms.map(([joint, hand], i) => !i ? [joint, hand] : o.maim.whole ? [joint] : [joint, blend(joint, hand, 0.35)]) });   // 잘린 팔은 짧게 남습니다
-function slay(foe, way) {                   // 일본도에 베인 적: 목이 떨어지고, 몸은 그 자리에 무너집니다
+function slay(foe, way) {                   // 일본도에 베인 적: 그 자리에 무너지고, 몸통에 대각선으로 베인 자국이 남습니다
   const { swing: w } = fight.me, head = foeHead(foe), sway = w?.tool === 'katana' && foe.open > 0;
-  splashAt(head, way, 24);
+  splashAt(head, way, 14);
   sound.cut();
   const item = drop(foe);
-  behead(fight.bodies.at(-1), head, way);
+  fight.bodies.at(-1).slash = Math.random() < 0.5 ? -1 : 1;   // 그어진 쪽
   wear();
   if (sway) takeLoot(item, SWING[w.tool].end - w.t);
 }
@@ -2179,21 +2179,8 @@ function poseOf({ t, pose, flip, grip, how, impale }) {
   if (t < DROP.knee) return blend(how === 'sever' ? CLUTCH : STAND, KNEEL, Ease.quadIn(t / DROP.knee));
   return blend(KNEEL, how === 'stab' ? CURLED : how === 'sever' ? BLED : SLUMPS[pose], Ease.cubicIn(clamp((t - DROP.knee - DROP.hang) / DROP.fall, 0, 1)));
 }
-/* 일본도에 베인 몸: 머리는 칼이 지나간 쪽으로 떨어져 구르다 멈추고, 몸에서는 피가 몇 번 솟습니다 */
-const LOP = { roll: 0.6, gush: 0.9 };
-function behead(body, at, way) {
-  const to = polar(at, way + (Math.random() - 0.5) * 0.7, 62 + Math.random() * 40);
-  fence(to);
-  body.lop = { t: 0, from: vec(at.x, at.y), to };
-}
-const lopAt = ({ t, from, to }) => { const p = Ease.cubicOut(Math.min(1, t / LOP.roll)); return vec(mix(from.x, to.x, p), mix(from.y, to.y, p)); };
-function gush(o, at, dt) {
-  const beat = Math.floor(o.lop.t / 0.15);
-  o.lop.t += dt;
-  if (o.lop.t < LOP.gush && Math.floor(o.lop.t / 0.15) > beat) splashAt(polar(at, o.angle, (poseOf(o).torso[1] + 8) * BODY_K), o.angle + (Math.random() - 0.5) * 1.2, 6);
-}
+const LOP = { roll: 0.6, gush: 0.9 };         // 잘린 팔이 구르는 시간과 피가 솟는 시간
 function sink(o, at, dt) {
-  if (o.lop) gush(o, at, dt);
   if (o.maim) {                               // 잘린 팔에서 몇 번 솟습니다
     const beat = Math.floor(o.maim.t / 0.14);
     o.maim.t += dt;

@@ -377,8 +377,16 @@ function drawHead(o) {
   ctx.globalAlpha = 1;
 }
 
+function drawSlash([back, front], way) {      // 등이나 가슴에 비스듬히 그어진 상처. 몸이 갈라져 보이지 않게 몸통 가장자리까지는 닿지 않고, 양 끝이 뾰족합니다
+  const mid = (back + front) / 2, far = clamp((front - back) / 2, 3.5, 6), high = 4 * way, wide = 0.9;
+  ctx.fillStyle = pen.paper;
+  ctx.beginPath();
+  ctx.moveTo(mid + far, -high);
+  ctx.quadraticCurveTo(mid + wide, wide * way, mid - far, high);
+  ctx.quadraticCurveTo(mid - wide, -wide * way, mid + far, -high);
+  ctx.fill();
+}
 function drawBody(o, ink) {
-  if (o.lop) { const { x, y } = lopAt(o.lop); paint(ctx, disc(x, y, HEAD_R * (o.size ?? 1)), ink, 6.5); }   // 떨어져 나간 머리
   if (o.maim) {                               // 떨어져 나간 팔이나 손
     const { t, from, to, angle, long, spin } = o.maim, p = Ease.cubicOut(Math.min(1, t / LOP.roll)), at = blend(from, to, p), tip = polar(at, angle + spin * p, mix(long, Math.min(long, FOREARM), p));   // 뻗었던 팔은 떨어지며 오므라듭니다
     ctx.lineCap = 'round';
@@ -402,7 +410,8 @@ function drawBody(o, ink) {
     ctx.restore();
   };
   if (sword && o.impale && o.t < DROP_TIME) blade('katana');
-  withPen({ ink }, () => sprawl(o.maim ? maimed(o, poseOf(o)) : o.lop ? { ...poseOf(o), head: null } : poseOf(o), sword && (() => blade(stuck === 'katana' ? 'longHilt' : stuck))));
+  const pose = o.maim ? maimed(o, poseOf(o)) : poseOf(o);
+  withPen({ ink }, () => sprawl(pose, () => { if (o.slash) drawSlash(pose.torso, o.slash); if (sword) blade(stuck === 'katana' ? 'longHilt' : stuck); }));
   if (stuck === 'dagger') {
     ctx.rotate(0.3);
     ctx.scale(HELD_SCALE / size, HELD_SCALE / size);

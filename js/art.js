@@ -169,6 +169,5 @@ function sprawl({ torso: [back, front], head, arms, legs }, over) {   // over는
     ctx.stroke(body);
   }
   if (over) over();
-  if (head) { paint(ctx, disc(...head, 7.5), pen.ink, 3.4); return; }
-  paint(ctx, disc(front + 8, 0, 3.6), pen.ink, 1.6);   // 목이 잘린 몸: 목의 밑동만 남습니다
+  paint(ctx, disc(...head, 7.5), pen.ink, 3.4);
 }
