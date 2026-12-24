@@ -1,0 +1,429 @@
+// 적: 당겼다가 뻗는 공격, 총알, 무기 줍기, 차례와 걸음
+
+/* ───────── 적의 공격: 트윈 셋을 이어 붙인 것 ───────── */
+// 지금의 값. -1은 다 당긴 것, 0은 쉬는 자리, 1은 다 뻗은 것
+function pullOf(foe) {
+  const { act, def } = foe;
+  if (!act || act.phase === 'pick') return 0;
+  const [time, curve] = def[act.phase], p = Ease[curve](clamp(act.t / time, 0, 1));
+  return act.phase === 'wind' ? -p : act.phase === 'out' ? mix(-1, 1, p) : 1 - p;
+}
+// 탄의 자리: 손에서 끝까지의 선분입니다. 주먹은 점입니다.
+const BAT_HAND = 54, HIP = 24;               // 몽둥이를 쥔 손이 도는 거리, 칼을 빼 두는 허리의 옆 거리
+const LONG = { knife: 53, bat: 77, katana: 98 };   // 손에서 끝까지의 길이에서 굵기의 절반을 뺀 것
+const longOf = def => def.stub ? 34 : LONG[def.tool];
+const BITE = { bat: 39, katana: 48 };         // 휘두르는 무기에서 맞는 부분이 시작되는, 손에서의 거리
+const biteOf = def => def.stub ? 13 : BITE[def.tool];
+const CHOP = 140;                             // 일본도가 내딛어 맞추려는 거리. 이보다 가까우면 내딛지 않습니다
+const BARREL = 8 + BAT_HAND + (BITE.bat + LONG.bat) / 2;   // 적의 가운데에서 몽둥이의 굵은 끝 한가운데까지의 거리
+const KENDO = { rest: 0.1, high: 18, back: -0.8, fall: 0.35 };   // 겨눌 때 칼끝이 벌어진 각도, 치켜든 손의 자리(이마 앞), 뒤로 넘어간 칼이 보이는 길이, 휘두르는 동안 중 칼이 다 떨어지는 때
+/* 적이 쥔 무기의 자리: 쥔 손(a), 끝(b), 방향(angle), 위에서 보아 짧아진 정도(short), 맞는 부분이 시작되는 자리(bite).
+   hub는 숙인 정도에 흔들리지 않는 중심입니다. 그래야 길이 정확한 원호와 직선이 됩니다. */
+function weaponOf(foe, v = pullOf(foe)) {
+  const { def } = foe, hub = polar(foe, foe.angle, 8);
+  if (def.tool === 'katana') return katanaOf(foe, v, hub);
+  if (def.arc) return batOf(foe, v, hub);
+  if (foe.type === 'gun') return pistolOf(foe, v, hub);
+  if (foe.type === 'knife') return knifeOf(foe, v, hub);
+  const side = foe.hand * mix(15, v > 0 ? 3 : 24, Math.abs(v)), a = beside(chestOf(foe), foe.angle, v < 0 ? mix(33, -6, -v) : mix(33, def.reach ?? 104, v), side);
+  return { a, b: a, angle: foe.angle };
+}
+const swayOfFoe = foe => foe.act ? 0 : -Math.sin(foe.step) * foe.hand * foe.gait * 5;   // 걸음에 맞춰 흔들리는 손
+function katanaOf(foe, v, hub) {              // 치켜들면 위에서 본 칼은 짧아지다가 머리 뒤로 넘어가고(short가 음수), 내려치면 앞으로 떨어져 다 펴진 뒤 작은 부채꼴(arc)만큼 베어 내립니다
+  const { def } = foe, out = foe.act?.phase === 'out', k = (v + 1) / 2, fall = Ease.quadIn(Math.min(1, k / KENDO.fall)), up = Math.max(0, -v), rest = foe.act ? 0 : -Math.sin(foe.step) * foe.gait * 3;
+  const turn = out ? mix(def.arc, -def.arc, span(k, KENDO.fall, 1)) : v < 0 ? mix(KENDO.rest, def.arc, up) : mix(KENDO.rest, -def.arc, v), angle = foe.angle + turn * foe.hand;
+  const short = out ? mix(KENDO.back, 1, fall) : mix(1, KENDO.back, up), far = out ? mix(KENDO.high, def.hold, fall) : v < 0 ? mix(34, KENDO.high, up) : mix(34, def.hold, v);
+  const a = polar(polar(hub, angle, far), foe.angle + TAU / 4, rest);
+  return { a, b: polar(a, angle, longOf(def) * short), angle, short, bite: polar(a, angle, biteOf(def) * short) };
+}
+function batOf(foe, v, hub) {                 // hub를 중심으로 같은 거리에서 돕니다
+  const { def } = foe, phase = foe.act?.phase, rest = 0.45, turn = v < 0 ? mix(rest, def.arc, -v) : mix(rest, -def.arc, v), angle = foe.angle + turn * foe.hand;
+  const a = polar(hub, angle, phase === 'out' ? BAT_HAND : mix(34, BAT_HAND, Math.abs(v))), lay = angle + (phase === 'wind' ? foe.hand * 0.4 * Math.sin(Math.PI * -v) : 0);
+  return { a, b: polar(a, lay, LONG[def.tool]), angle: lay, bite: polar(a, lay, BITE[def.tool]) };
+}
+function pistolOf(foe, v, hub) {              // 평소에는 총구를 내려 들고 있다가, 당기는 동안 곧게 겨누고, 쏘면 반동으로 밀립니다
+  const { def } = foe, { t = 0, tilt = 0, phase } = foe.act ?? {}, up = Math.max(foe.level, phase === 'out' ? 1 : phase === 'wind' ? Ease.backOut(Math.min(1, t / def.wind[0] / 0.5)) : v), jolt = phase === 'out' ? kickOf(t) : phase === 'back' ? kickOf(def.out[0] + t) : 0;
+  const load = foe.reload > 0 ? clamp(Math.min(foe.reload / def.reload / 0.12, (1 - foe.reload / def.reload) / 0.1), 0, 1) : 0;   // 재장전하느라 총을 기울인 정도
+  const a = beside(hub, foe.angle, mix(26, 60, up) - 18 * jolt + swayOfFoe(foe), foe.hand * mix(14, 0, up)), angle = foe.angle - foe.hand * mix(0.9 * (1 - up), 0.55, load) + tilt * jolt, short = Math.min(1, mix(mix(0.7, 1, up), 1, load));
+  return { a, b: polar(a, angle, MUZZLE * short), angle, short };
+}
+function knifeOf(foe, v, hub) {               // 평소에는 칼을 허리 옆에 붙여 숨기듯 들고, 빈손을 앞에 둡니다. 당길 때 칼을 더 빼고, 찌를 때는 허리에서 상대까지 한 직선으로 나갑니다
+  const out = foe.act?.phase === 'out', slant = foe.slant ?? 0.17, long = foe.def.reach + 18, rest = [4, 28], hip = [-18, HIP], far = [hip[0] + long * Math.cos(slant), hip[1] - long * Math.sin(slant)];   // [앞으로, 옆으로]
+  const [ahead, aside] = out ? blend(hip, far, (v + 1) / 2) : blend(rest, v < 0 ? hip : far, Math.abs(v)), aim = out ? 1 : Math.min(1, Math.abs(v) * 1.6);
+  const angle = foe.angle + foe.hand * mix(-0.32, -slant, aim), a = beside(hub, foe.angle, ahead + swayOfFoe(foe), foe.hand * aside), short = mix(0.72, 1, aim);   // 늘어뜨린 칼은 위에서 짧아 보입니다
+  return { a, b: polar(a, angle, LONG.knife * short), angle, short, bite: polar(a, angle, 9) };
+}
+/* 맞았는지: 내 머리인 원이 그려진 주먹이나 무기의 윤곽과 겹치는지 봅니다.
+   윤곽을 머리의 지름만큼 굵게 그은 선이나 그 안쪽에 머리의 가운데가 들어 있으면 겹친 것입니다. */
+const probe = document.createElement('canvas').getContext('2d');
+probe.lineJoin = probe.lineCap = 'round';
+const HELD_SCALE = 2.6;                       // 무기를 그리는 크기
+function touchesTool(head, id, at, angle, scale, r = HEAD_R, short = 1) {   // short는 세워져서 짧아 보이는 정도. 아직 높이 있는 칼은 닿지 않습니다
+  if (short < 0.5) return false;
+  const { k, x, y, body } = TOOLS[id], dx = head.x - at.x, dy = head.y - at.y, cos = Math.cos(angle), sin = Math.sin(angle);
+  const px = ((dx * cos + dy * sin) / scale / short) / k + x, py = (dy * cos - dx * sin) / scale / k + y;   // 무기를 그린 칸 안의 자리로 바꿉니다
+  probe.lineWidth = 2 * r / (scale * k);
+  return probe.isPointInPath(body, px, py) || probe.isPointInStroke(body, px, py);
+}
+function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나누어 봅니다. 빠른 주먹이 머리를 건너뛰지 않습니다
+  const { def, swept: [v0, v1] } = foe, head = headOf(fight.me), n = 8;
+  foe.swept = null;
+  for (let i = 1; i <= n; i++) {
+    const k = i / n, w = weaponOf({ ...foe, x: mix(was.x, foe.x, k), y: mix(was.y, foe.y, k), act: { phase: 'out' } }, mix(v0, v1, k));
+    if (i === n && !(w.short < 0.5)) fight.ghosts.push({ a: w.bite ?? w.a, b: w.b, r: def.r, age: 0 });
+    const hits = (at, r = HEAD_R, part = def.bite) => part === 'tip' && w.short < 0.95 ? false : def.tool ? touchesTool(at, part ?? def.tool, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
+    if (foe.act.done || guarded()) continue;               // 공격 하나는 한 번만 맞고, 한번 흘렸으면 다시 맞지 않습니다
+    if (def.tool && coverOf().some(c => hits(c.at, c.r, def.tool))) { foe.act.done = true; coverHit(foe.angle); continue; }   // 앞에 세운 적이 무기를 대신 맞습니다. 주먹은 그 너머로 나를 때립니다. 몽둥이는 손잡이까지 걸립니다
+    if (slipping()) { if (hits(head) || hits(uprightHead())) { foe.act.done = true; openUp(foe); } }
+    else if (hits(head)) { foe.act.done = true; if (takeHit(foe.angle) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
+  }
+}
+// 내딛기. 칼은 찌르는 직선을 따라, 나머지는 보는 쪽으로 나갑니다. 나와 부딪힐 만큼은 나가지 않습니다. 몽둥이는 굵은 끝이 내 머리에 오도록 발을 앞뒤로 맞추므로, 당기기 시작한 뒤에 파고들어야 삽니다. 일본도는 물러서지 않으므로 처음부터 붙어 있어도 맞지 않습니다
+const strideOf = foe => { const { def } = foe, far = dist(foe, fight.me); return def.tool === 'bat' ? clamp(far - BARREL, -def.step, def.step) : def.bite === 'tip' ? clamp(far - CHOP, 0, def.step) : Math.min(def.step, Math.max(0, far - gapOf(foe))); };
+const wayOf = foe => foe.angle - (foe.type === 'knife' ? foe.hand * (foe.slant ?? 0.17) : 0);
+const stepOf = (foe, p) => polar(foe.act.from ?? foe, wayOf(foe), (foe.act.step ?? strideOf(foe)) * p);
+function runAct(foe, dt) {
+  const { act, def } = foe;
+  act.t += dt;
+  if (act.phase === 'pick') { scoopOn(foe, dt); return; }
+  const [time, curve] = def[act.phase];
+  if (def.arc && act.phase === 'wind') { Object.assign(foe, stepOf(foe, Math.min(1, act.t / time))); fence(foe); }   // 몽둥이는 당기면서 내딛고, 휘두르는 동안은 발을 붙입니다
+  if (act.phase === 'wind') {                 // 방향은 당기기 시작할 때 정해졌습니다. 총이 아니면 내가 움직여도 따라오지 않습니다
+    if (def.track && act.t < time - def.lock) foe.angle = turnTo(foe.angle, foresee(foe), easeTo(dt, def.track));
+    if (act.t < time) return;
+    Object.assign(act, { phase: 'out', t: 0, from: vec(foe.x, foe.y), step: strideOf(foe) });
+    foe.type === 'gun' ? fire(foe) : foe.type === 'katana' ? sound.slash() : sound.swing();
+    return;
+  }
+  if (act.phase === 'out') {
+    const p = Ease[curve](Math.min(1, act.t / time)), before = Ease[curve](clamp((act.t - dt) / time, 0, 1));
+    if (def.step && !def.arc) { Object.assign(foe, stepOf(foe, p)); fence(foe); }
+    if (foe.type !== 'gun') foe.swept = [mix(-1, 1, before), mix(-1, 1, p)];   // 자리와 자세가 다 정해진 뒤에 맞았는지 봅니다
+    if (act.t >= time) Object.assign(act, { phase: 'back', t: 0 });
+    return;
+  }
+  if (act.t < time) return;
+  foe.act = null;
+  foe.turn = false;
+  foe.rest = 0.3 + Math.random() * 0.6;
+  foe.hand *= def.tool ? 1 : -1;              // 주먹은 번갈아 씁니다
+}
+/* 총: 쏘는 순간 겨눈 줄에서 처음 닿는 것이 바로 맞습니다. 총알은 날아다니지 않고, 지나간 자국만 잠깐 남습니다. 총마다 남은 총탄이 있고, 빼앗거나 주우면 그대로 이어서 씁니다.
+   총탄이 떨어진 적은 총을 버리고 주먹으로 싸웁니다. */
+const MUZZLE = 30;                            // 쥔 손에서 총구까지의 거리
+const GUN = { gap: 0.3, hold: 46, r: 3 };   // 내가 쏠 때: 다음 발까지의 시간, 가슴에서 총을 쥔 손까지의 거리, 총알 굵기의 절반
+// 반동: 확 튕겼다가, 겨눈 자리를 조금 지나쳐 돌아옵니다. t는 쏜 뒤의 시간. tiltNow는 총구가 튀는 각도로, 쏠 때마다 다릅니다
+const kickOf = t => t < 0.035 ? Ease.quadOut(t / 0.035) : 1 - Ease.backOut(Math.min(1, (t - 0.035) / 0.235));
+const tiltNow = () => (Math.random() < 0.5 ? -1 : 1) * (0.16 + Math.random() * 0.16);
+const shove = (o, angle, far) => Object.assign(o, { lean: polar(o.lean, angle + Math.PI, far) });   // 반동에 상체가 뒤로 밀렸다가 돌아옵니다
+const RAISE = 0.26;                           // 꺼내거나 주운 총을 허리에서 들어 겨누는 시간
+const aimed = foe => weaponOf({ ...foe, act: { phase: 'out' } }, -1);   // 다 겨눈 총
+function fire(foe) {
+  const { b, angle } = aimed(foe), from = vec(foe.x, foe.y), tip = dist(from, b), far = wallAt(from, angle);   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
+  const ray = (at, till = far, size = 1) => rayHit(from, angle, till, foe.def.r, at, size), trail = end => { if (end > tip) trailAt(b, polar(from, angle, end), COLOR.red); };
+  foe.clip--;
+  foe.act.tilt = tiltNow();
+  sparkAt(b, angle, 5, COLOR.red);
+  sound.shot();
+  shove(foe, angle, 16);
+  const hit = guarded() ? null : ray(headOf(fight.me)), dodged = slipping() && (hit ?? ray(uprightHead())) !== null;
+  const cover = coverOf().map(c => ray(c.at, hit ?? far, c.r / HEAD_R)).filter(d => d !== null);
+  if (cover.length) {                         // 앞에 세운 적이 대신 맞습니다
+    trail(Math.min(...cover));
+    coverHit(angle);
+    return;
+  }
+  trail(dodged ? far : hit ?? far);
+  if (hit !== null && !dodged) takeHit(angle);   // 총알은 피해도 팔이 파래지지 않습니다. 총은 앞에서 피하며 비틀어야 팔이 파래집니다(parry)
+  else sparkAt(polar(from, angle, far), angle + Math.PI, 5, COLOR.grey);
+}
+/* 재장전: 적은 clip발을 쏘면 그 자리에 서서, 빈 탄피를 털어 내고, 허리에서 새 탄창을 꺼내 끼우고, 슬라이드를 당깁니다. 그동안 쏘지 못합니다. 때는 모두 reload에 대한 비율입니다. 탄피는 보이기만 합니다 */
+const LOAD = { shed: 0.16, waist: 0.4, seat: 0.6, rack: 0.8, home: 0.88 };
+function reloadOn(foe, dt, to) {
+  const { def } = foe, before = foe.reload / def.reload, now = (foe.reload += dt) / def.reload, at = mark => before < mark && now >= mark;
+  foe.angle = turnTo(foe.angle, to, easeTo(dt, 8));
+  foe.vx = foe.vy = 0;
+  if (at(LOAD.shed)) { sound.shed(); const { a } = weaponOf(foe); for (let i = 0; i < def.clip; i++) shellAt(a, foe.angle + foe.hand * TAU / 4); }
+  if (at(LOAD.waist - 0.12)) sound.reach();
+  if (at(LOAD.seat)) sound.seat();
+  if (at(LOAD.rack)) sound.draw();
+  if (at(LOAD.home)) sound.shut();
+  if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
+}
+// 고개를 뺀 동안에는 총을 한 손으로 뻗어 옆으로 눕혀 쥡니다. 그 정도(0~1)
+const cantOf = me => me.slip && !me.shield && !me.pitch && !me.swing && !me.whip && !me.twist ? Ease.cubicOut(Math.min(1, me.slip.k * 1.8)) : 0;
+const CANT = 20;                              // 그때 팔을 더 뻗는 거리
+const loaded = () => RULES.endless || fight.me.rounds > 0;
+function shoot() {
+  const me = fight.me;
+  if (!loaded()) { sound.dry(); return; }
+  const lock = me.shield?.lock, over = lock ? lockGun() : me.shield && shieldGun(), angle = over ? over.angle : me.angle, from = lock ? polar(over.at, angle, -GUN.hold) : over ? over.at : chestOf(me), tip = (over && !lock ? 0 : GUN.hold + CANT * cantOf(me)) + MUZZLE, b = polar(from, angle, tip);   // 붙잡은 적의 어깨 너머로 쏠 때는 총을 쥔 손에서부터 나갑니다
+  if (!RULES.endless) me.rounds--;
+  Object.assign(me, { shot: { t: 0, tilt: tiltNow() }, raise: null });
+  sparkAt(b, angle, 5, COLOR.orange);
+  sound.shot();
+  let far = wallAt(from, angle), foe = null;   // 가슴에서부터 살펴서, 총구보다 가까이 붙은 적도 맞습니다
+  for (const f of fight.foes) if (!f.caught) { const hit = rayHit(from, angle, far, GUN.r, foeHead(f), f.size); if (hit !== null) { far = hit; foe = f; } }   // 가장 가까운 한 명만 맞습니다
+  const end = polar(from, angle, far);
+  if (!lock) shove(me, angle, 13);            // 붙든 채 쏠 때는 적의 팔에 버텨서 머리가 밀리지 않습니다
+  if (far > tip) trailAt(b, end, COLOR.orange);
+  if (!foe) { sparkAt(end, angle + Math.PI, 5, COLOR.grey); return; }
+  const wound = headOf(foe);
+  foe.open = 0;
+  land(foe, angle, 'shot');
+  splashAt(wound, angle, 16);              // 뚫고 나간 쪽으로 튑니다
+  splashAt(wound, angle + Math.PI, 4);
+}
+function wallAt(from, angle) {                // 그 방향으로 벽까지의 거리
+  const { w, h } = ring(), edge = WALL / fight.zoom, x = Math.cos(angle), y = Math.sin(angle);
+  return Math.max(0, Math.min(x > 0 ? (w - edge - from.x) / x : x < 0 ? (edge - from.x) / x : Infinity, y > 0 ? (h - edge - from.y) / y : y < 0 ? (edge - from.y) / y : Infinity));
+}
+function rayHit(from, angle, far, r, head, size = 1) {   // 굵기가 r인 줄이 머리에 처음 닿는 거리. 안 닿으면 null
+  const x = head.x - from.x, y = head.y - from.y, along = x * Math.cos(angle) + y * Math.sin(angle), off = Math.abs(y * Math.cos(angle) - x * Math.sin(angle)), room = HEAD_R * size + r;
+  if (off >= room || along < 0) return null;
+  const at = Math.max(0, along - Math.sqrt(room ** 2 - off ** 2));
+  return at < far ? at : null;
+}
+const bared = foe => ({ from: foe.from ?? foe.type, type: 'fist', def: FOES.fist, rounds: undefined, clip: undefined, reload: 0, still: false });   // 무기를 잃고 맨주먹이 된 적. 탄창도 함께 잊어야, 재장전하던 총을 잃은 적이 다시 덤빕니다
+const BOUNCE = 165;                           // 튀어 온 총이 떨어지는, 나와의 거리. 손이 닿는 거리(STEEL.pull)보다 멀어서 걸어가 주워야 합니다
+function disarm(foe, bounce = false) {        // 쥐고 있던 무기를 옆에 떨어뜨리고 맨주먹이 됩니다. 칼과 총은 주울 수 있습니다. bounce면 총은 내 쪽으로 튀어, 몇 걸음 앞에 떨어집니다. 가까운 적의 총은 비스듬히 옆으로 튑니다
+  const { tool } = foe.def, { me } = fight, far = dist(me, foe), mine = bounce && tool === 'pistol';
+  if (!tool) return;
+  const from = polar(foe, foe.angle, 30), to = mine ? polar(me, aimAt(me, foe) + (Math.random() < 0.5 ? -1 : 1) * (far < BOUNCE + 60 ? 0.9 + Math.random() * 0.4 : Math.random() * 0.45), BOUNCE) : polar(foe, foe.angle + 1.2 * foe.hand, 62);
+  fence(to);
+  layKnife({ x: from.x, y: from.y, angle: foe.angle + 0.8, from, to, t: 0, tool, rounds: foe.rounds, ...(mine && { hop: 0.3 + dist(from, to) / 1400, turn: foe.angle + 0.8 }) });   // hop은 튀어 오는 시간
+  Object.assign(foe, { ...bared(foe), ...HALT });
+}
+function layKnife(knife) {                     // 바닥이 어지럽지 않게, 너무 많으면 적이 놓친 오래된 것부터 치웁니다
+  fight.knives.push(knife);
+  if (fight.knives.length > 24) fight.knives.splice(Math.max(0, fight.knives.findIndex(o => !o.mine)), 1);
+}
+function runShots(dt) {                       // 내가 던진 칼과 총은 빠르게 떠나서 점점 느려지고 다 가면 떨어집니다
+  const { w, h } = ring(), edge = WALL / fight.zoom;
+  for (const s of fight.shots) {
+    const was = vec(s.x, s.y);
+    const p = Ease.quadOut(Math.min(1, (s.t += dt) / s.time));
+    Object.assign(s, lerp(s.from, s.to, p));
+    if (s.tool === 'pistol' || s.tool === 'bat') s.spin = p * (s.tool === 'bat' ? 15 : 24);
+    flyMine(s, was);
+    if (s.t >= s.time || s.x < edge || s.y < edge || s.x > w - edge || s.y > h - edge) {
+      if (!s.gone) { landItem(s); sound.click(); }   // 빗나가면 바닥에 떨어집니다
+      s.gone = true;
+    }
+  }
+  fight.shots = fight.shots.filter(s => !s.gone);
+}
+function landItem({ x, y, angle, spin = 0, tool, rounds }) {
+  const item = { x, y, angle: angle + spin, mine: true, tool, rounds };
+  fence(item);
+  if (rounds < 0) item.rounds = 0;            // 이미 부러진 것을 던졌으면 그대로 떨어집니다
+  else if (spent(item)) shatter(item, angle); // 마지막 한 번을 던진 일본도는 떨어지며 부러집니다
+  layKnife(item);
+}
+
+/* ───────── 적의 움직임 ───────── */
+// 가는 길을 막은 적이 있으면 그 둘레로 돌아가는 방향. 한번 정한 쪽으로 끝까지 돕니다
+function around(foe, go, dt) {
+  const ahead = fight.foes.filter(o => o !== foe && dist(foe, o) < between(foe, o) + 16 && Math.cos(aimAt(foe, o) - go) > 0.35).sort((a, b) => dist(foe, a) - dist(foe, b))[0];
+  if (!ahead) { foe.round = 0; foe.stuck = Math.max(0, foe.stuck - dt); return go; }
+  const to = aimAt(foe, ahead);
+  foe.round ||= Math.sin(go - to) < 0 ? -1 : 1;
+  foe.stuck += dt;
+  if (foe.stuck > 1.5) {                      // 둘러싸여 들어갈 틈이 없으면 다음 적에게 차례를 넘깁니다
+    Object.assign(foe, { stuck: 0, round: 0 });
+    if (foe.turn) Object.assign(foe, { turn: false, rest: 0.6 });
+  }
+  return to + foe.round * TAU / 4;
+}
+// 그래도 겹친 적들을 떼어 놓습니다. 공격 중인 적은 표시한 자리가 어긋나지 않게 두고 다른 쪽이 비킵니다
+function spread() {
+  const { foes } = fight;
+  foes.forEach((a, i) => foes.slice(i + 1).forEach(b => {
+    const over = between(a, b) - dist(a, b);
+    if (over <= 0 || a.caught || b.caught || a.fly || b.fly) return;
+    const angle = aimAt(a, b), share = !!a.act === !!b.act ? 0.5 : a.act ? 0 : 1;
+    Object.assign(a, polar(a, angle + TAU / 2, over * share));
+    Object.assign(b, polar(b, angle, over * (1 - share)));
+    fence(a);
+    fence(b);
+  }));
+}
+/* 적의 무기 줍기: 바닥에 떨어졌거나 쓰러진 사람에게 꽂힌 무기가 나보다 그 적에게 더 가까우면, 달려가 집습니다. 가는 동안 내가 더 가까워지면 그만둡니다.
+   총 든 적은 줍지 않습니다. 장전된 총은 나머지가 모두 줍고(들고 있던 무기는 버립니다), 칼과 몽둥이는 빈손인 적만 줍습니다. 빈 총은 아무도 줍지 않습니다.
+   무기 하나에는 가장 가까운 한 명만 갑니다. 집으려고 몸을 굽힌 동안(act의 'pick') 맞으면 줍지 못합니다. */
+const SCOOP = { near: 64, grab: 0.2, end: 0.5 };   // 손을 뻗기 시작하는 거리, 무기를 쥐는 때, 자세를 다 잡는 때
+const TYPE_OF = { dagger: 'knife', bat: 'bat', katana: 'katana', pistol: 'gun' };   // 그 무기를 쥔 적의 종류
+const kindOf = o => o.stuck ?? o.tool;
+const looseArms = () => [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.stuck !== 'splinter' && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && o.tool !== 'shard')];   // 집을 수 있게 놓여 있는 무기. 부러진 일본도(내구도 0)도 집을 수 있습니다
+function scavenge() {                         // 누가 무엇을 주우러 갈지 정합니다. 총이 먼저이고, 그다음은 가까운 순서입니다
+  const { me, foes } = fight, arms = looseArms(), taken = new Set(foes.map(f => f.act?.phase === 'pick' && f.act.item));
+  for (const f of foes) f.goal = null;
+  if (fight.lost) return;
+  const free = foes.filter(f => f.type !== 'gun' && !f.stun && !f.act && !f.open && !f.shrug && !(f.scared > 0) && !f.caught), pairs = [];
+  for (const item of arms) {
+    const gun = kindOf(item) === 'pistol', mine = dist(me, item);
+    if (gun && !(item.rounds > 0 || RULES.endless)) continue;
+    for (const foe of free) { const far = dist(foe, item); if (far < mine && (gun || !foe.def.tool)) pairs.push({ foe, item, gun, far }); }
+  }
+  for (const { foe, item } of pairs.sort((a, b) => b.gun - a.gun || a.far - b.far)) {
+    if (foe.goal || taken.has(item)) continue;
+    taken.add(item);
+    Object.assign(foe, { goal: item, turn: false, still: false });
+  }
+}
+function fetchArm(foe, dt) {                  // 무기 쪽으로 달려가, 손이 닿으면 집기 시작합니다
+  const { goal } = foe, pace = paceOf(foe), far = dist(foe, goal), to = aimAt(foe, goal), k = easeTo(dt, 8);
+  foe.angle = turnTo(foe.angle, to, k);
+  if (far < SCOOP.near && (far < 20 || Math.abs(bend(foe.angle, to)) < 0.5)) {
+    if (foe.def.tool) disarm(foe);            // 쥐던 것은 옆에 버립니다
+    Object.assign(foe, { goal: null, hand: 1, vx: 0, vy: 0, round: 0, stuck: 0, rest: 0.3 + Math.random() * 0.5, act: { phase: 'pick', t: 0, item: goal, spot: vec(goal.x, goal.y), got: false } });
+    return;
+  }
+  const path = around(foe, to, dt), speed = far < SCOOP.near - 10 ? 0 : (foe.def.walk + 80) * pace;
+  foe.vx = mix(foe.vx, Math.cos(path) * speed, k);
+  foe.vy = mix(foe.vy, Math.sin(path) * speed, k);
+  foe.x += foe.vx * dt;
+  foe.y += foe.vy * dt;
+}
+function scoopOn(foe, dt) {
+  const { act } = foe, { item, spot } = act, tool = kindOf(item);
+  foe.angle = turnTo(foe.angle, aimAt(foe, act.got ? fight.me : spot), easeTo(dt, 12));
+  if (!act.got && act.t >= SCOOP.grab) {
+    if (item.pulled || !fight.knives.includes(item) && !fight.bodies.includes(item)) { foe.act = null; return; }   // 그새 내가 집어 갔습니다
+    const type = TYPE_OF[tool], def = spent(item) ? STUB : FOES[type];
+    item.pulled = act.got = true;
+    fight.knives = fight.knives.filter(o => o !== item);
+    Object.assign(foe, { type, def, rounds: item.rounds, clip: tool === 'pistol' ? Math.min(def.clip, item.rounds) : undefined, reload: 0, level: 0 });   // 한 발 남은 총이면 한 발 쏘고 재장전합니다
+    tool === 'pistol' ? sound.draw() : sound.click();
+  }
+  if (act.t >= SCOOP.end) foe.act = null;
+}
+const scoopK = ({ t, got }) => got ? Ease.cubicInOut(span(t, SCOOP.grab, SCOOP.end)) : 0;   // 쥔 뒤에 평소의 자세로 돌아온 정도
+// 차례를 받은 적만 다가와 때리고, 나머지는 서서 기다립니다. 차례는 박자에 맞춰 하나씩 나누어 줍니다.
+function direct(dt) {
+  const { rush, beat } = RULES, { foes, me } = fight;
+  const wary = me.shield && !me.shield.lock && !me.shield.foe.dead, dares = f => !wary || !me.tool && f.type === 'fist';   // 내가 맨손이면, 주먹 쥔 적은 붙잡힌 동료를 피해 나를 때릴 수 있어 그대로 덤빕니다
+  if (wary) {                                 // 같은 편을 끌어안아 방패로 삼으면 무기를 든 적은 공격하지 못합니다. 당기던 공격도 거두고, 총 든 적은 겨누기만 합니다. 팔만 꺾어 붙든 동안은 몸이 가려지지 않아 평소처럼 덤비고, 시체 앞에서는 아무도 머뭇거리지 않습니다
+    for (const f of foes) if (!dares(f) && f.turn && (!f.act || f.act.phase === 'wind')) Object.assign(f, { turn: false, act: null, still: false });
+    if (!foes.some(f => !f.caught && dares(f))) { fight.beat = 0.3; return; }   // 풀려난 뒤에 다시 덤비기까지의 틈
+  }
+  fight.beat -= dt;
+  if (guarded() || fight.beat > 0 || foes.filter(f => f.turn).length >= rush) return;
+  const next = foes.filter(f => dares(f) && !f.turn && !f.stun && f.rest <= 0 && !(f.clip <= 0) && !(f.scared > 0) && !f.goal && !f.act).sort((a, b) => dist(a, me) - dist(b, me));
+  if (!next.length) return;
+  next[Math.floor(Math.random() * Math.min(2, next.length))].turn = true;
+  fight.beat = beat;
+}
+/* 노리는 방향: 지금 자리가 아니라, 이대로 걸으면 공격이 닿을 때 내가 있을 자리입니다. 다만 앞지르는 각도에는 한도(LEAD)가 있어, 빠르게 옆으로 빠지면 주먹과 칼은 비껴갑니다.
+   당기기 시작하면 방향은 그대로 굳습니다. 총만은 겨누는 동안에도 걸음을 내다보며 따라오다가(track) 쏘기 직전에 멈춥니다(lock). 멈춘 뒤에 서거나 되돌거나 걷기 시작하면 줄에서 벗어납니다. */
+const LEAD = 0.45;                            // 맨손과 냉병기가 가장 크게 앞질러 노리는 각도. 더 크면 엉뚱한 허공을 때리는 것처럼 보입니다
+function foresee(foe) {
+  const { me } = fight, { def } = foe, { moved } = me;
+  if (def.track) {                            // 쏘는 순간 내 머리가 있을 자리. 1 / track은 총구가 따라오느라 늦는 시간입니다. 회피로 뺀 고개는 따라가지 않습니다
+    const head = uprightHead(), left = (def.wind[0] - (foe.act?.t ?? 0) + 1 / def.track) / paceOf(foe) * RULES.lead, n = 10;
+    let spot = head;
+    for (let i = 1; i <= n; i++) {            // 걸음을 따라가 보되, 벽 너머나 이 적의 등 뒤까지 내다보지는 않습니다
+      const at = vec(head.x + moved.x * left * i / n, head.y + moved.y * left * i / n);
+      fence(at);
+      if (dist(foe, at) < 40) break;
+      spot = at;
+    }
+    return aimAt(foe, spot);
+  }
+  const far = Math.max(60, dist(foe, me)), to = aimAt(foe, me), side = moved.y * Math.cos(to) - moved.x * Math.sin(to);   // side는 적을 중심으로 옆으로 도는 빠르기
+  const time = (def.wind[0] + (foe.type === 'gun' ? 0 : def.out[0] * (def.arc ? 0.5 : 0.3))) / paceOf(foe);   // 총은 당기자마자 닿습니다
+  return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
+}
+const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
+function bleed(foe, dt) {                     // 피가 걸음을 따라 바닥에 떨어집니다
+  const beats = Math.floor(foe.bleed / 0.2);
+  foe.bleed += dt;
+  if (Math.floor(foe.bleed / 0.2) > beats) { const at = polar(foe, Math.random() * TAU, Math.random() * 16); fx.stains.push({ x: at.x, y: at.y, r: 1 + Math.random() * 1.6, angle: foe.way }); }
+}
+/* 넘어짐: 발차기에 맞은 적, 총을 뺏기거나 총으로 맞은 총 든 적은 뒤로 벌렁 넘어져(fall), 누워 있다가(RULES.lie), 무릎을 짚고 일어섭니다(rise). 선 채로 비틀거리는 것보다 깁니다.
+   누운 동안에도 머리는 그려진 자리에 있어서 거기를 때리면 맞고, 칼로 찌르면 그대로 끝납니다. */
+const KNOCK = { fall: 0.3, rise: 0.5 };
+function topple(foe, angle) {                  // angle은 넘어가는 쪽
+  const t = foe.down ? Math.min(foe.down.t, KNOCK.fall) : 0;   // 누워 있을 때 또 맞으면 처음부터 다시 누워 있습니다
+  Object.assign(foe, { down: { t, angle: foe.down?.angle ?? angle, landed: t >= KNOCK.fall }, open: 0, ...HALT, still: false });
+}
+function downPose({ t }) {
+  const up = (t - KNOCK.fall - RULES.lie) / KNOCK.rise;
+  if (up <= 0) return blend(STAND, BACKED, Ease.quadIn(Math.min(1, t / KNOCK.fall)));
+  return up < 0.5 ? blend(BACKED, KNEEL, Ease.cubicInOut(up * 2)) : blend(KNEEL, STAND, Ease.cubicInOut(Math.min(1, up * 2 - 1)));
+}
+const BODY_K = 2.8;                           // 쓰러진 몸을 그리는 크기
+function runDown(foe, dt) {
+  const d = foe.down, left = KNOCK.fall + RULES.lie + KNOCK.rise - (d.t += dt);
+  foe.stun = Math.max(foe.stun, left);
+  const [x, y] = downPose(d).head;
+  foe.lean = beside(vec(0, 0), d.angle, x * BODY_K, y * BODY_K);   // 판정이 그려진 머리를 따라갑니다
+  if (!d.landed && d.t >= KNOCK.fall) {
+    d.landed = true;
+    sound.slam();
+    for (const side of [-1, 1]) sparkAt(polar(foe, d.angle, 22), d.angle + side * TAU / 4, 5, COLOR.dead);
+  }
+  if (left <= 0) Object.assign(foe, { down: null, stun: 0, angle: aimAt(foe, fight.me) });
+}
+function foeLean(foe) {                        // 적이 보는 쪽으로 숙이는 거리. 내게 잡혀 있으면 끌려오는 만큼 숙입니다
+  const { me } = fight, by = w => w?.foe === foe, { act } = foe;
+  if (by(me.duel) || by(me.cut) || by(me.whip)) return 22;
+  if (by(me.gut)) return 38;
+  if (by(me.twist) && !me.twist.got) return 24;
+  if (by(me.parry) && !me.parry.free) return 22;
+  if (foe.stun) return foe.open ? 6 : -20;
+  if (foe.shrug && !act) return 20;
+  if (foe.scared > 0) return -16;
+  if (act?.phase === 'pick') return mix(28, 8, scoopK(act));
+  const v = pullOf(foe);
+  if (foe.type === 'gun') return 6 - Math.max(0, v) * 12;
+  return act ? (v < 0 ? v * 10 : v * 26) + 6 : 10;
+}
+function moveFoe(foe, dt) {
+  if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed) bleed(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
+  if (foe.fly) { flyOn(foe, dt); return; }
+  const pace = paceOf(foe);
+  if (foe.bleed) bleed(foe, dt);
+  const me = fight.me, { def } = foe, far = dist(foe, me), to = aimAt(foe, me), was = vec(foe.x, foe.y);
+  shoved(foe, dt);
+  foe.flash = Math.max(0, foe.flash - dt);
+  foe.shrug = Math.max(0, foe.shrug - dt);
+  if (me.shield && !me.shield.lock) foe.level = Math.min(1, foe.level + dt / 0.3);
+  else if (foe.act?.phase !== 'wind') foe.level = Math.max(0, foe.level - dt / 0.3);   // 대치가 끝나면, 바로 쏘지 않는 적은 총구를 내립니다
+  if (foe.open) foe.open = Math.max(foe.act?.missed ? 0.02 : 0, foe.open - dt);   // 흘린 팔은 다 거둘 때까지 파랗습니다
+  if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); foe.reload = foe.shrug = 0; }   // 맞으면 재장전도 처음부터 다시 합니다
+  else if (foe.act) runAct(foe, dt * pace);
+  else if (foe.shrug) { foe.angle = turnTo(foe.angle, to + foe.hand * 0.6 * shrugOf(foe), easeTo(dt, 40)); }   // 몸을 홱 틀어 뿌리칩니다
+  else if (foe.scared > 0) { foe.scared -= dt; backOff(foe, dt, to); }
+  else if (foe.goal) fetchArm(foe, dt);
+  else if (foe.type === 'gun' && foe.clip <= 0) reloadOn(foe, dt * pace, to);
+  else {
+    foe.rest -= dt * pace;
+    foe.angle = turnTo(foe.angle, foe.turn ? foresee(foe) : to, easeTo(dt, 8));
+    if (foe.turn && far < def.near && !guarded()) {   // 내가 맞지 않는 동안에는 움찔해서 새 공격을 시작하지 않습니다
+      foe.act = { phase: 'wind', t: 0, from: vec(foe.x, foe.y), ...(def.arc && { step: strideOf(foe) }) };
+      foe.angle = foresee(foe);
+      foe.slant = Math.atan2(HIP, far + 10);   // 허리에서 내 자리를 지나는 직선
+    }
+    // 곧장 걸어와 서고, 한번 서면 내가 꽤 멀어질 때까지 그 자리를 지킵니다. 돌거나 물러나지 않습니다
+    const want = foe.turn ? def.near - 12 : def.stay;
+    if (far < want) foe.still = true; else if (foe.turn || far > want + 110) foe.still = false;
+    const path = foe.turn ? around(foe, to, dt) : to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 34 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
+    const speed = foe.still || queued ? 0 : (def.walk + (foe.turn ? 80 : 0)) * pace;   // 앞에 선 사람이 있으면 그 뒤에 섭니다
+    const x = Math.cos(path), y = Math.sin(path);
+    const k = easeTo(dt, 8);
+    foe.vx = mix(foe.vx, x * speed, k);
+    foe.vy = mix(foe.vy, y * speed, k);
+    foe.x += foe.vx * dt;
+    foe.y += foe.vy * dt;
+  }
+  for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(foe, was, o, between(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다
+  stopAt(foe, was, me, gapOf(foe));
+  fence(foe);
+  if (foe.down) { runDown(foe, dt); return; }
+  leanTo(foe, foeLean(foe), dt);
+  if (!foe.act || foe.act.phase === 'pick') tuck(foe, foeHead, vec(me.x + me.lean.x, me.y + me.lean.y), roomOf(foe));   // 내 고개(nod)는 보지 않습니다. 서로 맞추려 들면 떨립니다
+  if (foe.act?.phase !== 'out') for (const o of fight.foes) if (o !== foe) tuck(foe, foeHead, foeHead(o), HEAD_R * (foe.size + o.size) + 4);
+  if (foe.swept) checkHit(foe, was);
+  stride(foe, was, dt);
+}
