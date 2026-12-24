@@ -696,9 +696,20 @@ function parryOn(dt) {
   foe.open = Math.max(foe.open, PARRY.late);
   foe.stun = Math.max(foe.stun, foe.open + 0.1);
 }
+const SETTLE = 0.4;                           // 몸이 머리 밑으로 따라오는 가장 긴 시간. 뒤가 막혀 다 못 오면, 남은 만큼은 고개가 돌아옵니다
+function settle(dt) {                         // 머리는 가만히 두고 몸만 옮깁니다. 걷는 만큼은 머리도 함께 움직입니다
+  const { me } = fight, was = vec(me.x, me.y), k = easeTo(dt, 14);
+  me.x += me.nod.x * k;
+  me.y += me.nod.y * k;
+  for (const foe of fight.foes) if (!foe.caught) stopAt(me, was, foe, gapOf(foe));
+  fence(me);
+  me.nod = vec(me.nod.x - (me.x - was.x), me.nod.y - (me.y - was.y));
+  me.settle = Math.hypot(me.nod.x, me.nod.y) < 0.5 ? 0 : me.settle - dt;
+}
 function runSlip(dt) {
   const me = fight.me, s = me.slip;
   if (me.grab) { me.slip = null; me.unwind = 0.25; return; }   // 메치는 동안 고개는 붙잡던 자리에 그대로 있고, 끝나면 부드럽게 돌아옵니다
+  if (me.duel) { me.slip = null; me.settle = SETTLE; return; }   // 일본도로 흘리고 베는 동안에도 고개는 피한 자리에 그대로 있습니다. 끝나면 몸이 머리 밑으로 따라옵니다(settle)
   if (s) {
     s.t += dt;
     if (!s.over && s.t >= RULES.dodge) endSlip(s);
@@ -709,6 +720,8 @@ function runSlip(dt) {
   dropStump();
   runSheath(dt);
   me.unwind = Math.max(0, me.unwind - dt);
+  if (me.settle > 0 && !me.slip) { settle(dt); return; }
+  me.settle = 0;
   const from = uprightHead(), k = s?.k ?? 0, goal = polar(from, me.angle, -NOD.far * k), head = vec(from.x, from.y), n = 12;
   // 고개는 제자리에서부터 조금씩 뻗습니다. 적의 머리에 막히면 이쪽에서 비껴 갈 뿐, 건너편으로 넘어가지 않습니다
   if (k) for (let i = 0; i < n; i++) {
