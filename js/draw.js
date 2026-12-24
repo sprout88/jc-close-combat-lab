@@ -5,6 +5,12 @@ const flat = document.createElement('canvas').getContext('2d');   // 한 덩이�
 // 두 손의 자리. o.hand가 때리는 손입니다
 const guardAt = (o, side, chest) => polar(polar(chest, o.angle, o.stun ? 24 : 32), o.angle + TAU / 4, side * (o.stun ? 34 : 15));
 function handsOf(o, chest) {
+  const hands = placeHands(o, chest);
+  if (o !== fight.me || !o.loot) return hands;
+  const { at, right, left, k } = lootPose(o.loot), go = (a, b) => vec(mix(a.x, b.x, k), mix(a.y, b.y, k));   // 손목을 잡았던 왼손은 뺏은 무기를 그대로 들고 오고, 쥐던 것을 놓은 오른손이 그것을 받습니다
+  return { [-1]: go(o.loot.held ? at : hands[-1], left), 1: go(hands[1], right) };
+}
+function placeHands(o, chest) {
   const hands = { [-1]: guardAt(o, -1, chest), 1: guardAt(o, 1, chest) };
   if (o === fight.me) {
     const high = side => polar(polar(chest, o.angle, 20), o.angle + TAU / 4, side * 43), lift = (side, at) => { const to = high(side); return vec(mix(at.x, to.x, o.up), mix(at.y, to.y, o.up)); };   // 항복하느라 머리 옆으로 든 손
@@ -224,7 +230,8 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       paint(ctx, disc(hand.x, hand.y, handR(o)), COLOR.blue, 0);
     }
     const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? COLOR.blue : hot && side === o.hand ? COLOR.red : fillOf(o)); };
-    if (gun) fists();                         // 위에서 보면 총이 쥔 손을 덮습니다
+    const loot = o === fight.me && o.loot;
+    if (gun) { if (loot) drawLoot(loot); fists(); }   // 위에서 보면 총이 쥔 손을 덮습니다
     if (tool) {
       ctx.save();
       ctx.translate(hands[o.hand].x, hands[o.hand].y);
@@ -260,7 +267,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
         ctx.restore();
       };
       if (o.swing?.tool === 'iai') cased();
-      if (o.tool) {
+      if (o.tool && !loot?.free) {
       ctx.save();
       const grip = hands[o.cut?.side ?? o.whip?.side ?? 1];
       ctx.translate(grip.x, grip.y);
@@ -277,9 +284,20 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       if (o.shot?.t < 0.08 && !o.kick) { const { angle } = gripOf(o); drawFlash(polar(grip, angle, MUZZLE), angle, COLOR.orange, o.shot.t / 0.08); }
       }
     }
+    if (loot && !gun && loot.tool !== 'pistol') drawLoot(loot);
     if (!gun) fists();
+    if (loot?.tool === 'pistol') drawLoot(loot);
     else if (o.twist?.snatch && snatchPose(o.twist).racking) drawFist(hands[-1], fillOf(o));   // 슬라이드를 당기는 손은 총 위에 있습니다
   });
+}
+function drawLoot(w) {                        // 적에게서 받아 쥐는 무기
+  const { at, angle, lift, k } = lootPose(w), up = HELD_SCALE * (1 + 0.4 * lift);
+  ctx.save();
+  ctx.translate(at.x, at.y);
+  ctx.rotate(angle);
+  ctx.scale(up, up);
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, k < 0.6 ? lying(w) : w.tool));   // 돌며 오는 총은 옆모습이고, 쥐면 위에서 본 모습입니다
+  ctx.restore();
 }
 function drawFlash(at, angle, color, p) {     // 총구에서 터지는 불꽃. 확 커졌다가(p 0.35까지) 오그라듭니다
   if (p >= 1) return;

@@ -48,7 +48,7 @@ const LOWER = 0.16;                           // 든 손을 내리는 시간
 function callFoes() {                         // 고른 적과 처음부터 다시 대치합니다. 쥐고 있던 무기는 그대로이고, 쓰러졌었으면 빈손입니다
   const { w, h } = ring(), kept = fight.me && !fight.lost ? fight.me : null;
   clearFx();
-  fight.me = { ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, blow: null, queued: false, hand: 1, size: 1, grab: null, kick: null, leg: 1, unwind: 0, slip: null, twist: null, gut: null, cut: null, whip: null, swing: null, sweep: 1, tool: kept?.tool === 'katana' && kept.rounds <= 0 ? null : kept?.tool ?? null, rounds: kept?.rounds ?? 0, shot: null, raise: null, up: 0 };   // tool은 쥔 무기('dagger', 'pistol'), rounds는 쥔 총에 남은 총탄, shot은 쏜 뒤의 반동, up은 항복하느라 손을 든 정도
+  fight.me = { ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, blow: null, queued: false, hand: 1, size: 1, grab: null, kick: null, leg: 1, unwind: 0, slip: null, twist: null, gut: null, cut: null, whip: null, swing: null, loot: null, sweep: 1, tool: kept?.tool === 'katana' && kept.rounds <= 0 ? null : kept?.tool ?? null, rounds: kept?.rounds ?? 0, shot: null, raise: null, up: 0 };   // tool은 쥔 무기('dagger', 'pistol'), rounds는 쥔 총에 남은 총탄, shot은 쏜 뒤의 반동, up은 항복하느라 손을 든 정도
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });
   for (const type of Object.entries(LINEUP).flatMap(([type, k]) => Array(k).fill(type)).sort(() => Math.random() - 0.5)) placeFoe(type);
   fight.me.up = fight.foes.length ? 1 : 0;
@@ -463,6 +463,7 @@ function moveMe(dt) {
   if (me.raise && (me.raise.t += dt) >= RAISE) me.raise = null;
   if (me.shot && (me.shot.t += dt) >= GUN.gap) { me.shot = null; if (me.queued === true && !me.blow && !me.hurl && !me.pitch && !me.kick && !me.swing && !holding()) next(); }
   if (me.kick) kickOn(dt);
+  if (me.loot) runLoot(dt);
   if (me.swing) swingOn(dt);
   if (me.twist) twistOn(dt);
   if (me.gut) gutOn(dt);
@@ -744,7 +745,7 @@ const holding = () => !!(fight.me.grab || fight.me.twist || fight.me.gut || figh
 const guarded = () => holding() && !fight.me.gut;   // 그중 맞지 않는 동안. 칼로 찌르고 뽑는 동안만은 다른 적에게 그대로 드러납니다
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const armed = foe => bladed(foe.def.tool) || foe.def.tool === 'pistol';   // 뺏을 수 있는 무기를 든 적
-const steelAngle = p => fight.me.angle - (fight.me.tool === 'katana' ? 0.16 : 0.5) * (1 - p);   // 쥔 칼의 방향. 겨눌 때는 안쪽을 보고, 찌르면 곧아집니다
+const steelAngle = (p, tool = fight.me.tool) => fight.me.angle - (tool === 'katana' ? 0.16 : 0.5) * (1 - p);   // 쥔 칼의 방향. 겨눌 때는 안쪽을 보고, 찌르면 곧아집니다
 // 지금 F로 집을 수 있는 무기. 쓰러진 적에게 꽂혔거나 바닥에 떨어진 것입니다. 파랗게 보입니다. 빈 총은 맨 나중이고, 무기를 쥐고 있으면 빼고 봅니다
 function stuckKnife() {
   const me = fight.me;
@@ -765,16 +766,15 @@ function pickUp() {
   if (!item) return;
   if (me.blow || me.hurl || me.pitch || me.kick || me.swing) { me.queued = 'pick'; return; }
   if (me.tool) putDown();
-  Object.assign(me, { angle: aimAt(me, item), hand: 1 });
+  Object.assign(me, { tool: null, shot: null, raise: null, angle: aimAt(me, item), hand: 1 });
   endSlip(me.slip);
   sound.slip();
   me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'pick', body: item, at: myFist(0) };
 }
-function putDown() {                          // 쥔 무기를 옆에 내려놓습니다. 남은 총탄과 내구도는 그대로이고, 다시 주울 수 있습니다
+function putDown(angle = fight.me.angle - 0.5) {   // 쥔 무기를 옆에 내려놓습니다. 남은 총탄과 내구도는 그대로이고, 다시 주울 수 있습니다. 부러진 칼은 자루만 버립니다
   const { me } = fight, { tool, rounds } = me, from = handsOf(me, chestOf(me))[1], to = polar(polar(me, me.angle, 14), me.angle + TAU / 4, 50);
   fence(to);
-  layKnife({ x: from.x, y: from.y, angle: me.angle - 0.5, from, to, t: 0, tool, rounds: tool === 'dagger' ? undefined : rounds, mine: true });
-  Object.assign(me, { tool: null, shot: null, raise: null });
+  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, ...(broken() ? { tool: 'stump', rounds: 0 } : { tool, rounds: tool === 'dagger' ? undefined : rounds, mine: true }) });
 }
 function useHand() {
   const me = fight.me;
@@ -974,10 +974,11 @@ function cutOn(dt) {
   }
   if (!w.done && w.t >= CUT.slash) {
     w.done = true;
-    drop(foe, 'sever', foe.angle);
+    takeLoot(drop(foe, 'sever', foe.angle), CUT.end - w.t, hold, foe.angle + 0.8);
   }
-  if (w.t < CUT.end) return;
+  if (w.t < CUT.end || looting()) return;
   me.cut = null;
+  keepLoot();
   next();
 }
 /* 총으로 때리기: 총을 쥐고 손이 닿는 파란 팔을 때리면, 쏘지 않고 빈손으로 그 팔을 잡아당기며(pull) 총으로 머리를 좌우로 깡(one), 깡(two) 때립니다. 온몸으로 한 번 크게 돌리는 Q와 달리, 팔만으로 짧게 오갑니다.
@@ -1023,16 +1024,53 @@ function whipOn(dt) {
     sound.clang(last ? 0.9 : 1.1);
     if (last) {
       w.done = true;
-      drop(foe);
+      takeLoot(drop(foe), WHIP.end - w.t, hold, foe.angle + 0.8);
       Object.assign(fight.bodies.at(-1), { angle: way - side * 0.5 });   // 마지막에 맞은 쪽으로 고꾸라집니다
     } else {                                  // 고개가 홱 돌아가고, 몸도 따라 틀어집니다
       w.spun = 0.55;
       Object.assign(foe, { flash: 0.1, lean: polar(foe.lean, way, 20) });
     }
   }
-  if (w.t < WHIP.end) return;
+  if (w.t < WHIP.end || looting()) return;
   me.whip = me.raise = null;
+  keepLoot();
   next();
+}
+/* 무기 바꿔 들기: 무기를 쥔 채 흘려서 받아친 적(손목 끊기, 총으로 때리기, 발도, 파란 팔에 일본도)이 무기를 들고 있었으면, 그것을 받아 쥐고 쥐던 것은 옆에 버립니다. 버린 것은 F로 다시 집을 수 있습니다.
+   손목을 잡고 있었으면 그 손으로 건네받고, 베고 지나갔으면 튀어 올라 도는 것을 잡습니다. 하던 동작이 끝날 때 다 쥐므로 바로 이어서 쓸 수 있습니다.
+   여럿을 베면 처음 벤 적의 것을 쥡니다. 같은 무기는 더 오래 쓸 수 있을 때만 바꾸고, 몽둥이는 내가 쓰지 못합니다. */
+const LOOT = { time: 0.24, free: 0.55 };      // 받아 쥐는 데 걸리는 가장 짧은 시간, 그중 쥐던 것을 놓는 때(비율)
+const looting = () => fight.me.loot && fight.me.loot.t < fight.me.loot.time - 0.001;
+function restOf(tool) {                       // 그 무기를 쥐고 가만히 있을 때의 오른손(at)과 왼손(left), 무기의 방향
+  const { me } = fight, on = (ahead, aside) => polar(polar(chestOf(me), me.angle, ahead), me.angle + TAU / 4, aside);
+  if (tool === 'pistol') return { at: on(GUN.hold, 0), left: on(GUN.hold - 7, -10), angle: me.angle };
+  const at = tool === 'katana' ? katanaRest() : on(32, 15), angle = steelAngle(0, tool);
+  return { at, left: tool === 'katana' ? polar(at, angle, -11) : on(32, -15), angle };
+}
+function takeLoot(item, left, hold = null, angle = item?.angle) {   // item은 방금 쓰러진 적이 놓친 무기, left는 하던 동작이 끝날 때까지의 시간, hold는 잡고 있던 손목의 자리
+  const { me } = fight;
+  if (!item || me.loot || item.tool === me.tool && (RULES.endless || !(item.rounds > me.rounds))) return;
+  const { tool, rounds = 0 } = item;
+  fight.knives = fight.knives.filter(o => o !== item);
+  me.loot = { tool, rounds, t: 0, time: Math.max(left, LOOT.time), from: hold ?? vec(item.x, item.y), turn: bend(angle, restOf(tool).angle) + (hold ? 0 : tool === 'katana' ? TAU : TAU * 2), held: !!hold, free: false };   // turn은 다 쥘 때까지 도는 각도, free는 쥐던 것을 놓았는지
+}
+function lootPose({ tool, t, time, from, turn, held }) {   // 받아 쥐는 무기의 자리와 방향, 떠오른 높이(lift), 두 손이 새로 쥐는 자리로 간 정도(k)
+  const { at, left, angle } = restOf(tool), p = Math.min(1, t / time), e = held ? Ease.cubicInOut(p) : p;
+  return { at: vec(mix(from.x, at.x, e), mix(from.y, at.y, e)), angle: angle - turn * (1 - e), lift: held ? 0 : Math.sin(Math.PI * p), right: at, left, k: Ease.cubicInOut(clamp((p - LOOT.free) / (1 - LOOT.free), 0, 1)) };
+}
+function runLoot(dt) {
+  const { me } = fight, w = me.loot;
+  w.t += dt;
+  if (w.free || w.t < w.time * LOOT.free) return;
+  putDown((me.cut ? cutPose(me.cut) : me.whip ? whipPose(me.whip) : swingPose(me.swing)).angle);
+  w.free = true;
+}
+function keepLoot() {
+  const { me } = fight, w = me.loot;
+  if (!w) return;
+  if (!w.free) putDown();
+  Object.assign(me, { tool: w.tool, rounds: w.rounds, loot: null, shot: null, raise: null, hand: 1 });
+  sound.ready();
 }
 function flyMine(s, was) {                    // 지나온 길을 잘게 나누어, 처음 닿은 적 하나를 쓰러뜨립니다
   for (let i = 1; i <= 6 && !s.gone; i++) {
@@ -1418,9 +1456,10 @@ function swingOn(dt) {
   if (t < back && w.t >= back) w.tool === 'pistol' ? sound.heave() : w.tool === 'dagger' ? sound.swing() : w.tool === 'slice' ? sound.swish() : sound.slash();
   const { ready } = swingPose(w);
   me.angle = w.angle + w.dir * mix(twist, -twist, w.p) * (1 - ready);   // 어깨가 휘두르는 쪽으로 돕니다
-  if (w.t < end && !(w.tool === 'slice' && grabNow({ done: w.p >= 1 }))) return;
+  if (w.t < end && !(w.tool === 'slice' && grabNow({ done: w.p >= 1 })) || looting()) return;
   me.angle = w.angle;
   me.swing = null;
+  keepLoot();
   dropStump();
   next();
 }
@@ -1454,12 +1493,13 @@ function dashOn() {                           // 잘게 나누어 나아가며, 
   if (w.p >= 1) w.halt = true;
 }
 function slay(foe, way) {                   // 일본도에 베인 적: 목이 떨어지고, 몸은 그 자리에 무너집니다
-  const head = foeHead(foe);
+  const { swing: w } = fight.me, head = foeHead(foe), sway = w.tool === 'iai' || w.tool === 'katana' && foe.open > 0;
   splashAt(head, way, 24);
   sound.cut();
-  drop(foe);
+  const item = drop(foe);
   behead(fight.bodies.at(-1), head, way);
   wear();
+  if (sway) takeLoot(item, SWING[w.tool].end - w.t);
 }
 function swingHit() {                         // 지나온 길을 잘게 나누어 봅니다
   const w = fight.me.swing, n = 14;
@@ -1559,16 +1599,17 @@ function sink(o, at, dt) {
   for (const side of [-1, 1]) sparkAt(chest, o.angle + side * TAU / 4, 5, COLOR.dead);
   if (o.how === 'thrown' && !o.pulled && spent({ tool: o.stuck, rounds: o.rounds })) snapInside(o);
 }
-function drop(foe, how, angle) {              // how는 칼이나 총에 죽은 까닭('stab', 'thrown', 'sever', 'shot'), angle은 칼이 들어온 방향
+function drop(foe, how, angle) {              // how는 칼이나 총에 죽은 까닭('stab', 'thrown', 'sever', 'shot'), angle은 칼이 들어온 방향. 바닥에 떨어진 무기를 돌려줍니다
   fight.foes = fight.foes.filter(o => o !== foe);
   fight.bodies.push({ ...slumpOf(foe.angle), x: foe.x, y: foe.y, size: foe.size, tool: armed(foe) ? null : foe.def.tool,
     ...(how === 'stab' && { how, angle: angle + Math.PI }), ...((how === 'thrown' || how === 'shot') && { how, angle, side: 1 }), ...(how === 'sever' && { how, angle, side: foe.openHand, t: -CUT.stand }) });   // 찔리면 내 쪽으로 접히고, 던진 칼이나 총에 맞으면 날아온 쪽으로 넘어갑니다
   if (foe.down) Object.assign(fight.bodies.at(-1), { how: how === 'thrown' ? how : 'shot', angle: foe.down.angle, side: 1, t: DROP_TIME * Math.min(1, foe.down.t / KNOCK.fall) });   // 누운 채로 끝납니다. 던져서 맞힌 칼은 꽂힌 채 남습니다
   if (fight.bodies.length > 24) fight.bodies.shift();
-  if (!armed(foe)) return;
-  const lay = foe.angle + 1.1, from = polar(foe, lay, 34), to = polar(from, lay + TAU / 4, foe.hand * 46);   // 들고 있던 무기는 손에서 놓쳐 옆에 떨어집니다
+  if (!armed(foe)) return null;
+  const lay = foe.angle + 1.1, from = polar(foe, lay, 34), to = polar(from, lay + TAU / 4, foe.hand * 46), item = { x: from.x, y: from.y, angle: lay, from, to, t: 0, tool: foe.def.tool, rounds: foe.rounds };   // 들고 있던 무기는 손에서 놓쳐 옆에 떨어집니다
   fence(to);
-  layKnife({ x: from.x, y: from.y, angle: lay, from, to, t: 0, tool: foe.def.tool, rounds: foe.rounds });
+  layKnife(item);
+  return item;
 }
 function runBodies(dt) {
   for (const o of fight.knives) if (o.to) {
@@ -1593,6 +1634,7 @@ function takeHit(angle) {
   if (me.hp > 0) { sound.hurt(); return true; }
   sound.fall();
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
+  keepLoot();
   Object.assign(me, { blow: null, kick: null, swing: null, twist: null, gut: null, cut: null, whip: null, queued: false });
   if (me.shield) letGo();
   me.hurl = me.pitch = null;
