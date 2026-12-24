@@ -40,7 +40,7 @@ function fence(o, edge = WALL / fight.zoom + 30) {
 }
 
 /* ───────── 판 ───────── */
-const stander = (x, y, angle) => ({ x, y, angle, vx: 0, vy: 0, lean: vec(0, 0), nod: vec(0, 0), push: vec(0, 0), step: 0, gait: 0, way: angle, flash: 0 });
+const stander = (x, y, angle) => ({ x, y, angle, vx: 0, vy: 0, moved: vec(0, 0), lean: vec(0, 0), nod: vec(0, 0), push: vec(0, 0), step: 0, gait: 0, way: angle, flash: 0 });
 
 /* 대치: 시작할 때 나는 가운데에서 두 손을 들고 있고, 적들은 아무 데나 흩어져 서서 나를 겨눕니다. 내가 걷거나, 때리거나, 피하면 그때 싸움이 시작됩니다(fight.on).
    대치하는 동안에는 고개만 돌릴 수 있습니다. 적의 수를 고치면 언제나 이 장면으로 돌아옵니다. */
@@ -320,7 +320,7 @@ function direct(dt) {
    당기기 시작하면 방향은 그대로 굳습니다. 총만은 내 머리를 따라오다가(track) 쏘기 직전에 멈춥니다(lock). */
 function foresee(foe) {
   if (foe.def.track) return aimAt(foe, uprightHead());   // 총은 겨누는 내내 따라오므로 내다보지 않습니다
-  const { me } = fight, { def } = foe, far = Math.max(60, dist(foe, me)), to = aimAt(foe, me), side = me.vy * Math.cos(to) - me.vx * Math.sin(to);   // side는 적을 중심으로 옆으로 도는 빠르기
+  const { me } = fight, { def } = foe, { moved } = me, far = Math.max(60, dist(foe, me)), to = aimAt(foe, me), side = moved.y * Math.cos(to) - moved.x * Math.sin(to);   // side는 적을 중심으로 옆으로 도는 빠르기
   const time = (def.wind[0] + (foe.type === 'gun' ? 0 : def.out[0] * (def.arc ? 0.5 : 0.3))) / paceOf(foe);   // 총은 당기자마자 닿습니다
   return to + clamp(side / far * time, -1.3, 1.3) * RULES.lead;
 }
@@ -465,11 +465,13 @@ function moveMe(dt) {
   const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * (holding() ? 0 : me.kick || me.swing ? 0.35 : me.blow || me.hurl || me.pitch ? 0.35 : me.shield ? (me.shield.snap === undefined ? 0.5 : 0) : 1);
   me.vx = mix(me.vx, x * speed, k);
   me.vy = mix(me.vy, y * speed, k);
-  if (dashing()) dashOn();
+  const dash = dashing();
+  if (dash) dashOn();
   else { me.x += me.vx * dt; me.y += me.vy * dt; }
   for (const foe of fight.foes) if (!foe.caught) stopAt(me, was, foe, gapOf(foe));
   fence(me);
   if (me.shield) carry(dt);
+  me.moved = dash ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 발도로 뛰쳐나가는 것은 걸음으로 치지 않습니다
   if (!me.grab) leanTo(me, me.shield ? -6 : me.hurl ? 24 : me.pitch ? (me.pitch.t < PITCH.back ? -30 : mix(48, 8, clamp((me.pitch.t - PITCH.out) / (PITCH.end - PITCH.out), 0, 1))) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18);   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
   runSlip(dt);
   stride(me, was, dt);
