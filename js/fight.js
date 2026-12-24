@@ -12,7 +12,7 @@ const FOES = {
   fist: { name: '주먹', hp: 4, daze: 0.4, walk: 110, reach: 104, stay: 165, near: 118, step: 26, wind: [0.8, 'quadOut'], out: [0.17, 'expoOut'], back: [0.32, 'cubicInOut'], r: FIST_R },      // 곧게 뻗습니다
   knife: { name: '칼', hp: 4, daze: 0.4, walk: 110, stay: 175, near: 120, step: 34, tool: 'dagger', bite: 'blade', reach: 78, wind: [0.8, 'quadOut'], out: [0.24, 'expoOut'], back: [0.4, 'cubicInOut'], r: 2.6 },   // 허리께에서 곧고 가늘게 찌릅니다
   bat: { name: '몽둥이', hp: 5, daze: 0.4, walk: 110, stay: 190, near: 135, step: 30, tool: 'bat', bite: 'barrel', arc: 1.2, wind: [0.8, 'quadOut'], out: [0.36, 'cubicInOut'], back: [0.6, 'cubicInOut'], r: 6.5 },     // 크게 휘두릅니다. bite는 맞는 부분이고, 손잡이 쪽은 맞지 않아 파고들면 삽니다. step은 굵은 끝이 닿도록 앞뒤로 발을 맞출 수 있는 거리입니다
-  katana: { name: '일본도', hp: 4, daze: 0.4, walk: 120, ammo: 10, stay: 215, near: 170, step: 40, tool: 'katana', bite: 'edge', arc: 1.05, wind: [0.8, 'quadOut'], out: [0.15, 'cubicInOut'], back: [0.7, 'cubicInOut'], r: 2.6 },   // 멀리서 빠르게 벱니다. 날이 손잡이 바로 앞부터 있어 파고들어도 맞지만, 거두는 것이 느립니다
+  katana: { name: '일본도', hp: 4, daze: 0.4, walk: 120, ammo: 10, stay: 215, near: 170, step: 40, tool: 'katana', bite: 'edge', arc: 0.22, wind: [0.8, 'quadOut'], out: [0.15, 'cubicInOut'], back: [0.7, 'cubicInOut'], r: 2.6 },   // 검도의 정면 치기. 가운데로 겨누다가 머리 위로 치켜들고, 멀리서 곧게 내려칩니다. 옆으로 넓은 몽둥이와 달리 좁고 길고 빨라서, 옆으로 비키면 삽니다. 날이 손잡이 바로 앞부터 있어 파고들어도 맞지만, 거두는 것이 느립니다
   gun: { name: '권총', hp: 4, daze: 0.4, walk: 110, ammo: 3, clip: 2, reload: 1.5, track: 14, lock: 0.3, stay: 240, near: 380, step: 0, tool: 'pistol', wind: [0.8, 'quadOut'], out: [0.1, 'expoOut'], back: [0.75, 'cubicInOut'], r: 1.5 },              // 겨눈 곧은 줄로 한 발씩 쏩니다. 쏘는 순간 바로 맞습니다. 적은 총탄이 떨어지지 않지만 clip발마다 reload초 동안 재장전합니다. ammo는 내가 뺏거나 주운 총에 든 총탄(나는 재장전하지 못합니다), track은 겨누는 동안 총구가 나를 따라오는 빠르기(0이면 처음 겨눈 방향에 굳음), lock은 쏘기 직전 총구가 멈추는 시간. 그 사이에 줄에서 벗어나면 삽니다
 };
 // 패널에서 고치는 값
@@ -95,8 +95,15 @@ const BAT_HAND = 54, HIP = 24;               // 몽둥이를 쥔 손이 도는 �
 const LONG = { knife: 53, bat: 77, katana: 98 };   // 손에서 끝까지의 길이에서 굵기의 절반을 뺀 것
 const BITE = { bat: 39, katana: 13 };         // 휘두르는 무기에서 맞는 부분이 시작되는, 손에서의 거리
 const BARREL = 8 + BAT_HAND + (BITE.bat + LONG.bat) / 2;   // 적의 가운데에서 몽둥이의 굵은 끝 한가운데까지의 거리
+const KENDO = { rest: 0.1, high: 18, back: -0.8, fall: 0.35 };   // 겨눌 때 칼끝이 벌어진 각도, 치켜든 손의 자리(이마 앞), 뒤로 넘어간 칼이 보이는 길이, 휘두르는 동안 중 칼이 다 떨어지는 때
 function weaponOf(foe, v = pullOf(foe)) {
   const { def } = foe, chest = chestOf(foe), phase = foe.act?.phase, hub = polar(foe, foe.angle, 8);   // hub는 숙인 정도에 흔들리지 않는 중심입니다. 그래야 길이 정확한 원호와 직선이 됩니다
+  if (def.tool === 'katana') {                // 치켜들면 위에서 본 칼은 짧아지다가 머리 뒤로 넘어가고(short가 음수), 내려치면 앞으로 떨어져 다 펴진 뒤 작은 부채꼴(arc)만큼 베어 내립니다
+    const k = (v + 1) / 2, fall = Ease.quadIn(Math.min(1, k / KENDO.fall)), up = Math.max(0, -v), rest = foe.act ? 0 : -Math.sin(foe.step) * foe.gait * 3;
+    const out = phase === 'out', turn = out ? mix(def.arc, -def.arc, clamp((k - KENDO.fall) / (1 - KENDO.fall), 0, 1)) : v < 0 ? mix(KENDO.rest, def.arc, up) : mix(KENDO.rest, -def.arc, v), angle = foe.angle + turn * foe.hand;
+    const short = out ? mix(KENDO.back, 1, fall) : mix(1, KENDO.back, up), a = polar(polar(hub, angle, out ? mix(KENDO.high, BAT_HAND, fall) : v < 0 ? mix(34, KENDO.high, up) : mix(34, BAT_HAND, v)), foe.angle + TAU / 4, rest);
+    return { a, b: polar(a, angle, LONG.katana * short), angle, short, bite: polar(a, angle, BITE.katana * short) };
+  }
   if (def.arc) {                              // hub를 중심으로 같은 거리에서 돕니다
     const rest = 0.45, turn = v < 0 ? mix(rest, def.arc, -v) : mix(rest, -def.arc, v), angle = foe.angle + turn * foe.hand, a = polar(hub, angle, phase === 'out' ? BAT_HAND : mix(34, BAT_HAND, Math.abs(v)));
     const lay = angle + (phase === 'wind' ? foe.hand * 0.4 * Math.sin(Math.PI * -v) : 0);
@@ -121,9 +128,10 @@ function weaponOf(foe, v = pullOf(foe)) {
 const probe = document.createElement('canvas').getContext('2d');
 probe.lineJoin = probe.lineCap = 'round';
 const HELD_SCALE = 2.6;                       // 무기를 그리는 크기
-function touchesTool(head, id, at, angle, scale, r = HEAD_R) {
+function touchesTool(head, id, at, angle, scale, r = HEAD_R, short = 1) {   // short는 세워져서 짧아 보이는 정도. 아직 높이 있는 칼은 닿지 않습니다
+  if (short < 0.5) return false;
   const { k, x, y, body } = TOOLS[id], dx = head.x - at.x, dy = head.y - at.y, cos = Math.cos(angle), sin = Math.sin(angle);
-  const px = ((dx * cos + dy * sin) / scale) / k + x, py = (dy * cos - dx * sin) / scale / k + y;   // 무기를 그린 칸 안의 자리로 바꿉니다
+  const px = ((dx * cos + dy * sin) / scale / short) / k + x, py = (dy * cos - dx * sin) / scale / k + y;   // 무기를 그린 칸 안의 자리로 바꿉니다
   probe.lineWidth = 2 * r / (scale * k);
   return probe.isPointInPath(body, px, py) || probe.isPointInStroke(body, px, py);
 }
@@ -132,8 +140,8 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
   foe.swept = null;
   for (let i = 1; i <= n; i++) {
     const k = i / n, w = weaponOf({ ...foe, x: mix(was.x, foe.x, k), y: mix(was.y, foe.y, k), act: { phase: 'out' } }, mix(v0, v1, k));
-    if (i === n) fight.ghosts.push({ a: w.bite ?? w.a, b: w.b, r: def.r, age: 0 });
-    const hits = (at, r = HEAD_R, part = def.bite) => def.tool ? touchesTool(at, part ?? def.tool, w.a, w.angle, HELD_SCALE, r) : dist(at, w.a) < r + def.r;
+    if (i === n && !(w.short < 0.5)) fight.ghosts.push({ a: w.bite ?? w.a, b: w.b, r: def.r, age: 0 });
+    const hits = (at, r = HEAD_R, part = def.bite) => def.tool ? touchesTool(at, part ?? def.tool, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
     if (foe.act.done || guarded()) continue;               // 공격 하나는 한 번만 맞고, 한번 흘렸으면 다시 맞지 않습니다
     if (coverOf().some(c => hits(c.at, c.r, def.tool))) { foe.act.done = true; coverHit(foe.angle); continue; }   // 앞에 세운 적이 대신 맞습니다. 몽둥이는 손잡이까지 걸립니다
     if (slipping()) { if (hits(head) || hits(uprightHead())) { foe.act.done = true; openUp(foe); } }
@@ -554,7 +562,7 @@ function moveMe(dt) {
   fence(me);
   if (me.shield) carry(dt);
   me.moved = dash || me.stagger ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 발도로 뛰쳐나가거나 떠밀리는 것은 걸음으로 치지 않습니다
-  if (!me.grab) leanTo(me, me.duel ? DUEL[me.duel.kind].lean : me.stagger ? (me.stagger.t < RULES.shaken - 0.15 ? -24 : 8) : me.shield ? (me.shield.lock ? (me.shield.how === slugOn ? SLUG.lean : me.shield.spin ? -12 : me.shield.jab ? mix(8, 28, jabOut(me.shield.jab)) : 8) : -6) : me.hurl ? (me.hurl.from ? (me.hurl.t < 0.12 ? me.hurl.lean : 8) : 24) : me.pitch ? pitchLean(me.pitch) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back && me.swing.tool !== 'dagger' ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18, me.pitch?.angle ?? (me.shield?.snap === undefined ? me.shield?.jab?.way : undefined));   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
+  if (!me.grab) leanTo(me, me.duel ? DUEL[me.duel.kind].lean : me.stagger ? (me.stagger.t < RULES.shaken - 0.15 ? -24 : 8) : me.shield ? (me.shield.lock ? (me.shield.how === slugOn ? SLUG.lean : me.shield.spin ? -12 : me.shield.jab ? mix(8, 28, jabOut(me.shield.jab)) : 8) : -6) : me.hurl ? (me.hurl.from ? (me.hurl.t < 0.12 ? me.hurl.lean : 8) : 24) : me.pitch ? pitchLean(me.pitch) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back && SWING[me.swing.tool].lean > 8 ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18, me.pitch?.angle ?? (me.shield?.snap === undefined ? me.shield?.jab?.way : undefined));   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
   runSlip(dt);
   stride(me, was, dt);
 }
@@ -1514,10 +1522,10 @@ function waveHit() {                          // 팔을 꺾어 붙든 채 휘저
   for (let i = 1; i <= n; i++) {
     const { at, angle } = wavePose({ ...w, t: mix(w.was, w.t, i / n) });
     for (const foe of [...fight.foes]) {
-      if (foe.caught || w.hit.includes(foe) || broken() || !touchesTool(foeHead(foe), sword ? 'edge' : 'blade', at, angle, HELD_SCALE)) continue;
+      if (foe.caught || w.hit.includes(foe) || sword && w.hit.length || broken() || !touchesTool(foeHead(foe), sword ? 'edge' : 'blade', at, angle, HELD_SCALE)) continue;
       w.hit.push(foe);
       const way = angle + w.dir * Math.sign(Math.cos(w.t / WAVE.end * TAU)) * TAU / 4;   // 날이 지나가는 쪽
-      if (sword) slay(foe, way);              // 일본도에는 한 번에 쓰러지고, 내구도가 하나 답니다
+      if (sword) slay(foe, way);              // 일본도에는 한 번에 쓰러지고, 내구도가 하나 답니다. 대신 휘저을 때마다 한 명만입니다
       else if (foe.hp > cutOf(foe)) gash(foe, way, SWING.slice.push);
       else { sound.cut(); splashAt(foeHead(foe), way, 14); drop(foe, 'shot', aimAt(fight.me, foe)); }
     }
@@ -1816,7 +1824,7 @@ function kick() {
   keepOpen();
   const target = snatchable();
   if (!target) endSlip(me.slip);
-  if (me.tool && !target) { swingWith(me.tool === 'katana' ? 'whirl' : me.tool); return; }
+  if (me.tool && !target) { swingWith(me.tool === 'katana' ? 'fend' : me.tool); return; }
   if (target) {
     me.angle = aimAt(me, target);
     if (armed(target)) target.openHand = target.hand;
@@ -1830,17 +1838,17 @@ function kick() {
   me.kick.at = kickFoot(0);
   sound.swing();
 }
-/* 무기를 쥐고 누른 Q. 갈 때와 올 때를 번갈아 휘두르고, 무적은 아닙니다. 칼은 지나가는 길에 닿은 적이 모두 맞고, 총은 한 명만 맞습니다(one). slice는 칼의 클릭으로, 짧고 빠르게 한 명만 긋습니다.
+/* 무기를 쥐고 누른 Q. 갈 때와 올 때를 번갈아 휘두르고, 무적은 아닙니다. 단검은 지나가는 길에 닿은 적이 모두 맞고, 일본도와 총은 한 명만 맞습니다(one). slice는 칼의 클릭으로, 짧고 빠르게 한 명만 긋습니다.
    칼: 앞에서 휘휘 세 번 저어 쫓아냅니다. 앞쪽(scare)에 있는 적은 하던 공격을 거두고 물러납니다. 물러나기 전에 날에 닿으면 한 대만큼 깎이고 밀려나며, 그때부터 피를 흘리며 느려집니다(RULES.slow).
-   일본도: 회피 중의 클릭은 앞으로 뛰쳐나가며 베는 발도입니다. 그냥 클릭은 앞을, Q는 한 바퀴를 벱니다. 닿은 적은 모두 쓰러지지만, 휘두른 뒤가 깁니다.
+   일본도: 회피 중의 클릭은 앞으로 뛰쳐나가며 베는 발도입니다. 그냥 클릭은 정면 치기이고, Q는 휘저어 쫓아내기입니다. 닿으면 한 번에 쓰러지지만, 무엇이든 한 번에 한 명만 벱니다.
    총: 몸을 틀어 뒤로 크게 뺐다가 온몸으로 후려칩니다. 두 대만큼 깎고 멀리 날려 버리지만, 다시 서기까지 더 걸립니다. 총탄은 쓰지 않습니다. */
 const SWING = {                               // back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도, lean 숙이는 거리
   dagger: { back: 0.07, hit: 0.5, end: 0.64, curve: 'line', arc: 1, near: 52, far: 62, twist: 0.2, lean: 8, hurt: 1, stun: 0.5, push: 110, scare: 240 },
   slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 42, far: 48, twist: 0.3, lean: 22, push: 8, one: true },   // 깎는 수는 cutOf가 정합니다. 바로 이어서 찌를 수 있게 조금만 밉니다
   pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 44, far: 68, twist: 0.85, lean: 34, hurt: 2, stun: 0.9, push: 170, one: true },
-  katana: { back: 0.11, hit: 0.2, end: 0.6, curve: 'quadOut', arc: 1.1, near: 46, far: 60, twist: 0.55, lean: 28, hurt: 99, stun: 0.5, push: 60 },   // 일본도의 클릭: 앞을 길게 벱니다. 닿은 적은 모두 한 번에 쓰러집니다
-  iai: { back: 0.05, hit: 0.2, end: 0.6, curve: 'quadOut', arc: 0.75, near: 52, far: 74, twist: 0.5, lean: 40, hurt: 99, stun: 0.5, push: 60 },   // 발도: 회피하는 동안의 클릭. 허리의 칼집에서 뽑으며 앞으로 곧게 뛰쳐나갑니다. back부터 hit까지 DASH.far만큼 나아가며 길 위의 적을 모두 벱니다
-  whirl: { back: 0.18, hit: 0.4, end: 0.95, curve: 'cubicInOut', arc: 3.05, near: 50, far: 60, twist: 2.7, lean: 14, hurt: 99, stun: 0.5, push: 60 },    // 일본도의 Q: 한 바퀴 돌며 둘레를 모두 벱니다. 오래 드러납니다
+  katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, lean: 8, hurt: 99, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
+  iai: { back: 0.05, hit: 0.2, end: 0.6, curve: 'quadOut', arc: 0.75, near: 52, far: 74, twist: 0.5, lean: 40, hurt: 99, stun: 0.5, push: 60, one: true },   // 발도: 회피하는 동안의 클릭. 허리의 칼집에서 뽑으며 앞으로 곧게 뛰쳐나갑니다. back부터 hit까지 DASH.far만큼 나아가며 길에서 처음 만난 적을 벱니다
+  fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, lean: 8, hurt: 99, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
 };
 /* 일본도는 내구도(FOES.katana.ammo)가 다하면 부러집니다. 한 명을 벨 때마다, 그리고 던질 때마다 하나씩 답니다. 부러지는 순간 날이 튀어 날아가고, 하던 동작을 마치면 자루를 버리고 맨손이 됩니다. */
 const spent = ({ tool, rounds }) => tool === 'katana' && rounds <= 0 && !RULES.endless;   // 다 써서 부러질 일본도
@@ -1873,8 +1881,9 @@ function swingWith(tool) {                    // tool은 SWING의 이름
   Object.assign(me, { shot: null, raise: null, hand: 1, swing: { t: 0, p: 0, was: 0, angle: me.angle, dir: me.sweep, tool, sheath: tool === 'iai' && encased(me) > 0.5 ? 1 : me.sheath ?? 0, hit: [] }, sheath: 0, noto: 0 });
 }
 const swept = ({ t, tool }) => { const { back, hit, curve } = SWING[tool]; return Ease[curve](clamp((t - back) / (hit - back), 0, 1)); };
-const swayOf = (tool, p) => tool === 'dagger' ? Math.cos(3 * Math.PI * p) : 1 - 2 * p;   // 휘두르는 쪽의 어디쯤인지(1에서 -1로). 단검은 세 번 오갑니다
-const swingAt = ({ angle, dir, tool }, p) => { if (tool === 'dagger') { const { arc, near, far } = SWING.dagger, s = Math.sin(3 * Math.PI * p), turn = angle + dir * arc * swayOf(tool, p); return { at: polar(chestOf(fight.me), turn, mix(near, far, s * s)), angle: turn + dir * 0.4 * s }; } const { arc, near, far } = SWING[tool], turn = angle + dir * mix(arc, -arc, p); return { at: polar(chestOf(fight.me), turn, mix(near, far, Math.sin(Math.PI * p))), angle: turn + dir * mix(0.35, -0.35, p) }; };
+const shooing = tool => !!SWING[tool].scare;    // 휘저어 쫓는 동작(단검과 일본도의 Q)
+const swayOf = (tool, p) => shooing(tool) ? Math.cos(3 * Math.PI * p) : 1 - 2 * p;   // 휘두르는 쪽의 어디쯤인지(1에서 -1로). 휘저을 때는 세 번 오갑니다
+const swingAt = ({ angle, dir, tool }, p) => { if (tool === 'katana') { const { arc, near, far } = SWING.katana, fall = Ease.quadIn(Math.min(1, p / KENDO.fall)), turn = angle + dir * mix(arc, -arc, clamp((p - KENDO.fall) / (1 - KENDO.fall), 0, 1)); return { at: polar(chestOf(fight.me), turn, mix(near, far, fall)), angle: turn, tip: mix(KENDO.back, 1, fall) }; } if (shooing(tool)) { const { arc, near, far } = SWING[tool], s = Math.sin(3 * Math.PI * p), turn = angle + dir * arc * swayOf(tool, p); return { at: polar(chestOf(fight.me), turn, mix(near, far, s * s)), angle: turn + dir * 0.4 * s }; } const { arc, near, far } = SWING[tool], turn = angle + dir * mix(arc, -arc, p); return { at: polar(chestOf(fight.me), turn, mix(near, far, Math.sin(Math.PI * p))), angle: turn + dir * mix(0.35, -0.35, p) }; };
 const katanaRest = () => polar(polar(chestOf(fight.me), fight.me.angle, 38), fight.me.angle + TAU / 4, 7);   // 두 손으로 쥐고 앞을 겨눈 자리
 const hipOf = me => ({ at: polar(polar(chestOf(me), me.angle, 20), me.angle - TAU / 4, 25), angle: me.angle - 2.75 });   // 칼집에 넣은 칼: 자루가 왼쪽 앞에, 칼끝이 뒤에 있습니다
 /* 납도: 일본도를 들고 있는데 적이 아무도 없으면, 잠깐 있다가 피를 털고(flick) 칼끝을 칼집에 맞춘 뒤(meet) 천천히 밀어 넣습니다(end). 걸어도 이어지고, 공격하거나 피하면 끊깁니다. 넣은 뒤나 넣는 동안의 클릭은 발도입니다. */
@@ -1909,7 +1918,7 @@ function swordRest(k = fight.me.sheath ?? 0) {   // k는 칼집에 넣은 정도
 function swingPose(w) {                       // 겨눈 자리에서 뒤로 뺐다가, 휘두르고, 다시 겨눈 자리로 옵니다. 끊겼으면(off) 있던 자리에서 곧장 돌아옵니다
   const { me } = fight, { off } = w, { back, hit, end } = SWING[w.tool], t = off ? off.from : w.t, now = swingAt(w, swept({ ...w, t })), out = Ease.cubicOut(Math.min(1, t / back)), home = Ease.cubicInOut(clamp((t - hit - (end - hit) * 0.25) / ((end - hit) * 0.75), 0, 1)), ready = 1 - (off ? out * w.t / t : Math.min(out, 1 - home));
   const sword = me.tool === 'katana' && swordRest(t < hit ? w.sheath : 0), gun = w.tool === 'pistol', rest = gun ? polar(chestOf(me), me.angle, GUN.hold) : sword ? sword.at : polar(polar(chestOf(me), me.angle, 32), me.angle + TAU / 4, 15), to = gun ? me.angle : sword ? sword.angle : steelAngle(0);
-  return { at: vec(mix(now.at.x, rest.x, ready), mix(now.at.y, rest.y, ready)), angle: now.angle + (off ? bend(now.angle, to) : to - now.angle) * ready, ready };   // 휘두른 쪽으로 되돌아옵니다
+  return { at: vec(mix(now.at.x, rest.x, ready), mix(now.at.y, rest.y, ready)), angle: now.angle + (off ? bend(now.angle, to) : to - now.angle) * ready, ready, tip: mix(now.tip ?? 1, 1, ready) };   // tip은 위에서 본 칼의 길이. 치켜들면 짧아지다가 뒤로 넘어갑니다   // 휘두른 쪽으로 되돌아옵니다
 }
 function swingOn(dt) {
   const me = fight.me, w = me.swing, { back, end, twist } = SWING[w.tool], t = w.t;
@@ -1920,9 +1929,9 @@ function swingOn(dt) {
   } else {
     w.t += dt;
     w.p = swept(w);
-    if (w.tool === 'dagger') {
-      for (let i = 0; i < 3; i++) { const when = mix(back, SWING.dagger.hit, i / 3); if (t < when && w.t >= when) sound.swing(); }
-      if (t < back && w.t >= back) scare(w.angle, SWING.dagger.scare);
+    if (shooing(w.tool)) {
+      for (let i = 0; i < 3; i++) { const when = mix(back, SWING[w.tool].hit, i / 3); if (t < when && w.t >= when) sound.swing(); }
+      if (t < back && w.t >= back) scare(w.angle, SWING[w.tool].scare);
     } else if (t < back && w.t >= back) w.tool === 'pistol' ? sound.heave() : w.tool === 'slice' ? sound.swish() : sound.slash();
     const { ready } = swingPose(w);
     me.angle = w.angle + w.dir * twist * swayOf(w.tool, w.p) * (1 - ready);   // 어깨가 휘두르는 쪽으로 돕니다
@@ -1935,9 +1944,9 @@ function swingOn(dt) {
   next();
 }
 function swingTouches(w, p, foe) {             // 휘두르는 길의 p에서 무기가 그 적의 머리에 닿는지
-  const { at, angle } = swingAt(w, p), head = foeHead(foe);
+  const { at, angle, tip } = swingAt(w, p), head = foeHead(foe);
   if (w.tool === 'slice' && foe.open && bladeOnArm(at, angle, foe)) return true;   // 파란 팔은 팔만 그어도 됩니다
-  return dist(at, head) < FIST_R + HEAD_R * foe.size || (w.tool !== 'pistol' ? touchesTool(head, fight.me.tool === 'dagger' ? 'blade' : 'edge', at, angle, HELD_SCALE) : offLine(head, at, polar(at, angle, MUZZLE)) < HEAD_R * foe.size + 4);
+  return dist(at, head) < FIST_R + HEAD_R * foe.size || (w.tool !== 'pistol' ? touchesTool(head, fight.me.tool === 'dagger' ? 'blade' : 'edge', at, angle, HELD_SCALE, HEAD_R, tip) : offLine(head, at, polar(at, angle, MUZZLE)) < HEAD_R * foe.size + 4);
 }
 function clubbed(w) {                         // 한 명만 맞히는 휘두르기에 맞을 적: 앞으로 지나갈 길에 닿는 적 중에서, 휘두를 때 보던 쪽에 가장 가까운 적. 칼로는 파란 팔의 적이 먼저입니다
   if (w.hit.length) return null;
@@ -2015,14 +2024,14 @@ function dismember(w) {   // 팔(rend)이나 손목(kote) 하나를 잘라 냅�
 const maimed = (o, pose) => ({ ...pose, arms: pose.arms.map(([joint, hand], i) => !i ? [joint, hand] : o.maim.whole ? [joint] : [joint, blend(joint, hand, 0.35)]) });   // 잘린 팔은 짧게 남습니다
 const DASH = { far: 240, ahead: 62, wide: 30 };   // 발도로 나아가는 거리, 몸보다 앞서 베는 거리, 베는 길 너비의 절반. 그림과 판정이 함께 씁니다
 const dashing = () => fight.me.swing?.tool === 'iai' && fight.me.swing.t > SWING.iai.back && !fight.me.swing.halt && !fight.me.swing.off;
-function dashOn() {                           // 잘게 나누어 나아가며, 몸이 닿기 전에 앞의 적부터 벱니다. 칼이 부러지면 그 다음 적에게 막혀 멈춥니다
+function dashOn() {                           // 잘게 나누어 나아가며, 몸이 닿기 전에 처음 만난 적 하나만 벱니다. 그 다음 적에게는 막혀 멈춥니다
   const { me } = fight, w = me.swing, n = 12;
   w.start ??= vec(me.x, me.y);
   for (let i = 1; i <= n && !w.halt; i++) {
     const was = vec(me.x, me.y);
     Object.assign(me, polar(me, w.angle, DASH.far * (w.p - w.was) / n));
     if (!broken()) for (const foe of [...fight.foes]) {
-      if (w.hit.includes(foe) || broken() || offLine(foeHead(foe), w.start, polar(me, w.angle, DASH.ahead)) >= DASH.wide + HEAD_R * foe.size) continue;
+      if (w.hit.length || broken() || offLine(foeHead(foe), w.start, polar(me, w.angle, DASH.ahead)) >= DASH.wide + HEAD_R * foe.size) continue;
       w.hit.push(foe);
       slay(foe, w.angle + TAU / 4 * 0.7);
     }
@@ -2047,7 +2056,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
   const { hurt, stun, push, one } = SWING[w.tool], knife = w.tool !== 'pistol', only = one ? clubbed(w) : null;
   if (one && !only) return;
   for (let i = 1; i <= n; i++) {
-    const p = mix(w.was, w.p, i / n), { angle } = swingAt(w, p), way = angle - w.dir * (w.tool === 'dagger' ? Math.sign(Math.sin(3 * Math.PI * p)) : 1) * TAU / 4;   // way는 휘두르는 쪽
+    const p = mix(w.was, w.p, i / n), { angle } = swingAt(w, p), way = angle - w.dir * (shooing(w.tool) ? Math.sign(Math.sin(3 * Math.PI * p)) : 1) * TAU / 4;   // way는 휘두르는 쪽
     for (const foe of one ? [only] : [...fight.foes]) {
       if (broken()) return;                   // 부러진 뒤로는 닿아도 베이지 않습니다
       if (w.hit.includes(foe) || !swingTouches(w, p, foe)) continue;

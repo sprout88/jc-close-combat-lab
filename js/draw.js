@@ -309,7 +309,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       const stab = o.gut && gutPose(o.gut);
       ctx.rotate(o.duel ? duelPose(o.duel).angle : plucked ? plucked.angle : o.shield?.how === slitOn ? slitPose(o.shield).angle : o.shield?.lock ? o.angle + edgeNow() : o.hurl?.edge ? turnTo(o.angle + o.hurl.edge, restSlant(), Ease.cubicInOut(clamp((o.hurl.t - 0.1) / (HURL.end - 0.1), 0, 1))) : o.pitch ? pitchPose(o.pitch).angle : o.twist?.snatch ? snatchPose(o.twist).angle : o.swing ? swingPose(o.swing).angle : o.whip ? whipPose(o.whip).angle : o.tool === 'pistol' ? gripOf(o).angle : stab ? stab.angle : o.cut ? cutPose(o.cut).angle : o.shield?.wave ? wavePose(o.shield.wave).angle : o.shield?.how === runThrough ? turnTo(o.angle - 1.45, runPose(o.shield.snap).angle, Math.min(1, o.shield.snap / 0.1)) : o.shield ? (o.shield.how !== shank ? o.angle - 1.45 : turnTo(o.angle - 1.45, shankPose(o.shield.snap).angle, Math.min(1, o.shield.snap / SHANK.start))) : o.blow && o.tool === 'dagger' ? bladeAngle(outOf(o.blow)) : restSlant());
       const toss = o.pitch && pitchPose(o.pitch), up = HELD_SCALE * (1 + 0.4 * (toss?.lift ?? 0));   // 높이 치켜들면 커 보이고, 세우면 짧아 보입니다
-      ctx.scale(up * (toss ? toss.tip : o.duel ? duelPose(o.duel).tip : 1), up);
+      ctx.scale(up * (toss ? toss.tip : o.duel ? duelPose(o.duel).tip : o.swing ? swingPose(o.swing).tip : 1), up);
       if (stab?.stuck) ctx.translate(6, 0);     // 박힌 동안은 자루만 보입니다
       const cant = o.tool === 'pistol' ? cantOf(o) * TAU / 4 : 0, side = cant > TAU / 8;   // 눕힌 총은 위에서 옆모습이 보입니다
       if (cant && heldAs(o) !== 'empty') ctx.scale(1, side ? Math.sin(cant) : Math.cos(cant));
@@ -437,9 +437,9 @@ function drawZone(list, r, alpha) {
   flat.setTransform(1, 0, 0, 1, 0, 0);
   flat.clearRect(0, 0, flat.canvas.width, flat.canvas.height);
 }
-function drawFan(foe, full, alpha) {           // 몽둥이나 일본도가 쓸고 갈 부채꼴. 몽둥이는 안쪽이 비어 있어서 파고들면 삽니다
-  const { act, def, hand, angle } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, hub = polar(foot, angle, 8), inner = BAT_HAND + BITE[def.tool], outer = BAT_HAND + LONG[def.tool] + def.r;
-  const from = angle + hand * (def.arc + 0.05), to = angle + hand * mix(def.arc + 0.05, -def.arc - 0.05, full), zone = new Path2D();
+function drawFan(foe, full, alpha) {           // 몽둥이나 일본도가 쓸고 갈 부채꼴. 몽둥이는 안쪽이 비어 있어서 파고들면 삽니다. 몽둥이는 휘두르는 쪽으로, 내려치는 일본도는 앞으로 차오릅니다
+  const { act, def, hand, angle } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, hub = polar(foot, angle, 8), chop = def.tool === 'katana', inner = BAT_HAND + BITE[def.tool], outer = mix(inner, BAT_HAND + LONG[def.tool] + def.r, chop ? full : 1), edge = def.arc + (chop ? def.r / 110 : 0.05);
+  const from = angle + hand * edge, to = angle + hand * mix(edge, -edge, chop ? 1 : full), zone = new Path2D();
   zone.arc(hub.x, hub.y, outer, from, to, hand > 0);
   zone.arc(hub.x, hub.y, inner, to, from, hand < 0);
   zone.closePath();
@@ -611,8 +611,8 @@ function movesNow() {
     return [knife || sword ? ['칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : me.shield.lock ? ['남은 손으로 때리기', busy] : none, [knife ? (me.shield.lock ? '목 찢기' : '가슴 찌르기') : sword ? (me.shield.lock ? '목 꿰뚫기' : '꿰뚫기') : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], [me.shield.lock ? '휘돌려 던지기' : '던지기', busy], none, ['놓고 회피', busy]];
   }
   const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife(), target = snatchable(), near = blueNear(), wait = slipping() && !near;   // 회피하는 동안 팔이 파래지기 전에는 아무 공격도 나가지 않습니다
-  const hit = gun ? (near ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (near && near.type !== 'gun' ? [duelKind(near) === 'kote' ? '손목 베기' : '팔 베기', 'hot'] : near || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : near ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
-  const foot = gun && !target ? ['후려치기'] : target ? [knife || sword || target.type !== 'gun' && target.type !== 'katana' ? '팔 꺾기' : target.type === 'gun' ? '총 뺏기' : '칼 뺏기', 'hot'] : knife ? ['휘저어 쫓기'] : sword ? ['돌려 베기'] : ['발차기'];
+  const hit = gun ? (near ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (near && near.type !== 'gun' ? [duelKind(near) === 'kote' ? '손목 베기' : '팔 베기', 'hot'] : near || encased(me) > 0.5 ? ['발도', 'hot'] : ['내려치기']) : near ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
+  const foot = gun && !target ? ['후려치기'] : target ? [knife || sword || target.type !== 'gun' && target.type !== 'katana' ? '팔 꺾기' : target.type === 'gun' ? '총 뺏기' : '칼 뺏기', 'hot'] : knife ? ['휘저어 쫓기'] : sword ? ['휘저어 쫓기'] : ['발차기'];
   const loot = item && ({ pistol: '총', katana: '일본도' }[item.stuck ?? item.tool] ?? '칼');
   const hand = hugAhead() ? ['붙잡기', 'hot'] : me.tool ? [gun ? '총 던지기' : '칼 던지기'] : ['붙잡기', blue.length ? 'hot' : 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
   const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : me.tool ? ['내려놓기'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
