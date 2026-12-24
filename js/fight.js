@@ -2041,7 +2041,7 @@ function duel(foe, plain = false) {
   const to = dist(me, foe) > far ? polar(foe, aimAt(foe, me), far) : vec(me.x, me.y);   // 칼이 닿지 않을 만큼 멀 때만 다가섭니다
   fence(to);
   for (const o of fight.foes) o.open = 0;     // 업어치기처럼 한 번에 한 명만 상대합니다
-  Object.assign(foe, { held: vec(hand.x, hand.y), open: 1, act: null, swept: null, turn: false, still: false, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
+  Object.assign(foe, { held: vec(hand.x, hand.y), open: plain ? 0 : 1, act: null, swept: null, turn: false, still: false, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   Object.assign(me, { blow: null, queued: false, hand: 1, shot: null, raise: null, vx: 0, vy: 0, duel: { t: 0, kind, plain, stub, foe, side, slant, wrist: vec(hand.x, hand.y), from: vec(me.x, me.y), to, look: me.angle, start: inBody(me, at), edge: angle - me.angle, done: false }, sheath: 0, noto: 0 });
   if (kind === 'rend') {                      // 안쪽에서 바깥쪽 앞으로 비스듬히 솟는 칼이 뻗은 팔과 만나는 자리
     const { shoulder, joint } = armsOf(foe)[side], base = wheelHub(me.duel), way = aimAt(me, foe) - side * 0.75, line = Array.from({ length: 41 }, (_, i) => i <= 20 ? blend(shoulder, joint, i / 20) : blend(joint, hand, i / 20 - 1));
@@ -2076,7 +2076,7 @@ function duelOn(dt) {
   if (was < d.draw && w.t >= d.draw) kind === 'rend' ? sound.slash() : sound.swish();
 
   if (!w.done) {
-    foe.open = 1;                             // 베일 때까지 팔은 파랗습니다
+    foe.open = w.plain ? 0 : 1;               // 흘려낸 팔은 베일 때까지 파랗습니다. 거두던 팔은 파래지지 않습니다
     if (w.t >= d.hit) w.done = true;
     if (w.done) dismember(w);
   }
