@@ -16,7 +16,7 @@ const FOE_KNOBS = [
   { path: ['track'], label: '겨눈 채 따라오는 빠르기', min: 0, max: 60, step: 1, only: ['gun'] },
   { path: ['lock'], label: '쏘기 전 조준이 멈추는 시간', min: 0, max: 2, step: 0.02, unit: '초', only: ['gun'] },
   { path: ['ammo'], label: '뺏은 총의 총탄 수', min: 1, max: 60, step: 1, unit: '발', only: ['gun'] },
-  { path: ['ammo'], label: '뺏은 일본도로 벨 수 있는 수', min: 1, max: 60, step: 1, unit: '명', only: ['katana'] },
+  { path: ['ammo'], label: '뺏은 일본도의 내구도', min: 1, max: 60, step: 1, unit: '번', only: ['katana'] },
   { path: ['clip'], label: '재장전 전에 쏘는 수', min: 1, max: 30, step: 1, unit: '발', only: ['gun'] },
   { path: ['reload'], label: '재장전하는 시간', min: 0.2, max: 6, step: 0.1, unit: '초', only: ['gun'] },
 ];

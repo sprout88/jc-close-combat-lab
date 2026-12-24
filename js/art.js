@@ -76,10 +76,15 @@ const TOOLS = {
     body: 'M82 30.800Q132 28.500 182 21L177 27.500Q130 35 79 36.400L73 33.200Z',
     slit: 'M0 0z',
   },
-  longHilt: {                                 // 몸에 꽂힌 일본도
-    k: 0.25, x: 84, y: 34,
-    body: 'M6 30.500Q24 33 41 32V25.500H45.500V31.500L84 30.700V36.300L45.500 37.500V43.500H41V38Q24 39 6 36.500Z',
+  longHilt: {                                 // 몸에 꽂힌 일본도. 자루와, 박히지 않고 드러난 날입니다. 쥐는 자리가 기준이라 katana와 그대로 겹칩니다
+    k: 0.25, x: 26, y: 34,
+    body: 'M6 30.500Q24 33 41 32V25.500H45.500V31.500Q78 31 105 29L98 35.700Q72 37.200 45.500 37.500V43.500H41V38Q24 39 6 36.500Z',
     slit: 'M13 32.200l3 2.600-3 2.600-3-2.600zM21.500 32.800l3 2.600-3 2.600-3-2.600zM30 32.800l3 2.600-3 2.600-3-2.600z',
+  },
+  splinter: {                                 // 부러진 뒤 몸에 박혀 남은 날 조각
+    k: 0.25, x: 26, y: 34,
+    body: 'M80 30.900L105 29L98 35.700L76 36.900L71 33.600Z',
+    slit: 'M0 0z',
   },
   pistol: {                                   // 손에 쥔 권총(글록). 다른 무기와 달리 위에서 내려다본 모습이라, 손잡이는 손 위의 총에 가려 보이지 않습니다.
                                               // base는 제자리에 있는 총열과 틀이고, 그 위에 얹힌 각진 슬라이드(body)만 쏠 때 뒤로 밀립니다
@@ -142,12 +147,14 @@ const LAID = { torso: [-8, 6], head: [16, 0], arms: [[[6, -16], [15, -21]], [[4,
 // 칼에 죽은 몸. 찔리면 배를 감싸고 모로 웅크리고, 던진 칼이나 총에 맞으면 뒤로 벌렁 넘어갑니다
 const CURLED = { torso: [-6, 5], head: [12, -6], arms: [[[8, -15], [-1, -13]], [[14, 4], [5, -9]]], legs: [[[1, -15], [-12, -15]], [[-3, -13], [-15, -7]]] };
 const BACKED = { torso: [-8, 6], head: [17, 0], arms: [[[7, -17], [17, -23]], [[7, 17], [17, 23]]], legs: [[[-17, -7], [-26, -13]], [[-17, 7], [-28, 9]]] };
+// 던진 일본도에 가슴이 꿰인 몸. 내 쪽을 본 채 칼 위로 접혀, 팔다리를 앞에 끌며 밀려납니다
+const SPEARED = { torso: [1, 5], head: [-3, 0], arms: [[[-4, -15], [-14, -10]], [[-5, 15], [-13, 12]]], legs: [[[-5, -7], [-14, -9]], [[-6, 7], [-17, 8]]] };
 // 팔의 동맥이 끊긴 몸. 끊긴 팔(오른쪽)을 다른 손으로 움켜쥐고 버티다가(CLUTCH), 그 팔을 뻗은 채 엎어집니다(BLED)
 const CLUTCH = { torso: [-1, 2], head: [5, -2], arms: [[[7, -13], [15, 2]], [[7, 14], [17, 7]]], legs: [[[-1, -7], [-5, -10]], [[2, 7], [3, 10]]] };
 const BLED = { torso: [-8, 6], head: [15, -5], arms: [[[12, -14], [20, -4]], [[14, 13], [28, 15]]], legs: [[[-15, -8], [-24, -3]], [[-1, 12], [-16, 14]]] };
 const blend = (a, b, k) => typeof a === 'number' ? mix(a, b, k) : Array.isArray(a) ? a.map((v, i) => blend(v, b[i], k)) : Object.fromEntries(Object.keys(a).map(key => [key, blend(a[key], b[key], k)]));
 
-function sprawl({ torso: [back, front], head, arms, legs }) {
+function sprawl({ torso: [back, front], head, arms, legs }, over) {   // over는 몸통 위, 머리 아래에 그릴 것(가슴에 꽂힌 칼)
   const limbs = new Path2D(), body = new Path2D(`M${back} 0H${front}`);
   for (const [x, y, pair] of [[front - 1, 6, arms], [back, 4, legs]]) pair.forEach((points, i) => {
     limbs.moveTo(x, y * (i ? 1 : -1));
@@ -161,6 +168,7 @@ function sprawl({ torso: [back, front], head, arms, legs }) {
     ctx.lineWidth = 14 + edge;
     ctx.stroke(body);
   }
+  if (over) over();
   if (head) { paint(ctx, disc(...head, 7.5), pen.ink, 3.4); return; }
   paint(ctx, disc(front + 8, 0, 3.6), pen.ink, 1.6);   // 목이 잘린 몸: 목의 밑동만 남습니다
 }

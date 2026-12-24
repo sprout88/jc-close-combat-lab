@@ -237,7 +237,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       if (o.type === 'gun' && o.act?.phase === 'out') { const { b, angle } = weaponOf(o); drawFlash(b, angle, COLOR.red, o.act.t / 0.08); }
     }
     if (o === fight.me && (o.tool || o.pitch)) {   // 내가 쥔 칼이나 총
-      const gunny = o.tool === 'pistol' || o.pitch, slash = o.shield?.wave ? [wavePose, o.shield.wave, 0, WAVE.end - 0.08, WAVE.end] : o.pitch ? [pitchPose, o.pitch, PITCH.back, PITCH.out + 0.03, PITCH.out + 0.18] : o.cut ? [cutPose, o.cut, CUT.bite, CUT.slash, CUT.end] : o.whip ? [whipPose, o.whip, WHIP.pull, WHIP.swing, WHIP.end] : o.swing ? [swingPose, o.swing, SWING[o.swing.tool].back, SWING[o.swing.tool].hit, SWING[o.swing.tool].hit + 0.16] : o.blow?.form ? [w => { const p = Ease.cubicOut(clamp(w.t / BLOW.hit, 0, 1)), b = o.blow, { back } = b; b.back = false; const it = { at: myFist(p), angle: bladeAngle(p) }; b.back = back; return it; }, o.blow, 0, BLOW.hit, 0.22] : null;
+      const gunny = o.tool === 'pistol' || o.pitch, slash = o.shield?.wave ? [wavePose, o.shield.wave, 0, WAVE.end - 0.08, WAVE.end] : o.pitch ? [pitchPose, o.pitch, PITCH[o.pitch.tool].back, PITCH[o.pitch.tool].out + 0.03, PITCH[o.pitch.tool].out + 0.18] : o.cut ? [cutPose, o.cut, CUT.bite, CUT.slash, CUT.end] : o.whip ? [whipPose, o.whip, WHIP.pull, WHIP.swing, WHIP.end] : o.swing ? [swingPose, o.swing, SWING[o.swing.tool].back, SWING[o.swing.tool].hit, SWING[o.swing.tool].hit + 0.16] : o.blow?.form ? [w => { const p = Ease.cubicOut(clamp(w.t / BLOW.hit, 0, 1)), b = o.blow, { back } = b; b.back = false; const it = { at: myFist(p), angle: bladeAngle(p) }; b.back = back; return it; }, o.blow, 0, BLOW.hit, 0.22] : null;
       if (slash && !broken()) {                            // 휘두른 칼끝이 지나간 자리
         const [pose, w, from, till, end] = slash, tips = Array.from({ length: 12 }, (_, i) => { const { at, angle, lift } = pose({ ...w, t: Math.max(from, Math.min(w.t, till) - 0.05 * (1 - i / 11)) }); if (o.pitch) { const wide = mix(1, 9, i / 11) * (1 + 0.4 * lift); return [polar(at, angle + TAU / 4, wide), polar(at, angle - TAU / 4, wide)]; } return gunny ? [polar(at, angle, o.swing ? -8 : 6), polar(at, angle, MUZZLE + (o.swing ? 4 : 0))] : o.tool === 'katana' ? [polar(at, angle, 40), polar(at, angle, 100)] : [polar(at, angle, 20), polar(at, angle, 54)]; });
         ctx.save();
@@ -334,11 +334,23 @@ function drawBody(o, ink) {
   }
   ctx.rotate(o.angle);
   ctx.scale(size, size * (o.side ?? 1));
-  withPen({ ink }, () => sprawl(o.lop ? { ...poseOf(o), head: null } : poseOf(o)));
-  if (o.how === 'thrown' && !o.pulled) {      // 가슴에 꽂힌 내 칼. 손이 닿는 거리면 파래집니다
+  const stuck = o.how === 'thrown' && !o.pulled && o.stuck, sword = stuck && stuck !== 'dagger', mine = { ink: stuck && stuckKnife() === o ? COLOR.blue : COLOR.orange };   // 가슴에 꽂힌 내 칼. 손이 닿는 거리면 파래집니다
+  const blade = id => {                       // 꽂힌 일본도. 몸 밑에 칼 전체를 그려 등 뒤로 나온 칼끝을 보이고, 몸통 위에 자루 쪽을 덧그립니다
+    const { back, aside, turn } = skewered(o);
+    ctx.save();
+    ctx.scale(1 / size, 1 / size);
+    ctx.rotate(turn);
+    ctx.translate(-back, aside);
+    ctx.scale(HELD_SCALE, HELD_SCALE);
+    withPen(mine, () => inHand(ctx, id));
+    ctx.restore();
+  };
+  if (sword && o.impale && o.t < DROP_TIME) blade('katana');
+  withPen({ ink }, () => sprawl(o.lop ? { ...poseOf(o), head: null } : poseOf(o), sword && (() => blade(stuck === 'katana' ? 'longHilt' : stuck))));
+  if (stuck === 'dagger') {
     ctx.rotate(0.3);
-    ctx.scale(HELD_SCALE / 2.8, HELD_SCALE / 2.8);
-    withPen({ ink: stuckKnife() === o ? COLOR.blue : COLOR.orange }, () => inHand(ctx, o.stuck === 'katana' ? 'longHilt' : 'hilt'));
+    ctx.scale(HELD_SCALE / size, HELD_SCALE / size);
+    withPen(mine, () => inHand(ctx, 'hilt'));
   }
   ctx.restore();
 }
@@ -530,7 +542,7 @@ function drawFight() {
     ctx.lineWidth = 3;
     if (me.tool === 'pistol' && !loaded()) ctx.strokeStyle = COLOR.grey;
     ctx.stroke(disc(pointer.at.x, pointer.at.y, 7));
-    if ((me.tool === 'katana' || me.tool === 'pistol') && !RULES.endless) for (let i = 0; i < me.rounds; i++) {   // 남은 총탄이나 벨 수 있는 수. 열 발마다 줄을 바꿉니다
+    if ((me.tool === 'katana' || me.tool === 'pistol') && !RULES.endless) for (let i = 0; i < me.rounds; i++) {   // 남은 총탄이나 내구도. 열 발마다 줄을 바꿉니다
       const row = Math.floor(i / 10), n = Math.min(10, me.rounds - row * 10);
       paint(ctx, disc(pointer.at.x + (i % 10 - (n - 1) / 2) * 9, pointer.at.y + 20 + row * 10, 3), COLOR.orange, 2);
     }
@@ -572,7 +584,7 @@ function hud() {
   put($('hp'), `${me.hp}/${ME.hp}`);
   const sword = me.tool === 'katana';
   $('ammo').parentElement.hidden = me.tool !== 'pistol' && !sword;
-  put($('ammo').previousElementSibling, sword ? '남은 베기' : '총탄');
+  put($('ammo').previousElementSibling, sword ? '내구도' : '총탄');
   put($('ammo'), RULES.endless ? '∞' : me.rounds);
   put($('hurt'), fight.hurt);
   put($('left'), fight.foes.length);
