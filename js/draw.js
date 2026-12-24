@@ -550,7 +550,8 @@ function movesNow() {
   const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife();
   const hit = gun ? (canWhip() ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (slipping() || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : blue.length ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? '찌르기' : '때리기'];
   const foot = gun ? ['후려치기'] : knife ? ['휘두르기'] : sword ? ['돌려 베기'] : snatchable() ? ['총 뺏기', 'hot'] : ['발차기'];
-  const hand = me.tool ? [gun ? '총 던지기' : '칼 던지기'] : item ? [{ pistol: '총 줍기', katana: '일본도 줍기' }[item.stuck ?? item.tool] ?? '칼 줍기', 'hot'] : blue.some(armed) ? ['칼 뺏기', 'hot'] : ['붙잡기'];
+  const loot = item && ({ pistol: '총', katana: '일본도' }[item.stuck ?? item.tool] ?? '칼');
+  const hand = me.tool ? item ? [`던지고 ${loot} 줍기`, 'hot'] : [gun ? '총 던지기' : '칼 던지기'] : item ? [`${loot} 줍기`, 'hot'] : blue.some(armed) ? ['칼 뺏기', 'hot'] : ['붙잡기'];
   return [hit, foot, hand, ['회피']];
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));

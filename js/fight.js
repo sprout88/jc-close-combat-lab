@@ -586,7 +586,7 @@ function strikeOn(dt) {
     b.p = Ease.cubicOut(Math.min(1, b.t / BLOW.hit));
     b.was = before;
   }
-  if (b.t < BLOW.end && !(b.t >= BLOW.hit && grabNow(b))) return;
+  if (b.t < (me.swap ? SWAP.blade : BLOW.end) && !(b.t >= BLOW.hit && grabNow(b))) return;
   if (!b.done) return;                        // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
   me.blow = null;
   next();
@@ -690,7 +690,9 @@ function flipped(turn, grip) {
 }
 // 때리는 도중에 누른 것은 끝나자마자 나갑니다. queued는 주먹이면 true, 발이면 'kick', E면 'hand'
 function next() {
-  const { me } = fight, { queued } = me;
+  const { me } = fight, { queued, swap } = me;
+  me.swap = null;
+  if (swap && !me.tool && dist(me, swap) < STEEL.pull && (fight.knives.includes(swap) || fight.bodies.includes(swap))) { useHand(swap); return; }   // 던지자마자 골라 둔 것을 집습니다. 그사이 누른 것은 집은 뒤에 나갑니다
   me.queued = false;
   if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : strike();
 }
@@ -705,11 +707,11 @@ const guarded = () => holding() && !fight.me.gut;   // 그중 맞지 않는 동�
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const armed = foe => bladed(foe.def.tool) || foe.def.tool === 'pistol';   // 뺏을 수 있는 무기를 든 적
 const steelAngle = p => fight.me.angle - (fight.me.tool === 'katana' ? 0.16 : 0.5) * (1 - p);   // 쥔 칼의 방향. 겨눌 때는 안쪽을 보고, 찌르면 곧아집니다
-// 지금 E로 집을 수 있는 칼. 쓰러진 적에게 꽂혔거나 바닥에 떨어진 것입니다. 파랗게 보입니다. 뺏을 수 있는 파란 팔이 가까이 있으면 그쪽이 먼저이고, 빈 총은 맨 나중입니다
+// 지금 E로 집을 수 있는 칼. 쓰러진 적에게 꽂혔거나 바닥에 떨어진 것입니다. 파랗게 보입니다. 뺏을 수 있는 파란 팔이 가까이 있으면 그쪽이 먼저이고, 빈 총은 맨 나중입니다. 무기를 쥐고 있으면 바꿔 쥘 것이고, 그때 빈 총은 빼고 봅니다
 function stuckKnife() {
   const me = fight.me;
-  if (me.tool || me.shield || fight.lost || holding() || fight.foes.some(f => f.open && armed(f) && dist(me, f) < 170)) return null;
-  return [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && !['bat', 'stump', 'shard'].includes(o.tool))].filter(o => dist(me, o) < STEEL.pull).sort((a, b) => (a.rounds === 0) - (b.rounds === 0) || dist(me, a) - dist(me, b))[0] ?? null;
+  if (me.shield || fight.lost || holding() || !me.tool && fight.foes.some(f => f.open && armed(f) && dist(me, f) < 170)) return null;
+  return [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && !['bat', 'stump', 'shard'].includes(o.tool))].filter(o => dist(me, o) < STEEL.pull && !(me.tool && o.rounds === 0)).sort((a, b) => (a.rounds === 0) - (b.rounds === 0) || dist(me, a) - dist(me, b))[0] ?? null;
 }
 function pull(body) {
   if (body.pulled) return;
@@ -719,7 +721,8 @@ function pull(body) {
   sparkAt(body, aimAt(body, fight.me), 6, COLOR.orange);
   sound.ready();
 }
-function useHand() {
+const SWAP = { blade: 0.31, gun: 0.5 };       // 바꿔 쥘 때, 던진 손을 다 거두기 전에 줍기 시작하는 때
+function useHand(swap) {                      // swap은 던진 뒤에 이어서 집을 것
   const me = fight.me;
   if (fight.lost || holding()) return;
   fight.on = true;
@@ -727,7 +730,8 @@ function useHand() {
   if (me.blow || me.hurl || me.pitch || me.kick || me.swing) { me.queued = 'hand'; return; }
   if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
   endSlip(me.slip);
-  const body = stuckKnife(), mode = me.tool ? 'throw' : 'steal';
+  const near = swap ?? stuckKnife(), mode = me.tool ? 'throw' : 'steal', body = me.tool ? null : near;
+  me.swap = me.tool ? near : null;            // 무기를 쥔 채 파란 무기 곁에서 누르면, 던지고 바로 그것을 집습니다
   if (body) me.angle = aimAt(me, body);
   me.hand = 1;
   if (me.tool === 'pistol') { Object.assign(me, { shot: null, raise: null, pitch: { t: 0, angle: me.angle } }); return; }
@@ -759,7 +763,7 @@ function pitchOn(dt) {
     me.tool = null;
     sound.swing();
   }
-  if (w.t < PITCH.end) return;
+  if (w.t < (me.swap ? SWAP.gun : PITCH.end)) return;
   Object.assign(me, { angle: w.angle, pitch: null });
   next();
 }
