@@ -150,12 +150,8 @@ function runAct(foe, dt) {
   if (act.phase === 'pick') { scoopOn(foe, dt); return; }
   const [time, curve] = def[act.phase];
   if (def.arc && act.phase === 'wind') { Object.assign(foe, stepOf(foe, Math.min(1, act.t / time))); fence(foe); }   // 몽둥이는 당기면서 내딛고, 휘두르는 동안은 발을 붙입니다
-  if (act.phase === 'wind') {                 // 나를 따라오다가 뻗기 직전에 방향이 굳습니다
+  if (act.phase === 'wind') {                 // 방향은 당기기 시작할 때 정해졌습니다. 총이 아니면 내가 움직여도 따라오지 않습니다
     if (def.track && act.t < time - def.lock) foe.angle = turnTo(foe.angle, foresee(foe), easeTo(dt, def.track));
-    else if (foe.type !== 'gun' && act.t < time - FOLLOW.set) {
-      foe.angle = turnTo(foe.angle, foresee(foe), easeTo(dt, FOLLOW.fast));
-      foe.slant = Math.atan2(HIP, dist(foe, fight.me) + 10);
-    }
     if (act.t < time) return;
     Object.assign(act, { phase: 'out', t: 0, from: vec(foe.x, foe.y), step: strideOf(foe) });
     foe.type === 'gun' ? fire(foe) : foe.type === 'katana' ? sound.slash() : sound.swing();
@@ -379,9 +375,9 @@ function direct(dt) {
   next[Math.floor(Math.random() * Math.min(2, next.length))].turn = true;
   fight.beat = beat;
 }
-/* 노리는 방향: 지금 자리가 아니라, 이대로 걸으면 공격이 닿을 때 내가 있을 자리입니다. 그래서 옆으로 돌기만 하면 맞고, 멈추거나 되돌거나 회피하면 삽니다.
-   당기는 동안에는 나를 따라오다가 뻗기 직전에(FOLLOW.set) 방향이 굳습니다. 굳은 뒤에 내가 갈 자리만 내다보므로 엉뚱한 곳을 겨누지 않습니다. 총은 따로 정한 만큼 따라오다가(track) 멈춥니다(lock). 멈춘 뒤에 서거나 되돌거나 걷기 시작하면 줄에서 벗어납니다. */
-const FOLLOW = { fast: 14, set: 0.28, most: 0.45 };   // 맨손과 냉병기가 따라오는 빠르기, 뻗기 전에 방향이 굳는 시간, 가장 크게 앞질러 노리는 각도
+/* 노리는 방향: 지금 자리가 아니라, 이대로 걸으면 공격이 닿을 때 내가 있을 자리입니다. 다만 앞지르는 각도에는 한도(LEAD)가 있어, 빠르게 옆으로 빠지면 주먹과 칼은 비껴갑니다.
+   당기기 시작하면 방향은 그대로 굳습니다. 총만은 겨누는 동안에도 걸음을 내다보며 따라오다가(track) 쏘기 직전에 멈춥니다(lock). 멈춘 뒤에 서거나 되돌거나 걷기 시작하면 줄에서 벗어납니다. */
+const LEAD = 0.45;                            // 맨손과 냉병기가 가장 크게 앞질러 노리는 각도. 더 크면 엉뚱한 허공을 때리는 것처럼 보입니다
 function foresee(foe) {
   const { me } = fight, { def } = foe, { moved } = me;
   if (def.track) {                            // 쏘는 순간 내 머리가 있을 자리. 1 / track은 총구가 따라오느라 늦는 시간입니다. 회피로 뺀 고개는 따라가지 않습니다
@@ -396,8 +392,8 @@ function foresee(foe) {
     return aimAt(foe, spot);
   }
   const far = Math.max(60, dist(foe, me)), to = aimAt(foe, me), side = moved.y * Math.cos(to) - moved.x * Math.sin(to);   // side는 적을 중심으로 옆으로 도는 빠르기
-  const time = (Math.min(def.wind[0], FOLLOW.set) + def.out[0] * (def.arc ? 0.5 : 0.3)) / paceOf(foe);
-  return to + clamp(side / far * time, -FOLLOW.most, FOLLOW.most) * RULES.lead;
+  const time = (def.wind[0] + (foe.type === 'gun' ? 0 : def.out[0] * (def.arc ? 0.5 : 0.3))) / paceOf(foe);   // 총은 당기자마자 닿습니다
+  return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
 }
 const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
 function bleed(foe, dt) {                     // 피가 걸음을 따라 바닥에 떨어집니다
