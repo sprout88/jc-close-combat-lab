@@ -117,7 +117,8 @@ const MOTIONS = {
     ['내려치기', '클릭', act('katana', [['fist', 120]], 'tap')],
     ['휘저어 쫓기', 'Q', act('katana', [['fist', 190, -0.7], ['fist', 180, 0], ['fist', 210, 0.8]], 'kick', 45)],
     ['팔 올려 베기 (맨손)', 'Space → 클릭', answer('katana', 'fist', 'tap'), MIRROR],
-    ['팔 올려 베기 (칼)', 'Space → 클릭', answer('katana', 'knife', 'tap')],
+    ['거두는 팔 올려 베기', '클릭', function* () { const [foe] = stage('katana', [['fist', SPAN.fist]], { hp: 99 }); yield* lunge(foe); yield* till(() => foe.act?.phase === 'back'); yield* push('tap', 3); yield* till(idle); }],
+    ['손목치기 (칼)', 'Space → 클릭', answer('katana', 'knife', 'tap')],
     ['손목치기 (몽둥이)', 'Space → 클릭', answer('katana', 'bat', 'tap')],
     ['손목치기 (일본도)', 'Space → 클릭', answer('katana', 'katana', 'tap')],
     ['손목치기 (총)', 'Space → 클릭', answer('katana', 'gun', 'tap')],
@@ -129,6 +130,8 @@ const MOTIONS = {
     ['방패 꿰뚫기', 'Space → E → Q', answer(null, 'katana', 'hand', 34, 'kick', 2)],
     ['일본도 던지기', 'E', act('katana', [['fist', 260]], 'hand', 60)],
     ['납도', '', act('katana', [['fist', 120]], 'tap', 130)],
+    ['부러진 일본도로 내려치기', '클릭', function* () { stage('katana', [['fist', 84]], { rounds: 0 }); yield* rest(12); yield* push('tap', 3); yield* till(idle); }],
+    ['부러진 일본도로 손목 베고 뺏기', 'Space → 클릭', function* () { const [foe] = stage('katana', [['knife', SPAN.knife]], { rounds: 0 }); yield* evade(foe); yield* push('tap'); yield* till(idle); }],
     ['날이 부러짐', '클릭', function* () { stage('katana', [['fist', 120]], { rounds: 1 }); yield* rest(12); yield* push('tap', 3); yield* till(idle); }],
   ],
   '권총': [
