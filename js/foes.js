@@ -75,7 +75,7 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
     if (foe.act.done || guarded()) continue;               // 공격 하나는 한 번만 맞고, 한번 흘렸으면 다시 맞지 않습니다
     if (def.tool && coverOf().some(c => hits(c.at, c.r, heldAs(foe)))) { foe.act.done = true; coverHit(foe.angle); continue; }   // 앞에 세운 적이 무기를 대신 맞습니다. 주먹은 그 너머로 나를 때립니다. 몽둥이는 손잡이까지 걸립니다
     if (slipping()) { if (hits(head) || hits(uprightHead())) { foe.act.done = true; openUp(foe); } }
-    else if (hits(head)) { foe.act.done = true; if (takeHit(foe.angle) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
+    else if (hits(head)) { foe.act.done = true; if (takeHit(foe.angle, def.hurt) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
   }
 }
 // 내딛기. 칼은 찌르는 직선을 따라, 나머지는 보는 쪽으로 나갑니다. 나와 부딪힐 만큼은 나가지 않습니다. 몽둥이는 굵은 끝이 내 머리에 오도록 발을 앞뒤로 맞추므로, 당기기 시작한 뒤에 파고들어야 삽니다. 일본도는 물러서지 않으므로 처음부터 붙어 있어도 맞지 않습니다
@@ -134,7 +134,7 @@ function fire(foe) {
     return;
   }
   trail(dodged ? far : hit ?? far);
-  if (hit !== null && !dodged) takeHit(angle);   // 총알은 피해도 팔이 파래지지 않습니다. 총은 앞에서 피하며 비틀어야 팔이 파래집니다(parry)
+  if (hit !== null && !dodged) takeHit(angle, foe.def.hurt);   // 총알은 피해도 팔이 파래지지 않습니다. 총은 앞에서 피하며 비틀어야 팔이 파래집니다(parry)
   else sparkAt(polar(from, angle, far), angle + Math.PI, 5, COLOR.grey);
 }
 /* 재장전: 적은 clip발을 쏘면 그 자리에 서서, 빈 탄피를 털어 내고, 허리에서 새 탄창을 꺼내 끼우고, 슬라이드를 당깁니다. 그동안 쏘지 못합니다. 때는 모두 reload에 대한 비율입니다. 탄피는 보이기만 합니다 */

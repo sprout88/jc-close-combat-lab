@@ -4,6 +4,7 @@ const TUNE_KEY = 'jc-close-combat-lab.tune', PANEL_KEY = 'jc-close-combat-lab.pa
 // path는 FOES의 값이 있는 자리, only는 그 값이 있는 적만
 const FOE_KNOBS = [
   { path: ['hp'], label: '버티는 수', min: 1, max: 30, step: 1, unit: '대' },
+  { path: ['hurt'], label: '내가 맞으면 깎이는 수', min: 1, max: 30, step: 1, unit: '대' },
   { path: ['daze'], label: '경직되는 시간', min: 0, max: 5, step: 0.05, unit: '초' },
   { path: ['walk'], label: '걷는 속도', min: 0, max: 600, step: 10 },
   { path: ['wind', 0], label: '당기는 시간', min: 0.05, max: 4, step: 0.01, unit: '초' },
@@ -140,7 +141,7 @@ function knob(shelf, spec, changed) {
   return row;
 }
 const shelfOf = id => SHELVES.find(s => s.id === id);
-function heal(type) { for (const foe of fight.foes) if (foe.type === type) foe.hp = foe.full = foe.def.hp; }   // 서 있는 적에게도 곧바로 적용합니다
+function heal(type) { for (const foe of fight.foes) if (foe.type === type) foe.hp = foe.full = foe.def.hp; if (type === 'fist' && fight.me && !fight.lost) fight.me.hp = ME.hp; }   // 서 있는 적과, 주먹 쥔 적과 체력이 같은 나에게도 곧바로 적용합니다
 function showFoe(type) {
   picked = type;
   for (const b of $('foeTabs').children) b.ariaPressed = String(b.dataset.foe === type);

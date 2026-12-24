@@ -58,14 +58,14 @@ function runBodies(dt) {
   for (const o of fight.bodies) if (!o.toss) sink(o, o, dt);
   if (fight.me.down) sink(fight.me.down, fight.me, dt);
 }
-function takeHit(angle) {
+function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 무기마다 다릅니다
   const me = fight.me;
   if (slipping() || guarded() || fight.lost) return false;
-  if (!RULES.immortal) me.hp--;
+  if (!RULES.immortal) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
   closeArms();   // 맞으면 기회도 사라집니다
-  me.flash = 0.15;                            // 맞은 뒤에 봐주는 시간은 없습니다. 여럿이 한꺼번에 때리면 때린 수만큼 답니다
-  sparkAt(headOf(me), angle, 9, COLOR.red);
+  me.flash = 0.15;                            // 맞은 뒤에 봐주는 시간은 없습니다. 여럿이 한꺼번에 때리면 맞은 만큼 모두 답니다
+  sparkAt(headOf(me), angle, 6 + Math.min(hurt, 4) * 3, COLOR.red);
   if (me.shield) letGo();                     // 한 대라도 맞으면 붙잡은 적을 놓칩니다
   if (me.hp > 0) { sound.hurt(); return true; }
   sound.fall();
