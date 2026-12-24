@@ -30,7 +30,7 @@ function placeHands(o, chest) {
       for (const side of [-1, 1]) hands[side] = blend(blend(offBody(o, reach[side]), polar(polar(chest, o.angle, 4), o.angle + TAU / 4, side * 56), out), hands[side], back);
       return hands;
     }
-    if (o.twist) {                            // 두 손으로 손목을 꺾고, 칼을 빼낸 뒤에는 겨눈 자리로 가져옵니다
+    if (o.twist && !o.twist.kept) {                            // 두 손으로 손목을 꺾고, 칼을 빼낸 뒤에는 겨눈 자리로 가져옵니다
       if (o.twist.snatch && o.twist.got) { const { at, left } = snatchPose(o.twist); hands[1] = at; hands[-1] = left; return hands; }
       const { t, hold, reach } = o.twist, back = Ease.cubicOut(clamp((t - TWIST.bend) / (TWIST.end - TWIST.bend), 0, 1)), grip = Ease.cubicOut(Math.min(1, t / 0.07));
       for (const side of [-1, 1]) { const at = blend(offBody(o, reach[side]), polar(hold, o.angle + TAU / 4, side * 9), grip); hands[side] = vec(mix(at.x, hands[side].x, back), mix(at.y, hands[side].y, back)); }
@@ -63,6 +63,11 @@ function placeHands(o, chest) {
       hands[-1] = lift(-1, vec(mix(hands[-1].x, to.x, p), mix(hands[-1].y, to.y, p)));
       const cant = cantOf(o), free = polar(polar(chest, o.angle, 4), o.angle - TAU / 4, 38);   // 한 손으로 쏠 때 왼손은 옆으로 벌려 균형을 잡습니다
       hands[-1] = vec(mix(hands[-1].x, free.x, cant), mix(hands[-1].y, free.y, cant));
+    }
+    if (o.twist?.kept) {                      // 쥔 무기는 그대로 두고, 빈 왼손만으로 손목을 꺾고 밀칩니다
+      const { t, hold, reach, turn } = o.twist, grip = Ease.cubicOut(Math.min(1, t / 0.05)), back = clamp((t - TWIST.bend) / (TWIST.end - TWIST.bend), 0, 1), out = blend(hold, polar(chest, turn, 74), Ease.cubicOut(Math.min(1, back * 2.5)));
+      hands[-1] = blend(blend(offBody(o, reach[-1]), out, grip), hands[-1], Ease.cubicInOut(clamp(back * 2 - 1, 0, 1)));
+      return hands;
     }
     if (o.shield) {                           // 왼손은 어깨를 움켜쥐고, 오른팔은 목을 감습니다
       const { t, foe } = o.shield, p = Ease.cubicOut(Math.min(1, t / SHIELD.pull)), at = { [-1]: polar(polar(chestOf(foe), o.angle, -3), o.angle - TAU / 4, 28), 1: o.tool === 'pistol' ? hands[1] : polar(polar(foeHead(foe), o.angle, o.tool ? 25 : 21), o.angle + TAU / 4, o.tool ? 24 : 12) };
@@ -627,11 +632,12 @@ function movesNow() {
   }
   const item = stuckKnife(), near = blueNear(), wait = slipping() && !near;   // 회피하는 동안 팔이 파래지기 전에는 아무 공격도 나가지 않습니다
   const hit = gun ? (near ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (near ? [duelKind(near) === 'kote' ? '손목 베기' : '팔 베기', 'hot'] : reeling() ? ['팔 올려 베기', 'hot'] : ['내려치기']) : near ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
-  const foot = near ? [near.type === 'gun' && !knife && !sword ? '총 뺏기' : near.type === 'katana' && !me.tool ? '칼 뺏기' : '팔 꺾기', 'hot'] : gun ? ['후려치기'] : knife || sword ? ['휘저어 쫓기'] : ['발차기'];
+  const foot = near ? ['팔 꺾기', 'hot'] : gun ? ['후려치기'] : knife || sword ? ['휘저어 쫓기'] : ['발차기'];
   const loot = item && lootName(item);
   const hand = near ? ['붙잡기', 'hot'] : me.tool ? [gun ? '총 던지기' : '칼 던지기'] : ['붙잡기', 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
-  const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : me.tool ? ['내려놓기'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
-  if (wait) return all.map((move, i) => i < 3 ? [move[0], 'off'] : move);
+  const grab = near && (armed(near) ? `${lootName({ tool: near.def.tool, rounds: near.rounds })} 뺏고 밀치기` : near.def.tool ? '몽둥이 떨구고 밀치기' : '밀치기');
+  const all = [hit, foot, hand, near ? [grab, 'hot'] : item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : me.tool ? ['내려놓기'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
+  if (wait) return all.map((move, i) => i < 4 ? [move[0], 'off'] : move);
   return me.stagger ? all.map(([name]) => [name, 'off']) : all;
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));
