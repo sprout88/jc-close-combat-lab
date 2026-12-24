@@ -35,14 +35,15 @@ const Ease = {
 
 /* ───────── 색 ─────────
    흑백이 기본이고, 색은 뜻이 있을 때만 씁니다.
-   주황은 나, 빨강은 위험(때리려는 주먹과 무기, 바닥난 체력), 파랑은 기회(흘려서 지금 업어칠 수 있는 팔)입니다. */
+   주황은 나, 빨강은 위험(때리려는 주먹과 무기, 바닥난 체력), 파랑은 기회(흘려서 지금 업어칠 수 있는 팔)입니다.
+   초록도 기회지만, 흘리지 않아도 앞에서 피하기만 하면 열리는 권총 든 적의 팔입니다. */
 const DAY = {                                 // 흰 종이에 먹. dead는 쓰러진 사람, grey는 맞은 상대, limb와 mine은 판정이 없는 적과 나의 몸통과 팔다리입니다
   ink: '#2e2e2e', white: '#ffffff', dead: '#b9b9b9', grey: '#8c8c8c', limb: '#8f8f8f', mine: '#ff9a1f',
 };
 const NIGHT = {                               // 검은 종이에 분필
   ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c', limb: '#8c8c8c', mine: '#d97800',
 };
-const COLOR = { ...DAY, black: '#0b0b0b', orange: '#ff8c00', red: '#f01414', blue: '#1e78ff' };   // 싸움터를 그릴 때 쓰는 지금의 색
+const COLOR = { ...DAY, black: '#0b0b0b', orange: '#ff8c00', red: '#f01414', blue: '#1e78ff', green: '#12a84a' };   // 싸움터를 그릴 때 쓰는 지금의 색
 const mood = { night: false, k: 0 };   // 뒤집기를 켰는지, 뒤집힌 정도(0~1)
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 function dye(k) {                             // 흑백만 DAY와 NIGHT 사이로 옮깁니다. 색은 그대로입니다

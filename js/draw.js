@@ -251,17 +251,18 @@ function drawTorso(o, alpha = 1) {
   flat.clearRect(0, 0, flat.canvas.width, flat.canvas.height);
 }
 const TRAIL_N = 12;                           // 휘두른 자국을 이루는 마디의 수
+const openInk = foe => foe.type === 'gun' ? COLOR.green : COLOR.blue;   // 권총 든 적의 팔은 흘리지 않아도 열려서 색을 달리합니다
 function drawOpenArm(o) {                     // 흘려낸 팔. 파란 동안 스웨이 공격이 닿습니다
   const { shoulder, joint, hand } = armsOf(o)[o.openHand];
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [edge, color] of [[5, pen.paper], [0, COLOR.blue]]) {
+  for (const [edge, color] of [[5, pen.paper], [0, openInk(o)]]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = ARM_R * 2 + edge;
     ctx.beginPath();
     for (const p of [shoulder, joint, hand]) ctx.lineTo(p.x, p.y);
     ctx.stroke();
   }
-  paint(ctx, disc(hand.x, hand.y, handR(o)), COLOR.blue, 0);
+  paint(ctx, disc(hand.x, hand.y, handR(o)), openInk(o), 0);
 }
 function drawPunchTrail(jab, chest) {         // 크게 휘두른 주먹이 지나간 자리. 꼬리로 갈수록 가늘어집니다
   const top = jab.done ? jab.far : jab.p, trail = Array.from({ length: TRAIL_N }, (_, i) => [jabFist(jab, Math.max(0, top - 0.5 * (1 - i / (TRAIL_N - 1)))), i / (TRAIL_N - 1)]), edge = way => trail.map(([at, k]) => polar(at, aimAt(chest, at), way * 11 * k));
@@ -408,7 +409,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   const hands = handsOf(o, chestOf(o)), hot = hotOf(o), tool = o.def?.tool;
   sized(ctx, o, () => {
     if (o.open) drawOpenArm(o);
-    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? COLOR.blue : hot && side === o.hand ? COLOR.red : fillOf(o)); };
+    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : hot && side === o.hand ? COLOR.red : fillOf(o)); };
     const loot = o === fight.me && o.loot, jab = o === fight.me && o.shield?.jab;
     if (jab?.swing && jab.tool !== 'bat' && !(jab.done && jab.t > JAB.swing.hit + 0.14)) drawPunchTrail(jab, chestOf(o));
     if (gun) { if (loot) drawLoot(loot); fists(); }   // 위에서 보면 총이 쥔 손을 덮습니다
