@@ -1,0 +1,120 @@
+// 효과음
+
+/* ───────── 소리 ─────────
+   음원 파일 없이 Web Audio로 그때그때 만들어 냅니다.
+   브라우저는 첫 클릭이나 키 입력 뒤에야 소리를 허용하므로, 그때 wakeAudio로 준비합니다. */
+const SOUND_KEY = 'jc-close-combat-lab.muted';
+const VOLUME = 0.5;                           // 전체 음량 (0~1)
+const ROOM = 0.22;                            // 방의 울림이 섞이는 양 (0~1)
+let audio = null, master = null, hiss = null, muted = false;
+let drift = 1;                                 // 같은 소리도 칠 때마다 높이가 조금씩 다릅니다
+try { muted = localStorage.getItem(SOUND_KEY) === '1'; } catch {}
+
+function wakeAudio() {
+  if (!audio) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    buildMixer(new Ctx());
+  }
+  if (audio.state === 'suspended') audio.resume();
+}
+
+function buildMixer(ctx) {
+  audio = ctx;
+  hiss = makeNoise(1, () => 1);
+  master = audio.createGain();
+  master.gain.value = muted ? 0 : VOLUME;
+  const press = audio.createDynamicsCompressor();   // 여럿이 한꺼번에 울려도 찢어지지 않게 누릅니다
+  press.connect(audio.destination);
+  master.connect(press);
+  // 작은 방의 짧고 어두운 울림입니다. 소리들이 한 공간에서 나는 것처럼 묶어 줍니다.
+  const room = audio.createConvolver(), dark = audio.createBiquadFilter(), wet = audio.createGain();
+  room.buffer = makeNoise(0.6, k => (1 - k) ** 5);
+  dark.frequency.value = 2200;
+  wet.gain.value = ROOM;
+  master.connect(room).connect(dark).connect(wet).connect(press);
+}
+
+function makeNoise(seconds, shape) {
+  const buffer = audio.createBuffer(1, Math.round(audio.sampleRate * seconds), audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * shape(i / data.length);
+  return buffer;
+}
+
+// rise초 동안 차올랐다가 duration이 끝날 때까지 잦아드는 음량 조절기입니다.
+function swell(volume, duration, delay, rise) {
+  const gain = audio.createGain(), t = audio.currentTime + delay;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, t + rise);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  gain.connect(master);
+  return gain;
+}
+
+/* ── 재료 ──
+   전자음처럼 들리지 않도록 square나 sawtooth 파형은 쓰지 않고, 음이 크게 미끄러지지도 않습니다. */
+
+// 공기: 걸러 낸 잡음입니다. 바람과 옷자락을 맡습니다.
+function air(duration, pitch, volume, { to = pitch, kind = 'lowpass', q = 0.7, rise = 0.002, delay = 0 } = {}) {
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), t = audio.currentTime + delay;
+  source.buffer = hiss;
+  source.loop = true;
+  filter.type = kind;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(pitch * drift, t);
+  filter.frequency.exponentialRampToValueAtTime(to * drift, t + duration);
+  source.connect(filter).connect(swell(volume, duration, delay, rise));
+  source.start(t, Math.random() * 0.9);
+  source.stop(t + duration);
+}
+
+function hum(pitch, to, duration, volume, delay, rise) {
+  const osc = audio.createOscillator(), t = audio.currentTime + delay;
+  osc.frequency.setValueAtTime(pitch * drift, t);
+  osc.frequency.exponentialRampToValueAtTime(to * drift, t + duration);
+  osc.connect(swell(volume, duration, delay, rise));
+  osc.start(t);
+  osc.stop(t + duration);
+}
+
+// 몸통: 가슴께에서 울리는 낮은 쿵 소리입니다.
+const thump = (pitch, duration, volume, delay = 0) => hum(pitch, pitch * 0.6, duration, volume, delay, 0.004);
+
+// 물체: 부딪친 것이 제 몸으로 우는 소리입니다. 배음이 어긋나 있어 음정이 아니라 재질로 들립니다.
+const METAL = [1, 1.51, 2.32, 3.17], WOOD = [1, 1.83, 2.71];
+const knock = (body, pitch, duration, volume, delay = 0) => body.forEach((ratio, i) =>
+  hum(pitch * ratio, pitch * ratio, duration / (1 + i * 0.6), volume / (1 + i), delay, 0.001));
+
+// 걸쇠: 쇠붙이가 짧게 맞물리는 소리입니다.
+function latch(pitch, volume, delay = 0) {
+  air(0.025, pitch * 2.5, volume, { kind: 'bandpass', delay });
+  knock(METAL, pitch, 0.035, volume * 0.3, delay);
+}
+
+const sound = {
+  swing() { air(0.2, 700, 0.6, { to: 1100, kind: 'bandpass', rise: 0.06 }); },            // 상대의 주먹이나 무기가 날아옴
+  punch() { air(0.1, 900, 0.45, { to: 1300, kind: 'bandpass', rise: 0.03 }); },
+  land() { thump(105, 0.09, 0.6); air(0.04, 900, 0.35, { to: 400 }); },
+  slam() { thump(65, 0.22, 0.95); knock(WOOD, 130, 0.09, 0.35); air(0.14, 500, 0.45, { to: 160 }); },
+  grip() { thump(85, 0.2, 0.7); air(0.16, 600, 0.6, { to: 250 }); },                      // 붙잡힘
+  hurt() { air(0.14, 500, 0.8, { to: 200 }); thump(90, 0.22, 0.7); },
+  fall() { thump(75, 0.4, 0.45); air(0.9, 500, 0.4, { to: 90 }); thump(60, 0.35, 0.3, 0.28); },
+  click() { latch(500, 0.5); },
+};
+const lately = {};                            // 같은 소리가 한꺼번에 겹치면 하나만 냅니다
+for (const [name, play] of Object.entries(sound)) sound[name] = (...args) => {
+  if (!audio || muted || audio.currentTime - (lately[name] ?? -1) < 0.028) return;
+  lately[name] = audio.currentTime;
+  drift = 0.94 + Math.random() * 0.12;
+  play(...args);
+};
+
+function setMuted(on) {
+  muted = on;
+  if (master) master.gain.value = on ? 0 : VOLUME;
+  try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch {}
+  for (const b of document.querySelectorAll('[data-act=sound]')) b.textContent = on ? '소리 꺼짐' : '소리 켜짐';
+}
+addEventListener('pointerdown', wakeAudio, true);
+addEventListener('keydown', wakeAudio, true);

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JC Close Combat Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%230b0b0b' d='M0 0h32v32H0z'/><circle cx='11' cy='16' r='7' fill='%23ff8c00'/><circle cx='24' cy='16' r='4' fill='%23f01414'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="top">
+  <h1>JC Close Combat Lab</h1>
+  <button data-act="retry">처음부터</button>
+  <button data-act="night">흑백 뒤집기</button>
+  <button data-act="sound">소리 켜짐</button>
+</header>
+
+<main id="center">
+  <div id="tools">
+    <span class="step" id="duelSpeed">상대 빠르기 <button aria-label="느리게">◀</button><b></b><button aria-label="빠르게">▶</button></span>
+    <span class="step" id="duelZoom">확대 <button aria-label="작게">◀</button><b></b><button aria-label="크게">▶</button></span>
+    <span class="keys by-key">마우스로 기울여 피하기 · 틈이 나면 클릭</span>
+    <span class="keys by-touch">왼손으로 기울여 피하기 · 틈이 나면 오른쪽을 톡</span>
+  </div>
+
+  <div id="stage">
+    <canvas id="arena" aria-label="위에서 내려다본 싸움터. 마우스로 몸을 기울여 피하고, 틈이 나면 클릭해서 때립니다."></canvas>
+    <p id="hold" role="status" hidden></p>
+  </div>
+
+  <footer id="hud">
+    <div class="bars">
+      <span>체력</span><div class="gauge" id="hpBar"><i></i><i></i></div><output id="hp"></output>
+    </div>
+    <dl>
+      <div><dt>맞은 횟수</dt><dd id="beaten"></dd></div>
+      <div class="big"><dt>상대</dt><dd id="bout"></dd></div>
+    </dl>
+  </footer>
+</main>
+
+<!-- 모듈이 아닌 일반 스크립트라서 파일을 더블클릭해 열어도 동작합니다. 순서대로 불러오며, 맨 위 선언을 서로 공유합니다. -->
+<script src="js/config.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/input.js"></script>
+<script src="js/duel.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
