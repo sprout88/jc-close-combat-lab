@@ -610,12 +610,13 @@ function movesNow() {
     const busy = me.shield.snap === undefined && !me.shield.spin ? undefined : 'off';
     return [knife || sword ? ['칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : me.shield.lock ? ['남은 손으로 때리기', busy] : none, [knife ? (me.shield.lock ? '목 찢기' : '가슴 찌르기') : sword ? '꿰뚫기' : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], [me.shield.lock ? '휘돌려 던지기' : '던지기', busy], none, ['놓고 회피', busy]];
   }
-  const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife(), target = snatchable();
-  const hit = gun ? (canWhip() ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (duelable() ? [duelKind(duelable()) === 'kote' ? '손목 베기' : '팔 베기', 'hot'] : slipping() || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : blue.length ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
+  const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife(), target = snatchable(), near = blueNear(), wait = slipping() && !near;   // 회피하는 동안 팔이 파래지기 전에는 아무 공격도 나가지 않습니다
+  const hit = gun ? (near ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (near && near.type !== 'gun' ? [duelKind(near) === 'kote' ? '손목 베기' : '팔 베기', 'hot'] : near || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : near ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
   const foot = gun && !target ? ['후려치기'] : target ? [knife || target.type !== 'gun' && target.type !== 'katana' ? '팔 꺾기' : target.type === 'gun' ? '총 뺏기' : '칼 뺏기', 'hot'] : knife ? ['휘두르기'] : sword ? ['돌려 베기'] : ['발차기'];
   const loot = item && ({ pistol: '총', katana: '일본도' }[item.stuck ?? item.tool] ?? '칼');
   const hand = hugAhead() ? ['붙잡기', 'hot'] : me.tool ? [gun ? '총 던지기' : '칼 던지기'] : ['붙잡기', blue.length ? 'hot' : 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
   const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : me.tool ? ['내려놓기'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
+  if (wait) return all.map((move, i) => i < 3 ? [move[0], 'off'] : move);
   return me.stagger ? all.map(([name]) => [name, 'off']) : all;
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));
