@@ -1473,7 +1473,7 @@ function snapNeck(dt) {
 }
 /* 팔 꺾기(맨손 Q): 맨손이나 몽둥이인 적의 파란 팔을 한 손만 뻗어 잡고, 손목을 바깥으로 비틀어 붙듭니다(lock). 적은 휘두른 기세 그대로 내 앞 비스듬한 쪽으로 쏠린 채 옴짝달싹 못하고, 비틀린 팔을 부들부들 떨며 끌려옵니다. 오른팔을 휘둘렀으면 그 팔이 지나가던 내 왼쪽 앞으로 쏠리고, 비틀린 팔은 내 옆구리께까지 뻗어 있습니다. 몽둥이는 떨어뜨립니다.
    다시 Q를 누르면 유도의 옆넘기기로 끝냅니다. 비튼 손목을 꺾으며 옆으로 확 당겨 중심을 무너뜨리고(bend), 그쪽 다리로 두 발을 반대로 후리면(reap) 적이 옆으로 붕 떠서(fall) 바닥에 쾅 패대기쳐집니다. 손목은 메친 뒤에도 잠깐(hold) 쥐고 있습니다. 넘기는 동안은 업어치기처럼 무적입니다. E로 던지고 Space로 놓는 것은 방패와 같습니다. */
-const REAP = { bend: 0.15, fall: 0.27, hold: 0.16, pull: 34, far: 12, way: 1.35, turn: 0.6, arm: 64, lift: 0.24 };   // pull은 끌어당기는 거리, far는 옆으로 날아가는 거리, way는 내가 보던 쪽에서 적의 머리가 떨어지는 쪽까지, turn은 메치며 내 몸이 도는 각도, arm은 팔을 가장 멀리 뻗는 거리, lift는 떠오르는 만큼
+const REAP = { bend: 0.15, fall: 0.27, hold: 0.16, pull: 34, land: [46, 84], way: 1.75, turn: 1.1, arm: 70, lift: 0.24 };   // pull은 끌어당기는 거리, land는 떨어지는 자리(내가 보던 앞으로, 당기는 손 쪽 옆으로), way는 내가 보던 쪽에서 적의 머리가 떨어지는 쪽까지, turn은 메치며 내 몸이 도는 각도, arm은 팔을 가장 멀리 뻗는 거리, lift는 떠오르는 만큼
 const bendOf = (snap = 0) => Ease.cubicIn(Math.min(1, snap / REAP.bend));
 function reapOf(me) {                         // 후리는 다리의 발 자리. 옆으로 내디뎌 적의 발 바깥에 걸었다가, 당기는 손과 반대쪽으로 쓸어 냅니다
   const { shield, grab } = me, lock = shield?.how === reapThrow && shield.lock, toss = grab?.toss.reap && grab.toss;
@@ -1501,7 +1501,7 @@ function reapThrow(dt) {
   const wrist = lockHand(s);
   drop(foe);
   const body = fight.bodies.at(-1);
-  Object.assign(body, { pose: LAID, side: 1, grip: -side, held: [[6, 14], [5, 22]], flip: 0, angle: foe.angle, toss: { t: 0, reap: true, side, look: foe.angle, turn: me.angle, way: me.angle - side * REAP.way, start: vec(foe.x, foe.y) } });
+  Object.assign(body, { pose: LAID, side: 1, grip: -side, held: [[5, 14], [1, 22]], flip: 0, angle: foe.angle, toss: { t: 0, reap: true, side, look: foe.angle, turn: me.angle, way: me.angle - side * REAP.way, start: vec(foe.x, foe.y), land: offBody(me, [REAP.land[0], REAP.land[1] * -side]) } });
   // 등으로 떨어지며 몸이 뒤집히므로, 위에서 보면 잡힌 팔(grip)은 반대쪽인 내 쪽에 옵니다
   Object.assign(me, { shield: null, grab: body, queued: false, vx: 0, vy: 0 });
   sparkAt(wrist, me.angle - side * TAU / 4, 8, COLOR.orange);
@@ -1512,7 +1512,7 @@ function reapThrowOn(dt) {                    // 발이 후려져 옆으로 넘�
   const { me } = fight, o = me.grab, { toss } = o, x = clamp((toss.t += dt) / REAP.fall, 0, 1), p = 0.4 * x + 0.6 * x * x;
   me.angle = toss.turn - toss.side * REAP.turn * Ease.cubicInOut(x);
   if (!toss.down) {
-    Object.assign(o, polar(toss.start, toss.way, REAP.far * p), { angle: turnTo(toss.look, toss.way, Ease.cubicOut(Math.min(1, x / 0.7))), flip: 0.25 * Ease.quadOut(x), size: 1 + REAP.lift * Math.sin(Math.PI * p) });
+    Object.assign(o, blend(toss.start, toss.land, p), { angle: turnTo(toss.look, toss.way, Ease.cubicOut(Math.min(1, x / 0.7))), flip: 0.25 * Ease.quadOut(x), size: 1 + REAP.lift * Math.sin(Math.PI * p) });
     fence(o);
   }
   if (x === 1 && !toss.down) {
