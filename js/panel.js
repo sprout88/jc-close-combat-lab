@@ -68,9 +68,17 @@ function moveOld() {
   if (base) remember(BASE_KEY, JSON.stringify(base));
   kept.moved = 1;
 }
+function toughen() {                          // 주먹으로 한 대씩 더 버티게 하면서, 맞춰 둔 값도 하나씩 올립니다
+  let base = null;
+  try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+  for (const id of Object.keys(FOES)) for (const own of [kept[id], base?.[id]]) if (typeof own?.hp === 'number') own.hp++;
+  if (base) remember(BASE_KEY, JSON.stringify(base));
+  kept.moved = 2;
+}
 function loadTune() {
   try { kept = JSON.parse(recall(TUNE_KEY)) ?? {}; } catch {}
   if (!(kept.moved >= 1)) moveOld();
+  if (!(kept.moved >= 2)) toughen();
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);

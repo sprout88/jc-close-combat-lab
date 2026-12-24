@@ -560,7 +560,7 @@ function movesNow() {
     return [knife || sword ? ['칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : none, [knife ? '가슴 찌르기' : sword ? '꿰뚫기' : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : '목 꺾기', busy], ['던지기', busy], none, ['놓고 회피', busy]];
   }
   const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife();
-  const hit = gun ? (canWhip() ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (slipping() || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : blue.length ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? '찌르기' : '때리기'];
+  const hit = gun ? (canWhip() ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (slipping() || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : blue.length ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
   const foot = gun ? ['후려치기'] : knife ? ['휘두르기'] : sword ? ['돌려 베기'] : snatchable() ? ['총 뺏기', 'hot'] : ['발차기'];
   const loot = item && ({ pistol: '총', katana: '일본도' }[item.stuck ?? item.tool] ?? '칼');
   const hand = me.tool ? [gun ? '총 던지기' : '칼 던지기'] : blue.some(armed) ? ['칼 뺏기', 'hot'] : ['붙잡기'];
