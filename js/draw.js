@@ -67,7 +67,7 @@ function placeHands(o, chest) {
     if (o.shield) {                           // 왼손은 어깨를 움켜쥐고, 오른팔은 목을 감습니다
       const { t, foe } = o.shield, p = Ease.cubicOut(Math.min(1, t / SHIELD.pull)), at = { [-1]: polar(polar(chestOf(foe), o.angle, -3), o.angle - TAU / 4, 28), 1: o.tool === 'pistol' ? hands[1] : polar(polar(foeHead(foe), o.angle, o.tool ? 25 : 21), o.angle + TAU / 4, o.tool ? 24 : 12) };
       if (o.shield.lock) { const { side } = o.shield.lock, { joint, hand } = armsOf(foe)[side]; at[-side] = blend(hand, joint, 0.5); at[side] = o.tool === 'pistol' ? gripOf(o, chest).at : o.shield.how === slitOn ? slitPose(o.shield).at : o.shield.how === slugOn ? slugFist(o.shield) : o.shield.jab ? jabFist(o.shield.jab, jabOut(o.shield.jab)) : polar(chest, o.angle + TAU / 4, side * 36); }   // 한 손만 뻗어 비튼 손목을 쥐고, 다른 손은 내려 두었다가 클릭하면 때립니다
-      for (const side of [-1, 1]) hands[side] = o.tool && side === o.shield.lock?.side && !o.shield.lock.had ? pluckPose(o.shield, at[side]).at : blend(offBody(o, o.shield.reach[side]), at[side], p);   // 칼을 뺏을 때 남은 손은 비틀린 손까지 갔다가 옵니다
+      for (const side of [-1, 1]) hands[side] = o.shield.trade && side === o.shield.lock.side ? tradePose(o.shield).at : blend(offBody(o, o.shield.reach[side]), at[side], p);   // 무기를 맞바꿀 때 남은 손은 비틀린 손까지 갔다가 옵니다
     }
     if (o.shield?.how === runThrough) { const { at } = runPose(o.shield.snap), p = Math.min(1, o.shield.snap / 0.08); hands[1] = vec(mix(hands[1].x, at.x, p), mix(hands[1].y, at.y, p)); }
     else if (o.shield?.how === shank) {   // 왼손으로 붙든 채 칼로 찌릅니다
@@ -270,7 +270,8 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
     if (gun) { if (loot) drawLoot(loot); fists(); }   // 위에서 보면 총이 쥔 손을 덮습니다
     if (tool) {
       ctx.save();
-      ctx.translate(hands[o.hand].x, hands[o.hand].y);
+      const lock = lockOf(o), hold = lock ? (lock.trade?.mine?.tool ? tradePose(lock).given.at : hands[lock.lock.side]) : hands[o.hand];   // 팔이 꺾인 채로도 무기는 쥐고 있습니다
+      ctx.translate(hold.x, hold.y);
       const w = fight.me.twist, held = w?.foe === o, grip = parried(), pose = grip?.foe === o && parryPose(grip);
       ctx.rotate(held ? w.slant + w.slew * Math.min(1, w.t / TWIST.bend) : slantOf(o));   // 손목이 꺾이면 칼끝이 옆으로 돌아갑니다
       ctx.scale(HELD_SCALE * (pose ? pose.short : o.stun ? 1 : mix(1, weaponOf(o).short ?? 1, o.act?.got ? scoopK(o.act) : 1)), HELD_SCALE);
@@ -309,7 +310,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       if (o.swing?.sheath > 0.5) cased();
       if (o.tool && !loot?.free) {
       ctx.save();
-      const plucked = o.shield?.lock && !o.shield.lock.had && o.shield.t < SHIELD.pull && pluckPose(o.shield, polar(chestOf(o), o.angle + TAU / 4, 36 * o.shield.lock.side)), held = o.cut?.side ?? o.whip?.side, grip = plucked ? plucked.knife : held || !bladed(o.tool) && !o.shield?.lock && !o.hurl || o.swing || o.duel || o.pitch ? hands[held ?? 1] : blend(hands[-1], hands[1], (1 + (o.wield ?? 1)) / 2);
+      const plucked = o.shield?.trade && tradePose(o.shield), held = o.cut?.side ?? o.whip?.side, grip = plucked ? plucked.knife : held || !bladed(o.tool) && !o.shield?.lock && !o.hurl || o.swing || o.duel || o.pitch ? hands[held ?? 1] : blend(hands[-1], hands[1], (1 + (o.wield ?? 1)) / 2);
       ctx.translate(grip.x, grip.y);
       const stab = o.gut && gutPose(o.gut);
       ctx.rotate(o.duel ? duelPose(o.duel).angle : plucked ? plucked.angle : o.shield?.how === slitOn ? slitPose(o.shield).angle : o.shield?.lock ? o.angle + edgeNow() : o.hurl?.edge ? turnTo(o.angle + o.hurl.edge, restSlant(), Ease.cubicInOut(clamp((o.hurl.t - 0.1) / (HURL.end - 0.1), 0, 1))) : o.pitch ? pitchPose(o.pitch).angle : o.twist?.snatch ? snatchPose(o.twist).angle : o.swing ? swingPose(o.swing).angle : o.whip ? whipPose(o.whip).angle : o.tool === 'pistol' ? gripOf(o).angle : stab ? stab.angle : o.cut ? cutPose(o.cut).angle : o.shield?.wave ? wavePose(o.shield.wave).angle : o.shield?.how === runThrough ? turnTo(o.angle - 1.45, runPose(o.shield.snap).angle, Math.min(1, o.shield.snap / 0.1)) : o.shield ? (o.shield.how !== shank ? o.angle - 1.45 : turnTo(o.angle - 1.45, shankPose(o.shield.snap).angle, Math.min(1, o.shield.snap / SHANK.start))) : o.blow && o.tool === 'dagger' ? bladeAngle(outOf(o.blow)) : restSlant());
@@ -615,18 +616,19 @@ function drawFight() {
 /* ───────── 상태 띠와 도구 ───────── */
 /* 지금 쓸 수 있는 조작. 쥔 무기와 붙잡은 적, 가까운 기회에 따라 바뀝니다. [이름, 상태]에서 상태는 'hot'이면 지금만 되는 기회(파랑), 'off'면 지금은 안 되는 것(흐림) */
 const MOVES = ['클릭', 'Q', 'E', 'F', 'Space'];
+const lootName = item => ({ pistol: '총', katana: spent(item) ? '부러진 일본도' : '일본도' }[kindOf(item)] ?? '칼');
 function movesNow() {
   const { me } = fight, gun = me.tool === 'pistol', knife = me.tool === 'dagger', sword = me.tool === 'katana', none = ['—', 'off'];
   if (fight.lost) return [['다시 하기'], none, none, none, none];
   if (me.shield) {
-    const busy = me.shield.snap === undefined && !me.shield.spin && !me.shield.cast ? undefined : 'off';
+    const busy = me.shield.snap === undefined && !me.shield.spin && !me.shield.cast && !me.shield.trade ? undefined : 'off', swap = tradable(me.shield) && lootName({ tool: me.shield.foe.def.tool, rounds: me.shield.foe.rounds });
     const { lock, foe } = me.shield, { dead } = foe, fist = lock ? ['남은 손으로 때리기', busy] : dead ? none : ['옆머리 때리기', busy];
-    return [knife || sword ? [lock ? '한 손으로 찌르기' : '칼 휘젓기', busy] : gun ? (loaded() ? [lock ? '한 손으로 쏘기' : '방패 뒤 쏘기', busy] : lock ? ['총으로 때리기', busy] : ['빈 총', 'off']) : fist, dead ? ['시체 치우기', busy ?? 'hot'] : [knife ? (me.shield.lock ? '목 찢기' : '가슴 찌르기') : sword ? (me.shield.lock ? '목 꿰뚫기' : '꿰뚫기') : gun ? (loaded() ? '머리 쏘기' : lock ? '세게 때리기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], ['휘돌려 던지기', busy], none, ['놓고 회피', busy]];
+    return [knife || sword ? [lock ? '한 손으로 찌르기' : '칼 휘젓기', busy] : gun ? (loaded() ? [lock ? '한 손으로 쏘기' : '방패 뒤 쏘기', busy] : lock ? ['총으로 때리기', busy] : ['빈 총', 'off']) : fist, dead ? ['시체 치우기', busy ?? 'hot'] : [knife ? (me.shield.lock ? '목 찢기' : '가슴 찌르기') : sword ? (me.shield.lock ? '목 꿰뚫기' : '꿰뚫기') : gun ? (loaded() ? '머리 쏘기' : lock ? '세게 때리기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], ['휘돌려 던지기', busy], swap ? [me.tool ? `${swap}${swap === '총' ? '으로' : '로'} 맞바꾸기` : `${swap} 뺏기`, busy ?? 'hot'] : none, ['놓고 회피', busy]];
   }
   const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife(), target = snatchable(), near = blueNear(), wait = slipping() && !near;   // 회피하는 동안 팔이 파래지기 전에는 아무 공격도 나가지 않습니다
   const hit = gun ? (near ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (near ? [duelKind(near) === 'kote' ? '손목 베기' : '팔 베기', 'hot'] : reeling() ? ['팔 올려 베기', 'hot'] : ['내려치기']) : near ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
   const foot = gun && !target ? ['후려치기'] : target ? [knife || sword || gun && target.type !== 'gun' || target.type !== 'gun' && target.type !== 'katana' ? '팔 꺾기' : target.type === 'gun' ? '총 뺏기' : '칼 뺏기', 'hot'] : knife ? ['휘저어 쫓기'] : sword ? ['휘저어 쫓기'] : ['발차기'];
-  const loot = item && ({ pistol: '총', katana: spent(item) ? '부러진 일본도' : '일본도' }[item.stuck ?? item.tool] ?? '칼');
+  const loot = item && lootName(item);
   const hand = near ? ['붙잡기', 'hot'] : me.tool ? [gun ? '총 던지기' : '칼 던지기'] : ['붙잡기', blue.length ? 'hot' : 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
   const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : me.tool ? ['내려놓기'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
   if (wait) return all.map((move, i) => i < 3 ? [move[0], 'off'] : move);
