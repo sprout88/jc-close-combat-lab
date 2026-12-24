@@ -50,13 +50,27 @@ function saveTune() {
   for (const shelf of SHELVES) for (const { path } of specsOf(shelf)) (kept[shelf.id] ??= {})[path.join('.')] = read(shelf.o, path);
   remember(TUNE_KEY, JSON.stringify(kept));
 }
-function loadTune() {
-  try { kept = JSON.parse(recall(TUNE_KEY)) ?? {}; } catch {}
+/* 코드의 처음 값을 바꿨을 때, 저장된 값 중 손대지 않은 예전 처음 값만 새 값으로 옮깁니다. 한 번만 하므로, 나중에 슬라이더로 예전 값을 골라도 그대로 남습니다. */
+const OLD_WIND = { fist: 0.42, knife: 0.45, bat: 0.7, katana: 0.62, gun: 0.75 };
+function moveOld() {
   if (kept.lab?.dodge === 0.3) kept.lab.dodge = RULES.dodge;   // 회피를 느긋하게 바꾸면서, 손대지 않은 예전 처음 값만 옮깁니다
   if (kept.lab?.hold === 3) kept.lab.hold = RULES.hold;   // 붙잡은 적이 거의 못 빠져나오게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
   if (kept.gun?.ammo === 6) kept.gun.ammo = FOES.gun.ammo;   // 총탄을 3발로 줄이면서, 손대지 않은 예전 처음 값만 옮깁니다
   if (kept.bat?.arc === 2.3) kept.bat.arc = FOES.bat.arc;   // 몽둥이를 부채꼴로 바꾸면서, 손대지 않은 예전 처음 값만 새 값으로 옮깁니다
   if (kept.count?.dart && kept.count.gun === undefined) kept.count.gun = kept.count.dart;   // 던지는 칼이 나오던 수만큼 권총이 나옵니다
+  let base = null;
+  try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+  for (const [id, was] of Object.entries(OLD_WIND)) {   // 당기는 시간을 모두 0.8초로. 맞춰 둔 값을 기본값으로 삼았으면 그것도 옮깁니다
+    const own = kept[id], v = own?.['wind.0'];
+    if (v === was || v !== undefined && v === base?.[id]?.['wind.0']) own['wind.0'] = FOES[id].wind[0];
+    if (base?.[id]) delete base[id]['wind.0'];
+  }
+  if (base) remember(BASE_KEY, JSON.stringify(base));
+  kept.moved = 1;
+}
+function loadTune() {
+  try { kept = JSON.parse(recall(TUNE_KEY)) ?? {}; } catch {}
+  if (!(kept.moved >= 1)) moveOld();
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
