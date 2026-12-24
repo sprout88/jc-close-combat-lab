@@ -22,6 +22,7 @@ function recall(key) {
 
 // 이징 곡선. t는 진행(0~1)입니다. 적의 공격도 모두 이 곡선을 따라 움직입니다
 const Ease = {
+  line: t => t,
   quadIn: t => t ** 2,
   cubicIn: t => t ** 3,
   quadOut: t => 1 - (1 - t) ** 2,
