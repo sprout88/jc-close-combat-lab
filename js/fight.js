@@ -447,7 +447,7 @@ function moveFoe(foe, dt) {
   else {
     foe.rest -= dt * pace;
     foe.angle = turnTo(foe.angle, foe.turn ? foresee(foe) : to, easeTo(dt, 8));
-    if (foe.turn && far < def.near && !guarded()) {   // 메치는 동안에는 움찔해서 새 공격을 시작하지 않습니다
+    if (foe.turn && far < def.near && !guarded()) {   // 내가 맞지 않는 동안에는 움찔해서 새 공격을 시작하지 않습니다
       foe.act = { phase: 'wind', t: 0, from: vec(foe.x, foe.y), ...(def.arc && { step: strideOf(foe) }) };
       foe.angle = foresee(foe);
       foe.slant = Math.atan2(HIP, far + 10);   // 허리에서 내 자리를 지나는 직선
@@ -857,7 +857,7 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
 }
 /* 업어치기: 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
    버티는 수와 상관없이 끝납니다. 칼이나 총을 든 적이면 손목을 쥔 채 빼앗아, 메친 뒤 오른손에 고쳐 쥡니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
-   그동안 나는 무적이고, 다른 적은 새 공격을 시작하지 않습니다. 이미 뻗은 공격은 그냥 지나갑니다. */
+   무적이 아닙니다. 그동안 발이 묶이고 피하지도 못하는데 다른 적은 평소처럼 덤벼서, 여유가 있을 때 쓰는 기술입니다. 급할 때는 붙들어 끝내는 QQ가 낫습니다. 맞아도 끝까지 메치고, 쓰러지면 놓칩니다(loseGrip). */
 const TOSS = { pull: 0.13, flip: 0.27, hold: 0.14, near: 30, far: 116 };   // 세 토막의 시간, 끌어당긴 거리, 떨어지는 거리
 function toss(foe) {
   const me = fight.me, turn = aimAt(me, foe), prize = drop(foe);   // prize는 방금 놓친 칼이나 총. 바닥 대신 내 손으로 옵니다
@@ -893,6 +893,15 @@ function runToss(dt) {
   o.toss = me.grab = null;
   next();
 }
+function loseGrip() {                         // 메치다 내가 쓰러지면, 넘기던 적은 그 자리에 떨어지고 뺏던 무기는 그 옆에 떨어집니다
+  const { me } = fight, o = me.grab;
+  if (!o) return;
+  const { prize, down } = o.toss;
+  Object.assign(o, { toss: null, flip: 0.75, size: 1, ...(!down && { t: DROP_TIME }) });
+  if (!down) sound.slam();
+  if (prize) { const to = polar(o, o.angle + TAU / 4, 40); fence(to); layKnife({ ...prize, x: o.x, y: o.y, from: vec(o.x, o.y), to, t: 0 }); }
+  me.grab = null;
+}
 /* 메칠 때 내 손: 바깥 손은 적의 손목을 쥐고 끝까지 당기고, 팔을 걸친 쪽 손은 그 팔 밑으로 파고들어 어깨에 멥니다.
    메친 뒤에는 손목만 쥐고, 멘 손은 풀어서 몸을 버팁니다. */
 function gripHands(chest) {
@@ -922,7 +931,7 @@ function next() {
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const TWIST = { bend: 0.15, end: 0.33, near: 108 };   // 손목을 꺾어 칼을 빼내며 밀치는 때, 칼을 고쳐 쥐고 풀려나는 때, 멀리 있던 적을 끌어당긴 거리
 const holding = () => !!(fight.me.grab || fight.me.twist || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel || fight.me.stagger);   // 업어치거나 칼을 뺏거나 칼로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
-const guarded = () => holding() && !fight.me.gut && !fight.me.stagger;   // 그중 맞지 않는 동안. 칼로 찌르고 뽑는 동안과 뿌리쳐져 굳은 동안은 다른 적에게 그대로 드러납니다
+const guarded = () => holding() && !fight.me.grab && !fight.me.gut && !fight.me.stagger;   // 그중 맞지 않는 동안. 업어치는 동안과 칼로 찌르고 뽑는 동안과 뿌리쳐져 굳은 동안은 다른 적에게 그대로 드러납니다
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const armed = foe => bladed(foe.def.tool) || foe.def.tool === 'pistol';   // 뺏을 수 있는 무기를 든 적
 const steelAngle = (p, tool = fight.me.tool) => fight.me.angle - (tool === 'katana' ? 0.16 : 0.5) * (1 - p);   // 쥔 칼의 방향. 겨눌 때는 안쪽을 보고, 찌르면 곧아집니다
@@ -1195,7 +1204,7 @@ function cutOn(dt) {
   next();
 }
 /* 총으로 때리기: 총을 쥐고 손이 닿는 파란 팔을 때리면, 쏘지 않고 빈손으로 그 팔을 잡아당기며(pull) 총으로 머리를 좌우로 깡(one), 깡(two) 때립니다. 온몸으로 한 번 크게 돌리는 Q와 달리, 팔만으로 짧게 오갑니다.
-   버티는 수와 상관없이 끝나고, 총탄은 줄지 않습니다. 업어치기처럼 그동안 무적입니다. */
+   버티는 수와 상관없이 끝나고, 총탄은 줄지 않습니다. 그동안 무적입니다. */
 const WHIP = { pull: 0.12, one: 0.17, over: 0.28, two: 0.34, swing: 0.43, end: 0.57, near: 98, wide: 1.05, touch: 0.3, twist: 0.28 };   // 팔을 당기며 총을 빼 드는 때, 처음 맞는 때, 반대쪽으로 다 넘어간 때, 되돌아와 맞는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 양쪽으로 벌어지는 각도, 머리에 닿는 각도, 어깨가 틀어지는 각도
 function whip(foe) {
   const me = fight.me, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], side = foe.openHand;   // side는 총을 휘두르는 손. 잡은 팔의 반대쪽입니다
@@ -2176,6 +2185,7 @@ function takeHit(angle) {
   sound.fall();
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
   keepLoot();
+  loseGrip();
   Object.assign(me, { blow: null, kick: null, swing: null, twist: null, gut: null, cut: null, whip: null, stagger: null, parry: null, queued: false });
   if (me.shield) letGo();
   me.hurl = me.pitch = null;
