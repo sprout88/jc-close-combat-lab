@@ -150,6 +150,7 @@ const sound = {
   hurt() { air(0.14, 500, 0.8, { to: 200 }); thump(90, 0.22, 0.7); },
   fall() { thump(75, 0.4, 0.45); air(0.9, 500, 0.4, { to: 90 }); thump(60, 0.35, 0.3, 0.28); },
   click() { latch(500, 0.5); },
+  lay() { air(0.1, 420, 0.3, { to: 260, rise: 0.04 }); clack(640, 0.45, 0.11); thump(115, 0.05, 0.35, 0.112); },   // 쥔 무기를 바닥에 달칵 내려놓음
 };
 const lately = {};                            // 같은 소리가 한꺼번에 겹치면 하나만 냅니다
 for (const [name, play] of Object.entries(sound)) sound[name] = (...args) => {

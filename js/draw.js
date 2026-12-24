@@ -9,6 +9,7 @@ function handsOf(o, chest) {
   if (pose && o === grip.foe) hands[o.openHand] = blend(hands[o.openHand], pose.at, pose.k);   // 비틀린 총을 쥔 손
   if (o !== fight.me) return hands;
   if (pose && o.blow?.mode !== 'steal') hands[-1] = blend(hands[-1], pose.mine, pose.on);   // 그 총을 잡은 내 손. 끌어안을 때는 놓고 두 팔을 벌립니다
+  if (o.lay && !(o.blow && (o.hand === 1 || o.blow.mode === 'steal'))) return layHands(o.lay, hands);
   if (!o.loot) return hands;
   const { at, right, left, k } = lootPose(o.loot), go = (a, b) => vec(mix(a.x, b.x, k), mix(a.y, b.y, k));   // 손목을 잡았던 왼손은 뺏은 무기를 그대로 들고 오고, 쥐던 것을 놓은 오른손이 그것을 받습니다
   return { [-1]: go(o.loot.held ? at : hands[-1], left), 1: go(hands[1], right) };
@@ -282,7 +283,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       const grip = hands[o.cut?.side ?? o.whip?.side ?? 1];
       ctx.translate(grip.x, grip.y);
       const stab = o.gut && gutPose(o.gut);
-      ctx.rotate(o.pitch ? pitchPose(o.pitch).angle : o.twist?.snatch ? snatchPose(o.twist).angle : o.swing ? swingPose(o.swing).angle : o.whip ? whipPose(o.whip).angle : o.tool === 'pistol' ? gripOf(o).angle : stab ? stab.angle : o.cut ? cutPose(o.cut).angle : o.shield?.wave ? wavePose(o.shield.wave).angle : o.shield?.how === runThrough ? turnTo(o.angle - 1.45, runPose(o.shield.snap).angle, Math.min(1, o.shield.snap / 0.1)) : o.shield ? (o.shield.how !== shank ? o.angle - 1.45 : turnTo(o.angle - 1.45, shankPose(o.shield.snap).angle, Math.min(1, o.shield.snap / SHANK.start))) : o.tool === 'katana' ? swordRest().angle + 1.2 * o.up : bladeAngle(o.blow ? outOf(o.blow) : 0) + (o.blow ? 0 : 1.2 * o.up));
+      ctx.rotate(o.pitch ? pitchPose(o.pitch).angle : o.twist?.snatch ? snatchPose(o.twist).angle : o.swing ? swingPose(o.swing).angle : o.whip ? whipPose(o.whip).angle : o.tool === 'pistol' ? gripOf(o).angle : stab ? stab.angle : o.cut ? cutPose(o.cut).angle : o.shield?.wave ? wavePose(o.shield.wave).angle : o.shield?.how === runThrough ? turnTo(o.angle - 1.45, runPose(o.shield.snap).angle, Math.min(1, o.shield.snap / 0.1)) : o.shield ? (o.shield.how !== shank ? o.angle - 1.45 : turnTo(o.angle - 1.45, shankPose(o.shield.snap).angle, Math.min(1, o.shield.snap / SHANK.start))) : o.blow && o.tool === 'dagger' ? bladeAngle(outOf(o.blow)) : restSlant());
       const toss = o.pitch && pitchPose(o.pitch), up = HELD_SCALE * (1 + 0.4 * (toss?.lift ?? 0));   // 높이 치켜들면 커 보이고, 세우면 짧아 보입니다
       ctx.scale(up * (toss ? toss.tip : 1), up);
       if (stab?.stuck) ctx.translate(6, 0);     // 박힌 동안은 자루만 보입니다
@@ -592,7 +593,7 @@ function movesNow() {
   const foot = gun ? ['후려치기'] : knife ? ['휘두르기'] : sword ? ['돌려 베기'] : target ? [target.type === 'gun' ? '총 뺏기' : '칼 뺏기', 'hot'] : ['발차기'];
   const loot = item && ({ pistol: '총', katana: '일본도' }[item.stuck ?? item.tool] ?? '칼');
   const hand = me.tool ? [gun ? '총 던지기' : '칼 던지기'] : ['붙잡기', blue.length ? 'hot' : 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
-  const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
+  const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : me.tool ? ['내려놓기'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
   return me.stagger ? all.map(([name]) => [name, 'off']) : all;
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));
