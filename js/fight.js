@@ -241,6 +241,7 @@ function rayHit(from, angle, far, r, head, size = 1) {   // 굵기가 r인 줄�
   const at = Math.max(0, along - Math.sqrt(room ** 2 - off ** 2));
   return at < far ? at : null;
 }
+const bared = foe => ({ from: foe.from ?? foe.type, type: 'fist', def: FOES.fist, rounds: undefined, clip: undefined, reload: 0, still: false });   // 무기를 잃고 맨주먹이 된 적. 탄창도 함께 잊어야, 재장전하던 총을 잃은 적이 다시 덤빕니다
 const BOUNCE = 165;                           // 튀어 온 총이 떨어지는, 나와의 거리. 손이 닿는 거리(STEEL.pull)보다 멀어서 걸어가 주워야 합니다
 function disarm(foe, bounce = false) {        // 쥐고 있던 무기를 옆에 떨어뜨리고 맨주먹이 됩니다. 칼과 총은 주울 수 있습니다. bounce면 총은 내 쪽으로 튀어, 몇 걸음 앞에 떨어집니다. 가까운 적의 총은 비스듬히 옆으로 튑니다
   const { tool } = foe.def, { me } = fight, far = dist(me, foe), mine = bounce && tool === 'pistol';
@@ -248,7 +249,7 @@ function disarm(foe, bounce = false) {        // 쥐고 있던 무기를 옆에 
   const from = polar(foe, foe.angle, 30), to = mine ? polar(me, aimAt(me, foe) + (Math.random() < 0.5 ? -1 : 1) * (far < BOUNCE + 60 ? 0.9 + Math.random() * 0.4 : Math.random() * 0.45), BOUNCE) : polar(foe, foe.angle + 1.2 * foe.hand, 62);
   fence(to);
   layKnife({ x: from.x, y: from.y, angle: foe.angle + 0.8, from, to, t: 0, tool, rounds: foe.rounds, ...(mine && { hop: 0.3 + dist(from, to) / 1400, turn: foe.angle + 0.8 }) });   // hop은 튀어 오는 시간
-  Object.assign(foe, { from: foe.from ?? foe.type, type: 'fist', def: FOES.fist, rounds: undefined, still: false, act: null, swept: null, turn: false });
+  Object.assign(foe, { ...bared(foe), act: null, swept: null, turn: false });
 }
 function layKnife(knife) {                     // 바닥이 어지럽지 않게, 너무 많으면 적이 놓친 오래된 것부터 치웁니다
   fight.knives.push(knife);
@@ -867,7 +868,7 @@ function twistOn(dt) {
   if (w.t >= TWIST.bend && !w.got) {
     w.got = true;
     Object.assign(me, { tool: foe.def.tool, rounds: foe.rounds ?? 0 });
-    Object.assign(foe, { rounds: undefined, from: foe.from ?? foe.type, type: 'fist', def: FOES.fist, hand: 1, still: false,
+    Object.assign(foe, { ...bared(foe), hand: 1,
       stun: Math.max(w.snatch ? SNATCH.stun : KICK.stun, foe.def.daze), rest: 0.3 + Math.random() * 0.5, push: polar(vec(0, 0), w.turn, KICK.push), flung: true });   // 빼내면서 발로 찬 것만큼 멀리 밀칩니다
     w.snatch ? topple(foe, w.turn) : launch(foe, w.turn);   // 칼을 뺏긴 적은 날아가며, 길에 있는 적까지 함께 넘어뜨립니다
     sparkAt(w.hold, w.turn, 8, COLOR.orange);
