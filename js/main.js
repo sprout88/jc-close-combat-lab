@@ -11,6 +11,7 @@ const ACTS = {
   retry: callFoes,
   knife: () => takeTool('dagger'),
   katana: () => takeTool('katana'),
+  bat: () => takeTool('bat'),
   pistol: () => takeTool('pistol'),
   lab: () => setLab(!lab.on),
   panel: () => setPanel($('panel').hidden),
