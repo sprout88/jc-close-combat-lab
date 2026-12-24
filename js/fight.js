@@ -145,7 +145,7 @@ function runAct(foe, dt) {
   const [time, curve] = def[act.phase];
   if (def.arc && act.phase === 'wind') { Object.assign(foe, stepOf(foe, Math.min(1, act.t / time))); fence(foe); }   // 몽둥이는 당기면서 내딛고, 휘두르는 동안은 발을 붙입니다
   if (act.phase === 'wind') {                 // 방향은 당기기 시작할 때 정해졌습니다. 총이 아니면 내가 움직여도 따라오지 않습니다
-    if (def.track && act.t < time - def.lock) foe.angle = turnTo(foe.angle, foresee(foe), easeTo(dt, def.track));   // 회피로 뺀 고개는 따라가지 않습니다
+    if (def.track && act.t < time - def.lock) foe.angle = turnTo(foe.angle, foresee(foe), easeTo(dt, def.track));
     if (act.t < time) return;
     Object.assign(act, { phase: 'out', t: 0, from: vec(foe.x, foe.y), step: strideOf(foe) });
     foe.type === 'gun' ? fire(foe) : foe.type === 'katana' ? sound.slash() : sound.swing();
@@ -175,23 +175,23 @@ const shove = (o, angle, far) => Object.assign(o, { lean: polar(o.lean, angle + 
 const RAISE = 0.26;                           // 꺼내거나 주운 총을 허리에서 들어 겨누는 시간
 const aimed = foe => weaponOf({ ...foe, act: { phase: 'out' } }, -1);   // 다 겨눈 총
 function fire(foe) {
-  const { a, b, angle } = aimed(foe);
+  const { b, angle } = aimed(foe), from = vec(foe.x, foe.y), tip = dist(from, b), far = wallAt(from, angle);   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
+  const ray = (at, till = far, size = 1) => rayHit(from, angle, till, foe.def.r, at, size), trail = end => { if (end > tip) trailAt(b, polar(from, angle, end), COLOR.red); };
   foe.clip--;
   foe.act.tilt = tiltNow();
   sparkAt(b, angle, 5, COLOR.red);
   sound.shot();
-  const { me } = fight, far = wallAt(a, angle), hit = guarded() ? null : rayHit(a, angle, far, foe.def.r, headOf(me)), dodged = slipping() && (hit ?? rayHit(a, angle, far, foe.def.r, uprightHead())) !== null;
-  const cover = coverOf().map(c => rayHit(a, angle, hit ?? far, foe.def.r, c.at, c.r / HEAD_R)).filter(d => d !== null);
+  shove(foe, angle, 16);
+  const hit = guarded() ? null : ray(headOf(fight.me)), dodged = slipping() && (hit ?? ray(uprightHead())) !== null;
+  const cover = coverOf().map(c => ray(c.at, hit ?? far, c.r / HEAD_R)).filter(d => d !== null);
   if (cover.length) {                         // 앞에 세운 적이 대신 맞습니다
-    trailAt(b, polar(a, angle, Math.min(...cover)), COLOR.red);
-    shove(foe, angle, 16);
+    trail(Math.min(...cover));
     coverHit(angle);
     return;
   }
-  trailAt(b, polar(a, angle, dodged ? far : hit ?? far), COLOR.red);
-  shove(foe, angle, 16);
+  trail(dodged ? far : hit ?? far);
   if (hit !== null && !dodged) takeHit(angle);   // 총알은 피해도 팔이 파래지지 않습니다. 총은 맨손 Q로 뺏습니다
-  else sparkAt(polar(a, angle, far), angle + Math.PI, 5, COLOR.grey);
+  else sparkAt(polar(from, angle, far), angle + Math.PI, 5, COLOR.grey);
 }
 /* 재장전: 적은 clip발을 쏘면 그 자리에 서서, 빈 탄피를 털어 내고, 허리에서 새 탄창을 꺼내 끼우고, 슬라이드를 당깁니다. 그동안 쏘지 못합니다. 때는 모두 reload에 대한 비율입니다. 탄피는 보이기만 합니다 */
 const LOAD = { shed: 0.16, waist: 0.4, seat: 0.6, rack: 0.8, home: 0.88 };
@@ -317,10 +317,21 @@ function direct(dt) {
   fight.beat = beat;
 }
 /* 노리는 방향: 지금 자리가 아니라, 이대로 걸으면 공격이 닿을 때 내가 있을 자리입니다. 그래서 옆으로 돌기만 하면 맞고, 멈추거나 되돌거나 회피하면 삽니다.
-   당기기 시작하면 방향은 그대로 굳습니다. 총만은 내 머리를 따라오다가(track) 쏘기 직전에 멈춥니다(lock). */
+   당기기 시작하면 방향은 그대로 굳습니다. 총만은 겨누는 동안에도 걸음을 내다보며 따라오다가(track) 쏘기 직전에 멈춥니다(lock). 멈춘 뒤에 서거나 되돌거나 걷기 시작하면 줄에서 벗어납니다. */
 function foresee(foe) {
-  if (foe.def.track) return aimAt(foe, uprightHead());   // 총은 겨누는 내내 따라오므로 내다보지 않습니다
-  const { me } = fight, { def } = foe, { moved } = me, far = Math.max(60, dist(foe, me)), to = aimAt(foe, me), side = moved.y * Math.cos(to) - moved.x * Math.sin(to);   // side는 적을 중심으로 옆으로 도는 빠르기
+  const { me } = fight, { def } = foe, { moved } = me;
+  if (def.track) {                            // 쏘는 순간 내 머리가 있을 자리. 1 / track은 총구가 따라오느라 늦는 시간입니다. 회피로 뺀 고개는 따라가지 않습니다
+    const head = uprightHead(), left = (def.wind[0] - (foe.act?.t ?? 0) + 1 / def.track) / paceOf(foe) * RULES.lead, n = 10;
+    let spot = head;
+    for (let i = 1; i <= n; i++) {            // 걸음을 따라가 보되, 벽 너머나 이 적의 등 뒤까지 내다보지는 않습니다
+      const at = vec(head.x + moved.x * left * i / n, head.y + moved.y * left * i / n);
+      fence(at);
+      if (dist(foe, at) < 40) break;
+      spot = at;
+    }
+    return aimAt(foe, spot);
+  }
+  const far = Math.max(60, dist(foe, me)), to = aimAt(foe, me), side = moved.y * Math.cos(to) - moved.x * Math.sin(to);   // side는 적을 중심으로 옆으로 도는 빠르기
   const time = (def.wind[0] + (foe.type === 'gun' ? 0 : def.out[0] * (def.arc ? 0.5 : 0.3))) / paceOf(foe);   // 총은 당기자마자 닿습니다
   return to + clamp(side / far * time, -1.3, 1.3) * RULES.lead;
 }
