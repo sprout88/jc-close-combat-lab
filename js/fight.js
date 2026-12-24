@@ -2035,6 +2035,7 @@ function dismember(w) {   // 팔(rend)이나 손목(kote) 하나를 잘라 냅�
   wear();
   takeLoot(item, DUEL[kind].end - t);
 }
+const FOREARM = 36;                           // 떨어진 팔의 길이. 시체에 위팔이 남아 있어서 팔뚝만큼입니다
 const maimed = (o, pose) => ({ ...pose, arms: pose.arms.map(([joint, hand], i) => !i ? [joint, hand] : o.maim.whole ? [joint] : [joint, blend(joint, hand, 0.35)]) });   // 잘린 팔은 짧게 남습니다
 function slay(foe, way) {                   // 일본도에 베인 적: 목이 떨어지고, 몸은 그 자리에 무너집니다
   const { swing: w } = fight.me, head = foeHead(foe), sway = w?.tool === 'katana' && foe.open > 0;
