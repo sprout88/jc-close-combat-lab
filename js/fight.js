@@ -565,7 +565,7 @@ function slip() {                             // 때리거나 칼로 찌르는 �
   const me = fight.me, busy = me.blow || me.gut || me.swing || me.pitch;
   if (me.stagger) { me.stagger.again = true; return; }   // 굳은 동안 누르면 풀리자마자 피합니다
   if (fight.lost || holding() && !me.gut) return;
-  if (me.shield && me.shield.snap >= (me.shield.how === shank ? SHANK.start + SHANK_HIT * SHANK.each : me.shield.how === headshot ? HEADSHOT.fire : me.shield.how === runThrough ? RUN.thrust : me.shield.how === slugOn ? SLUG.hit : me.shield.how === slitOn ? SLIT.rip : me.shield.how === pummel ? PUMMEL.start + PUMMEL.hit * PUMMEL.each : NECK.crack)) return;   // 이미 꺾거나 찔렀으면 놓을 때까지 기다립니다
+  if (me.shield && me.shield.snap >= (me.shield.how === shank ? SHANK.start + SHANK_HIT * SHANK.each : me.shield.how === headshot ? HEADSHOT.fire : me.shield.how === runThrough ? RUN.thrust : me.shield.how === slugOn ? SLUG.hit : me.shield.how === slitOn ? SLIT.stab : me.shield.how === pummel ? PUMMEL.start + PUMMEL.hit * PUMMEL.each : NECK.crack)) return;   // 이미 꺾거나 찔렀으면 놓을 때까지 기다립니다
   if (me.shield) letGo();                     // 피하려면 붙잡은 적을 놓아야 합니다
   if (busy) me.queued = false;                // 눌러 둔 다음 공격이 회피를 끊지 않게 합니다
   if (me.slip) { me.slip.again = me.slip.over; return; }   // 돌아오는 동안 누르면, 고개가 다 돌아오자마자 다시 피합니다. 공격하는 중이어도 같습니다
@@ -1498,13 +1498,14 @@ function slugFist({ snap, fist, foe, lock: { side } }) {   // 마무리하는 �
   const { me } = fight, chest = chestOf(me), head = foeHead(foe), back = polar(polar(chest, me.angle, SLUG.back[0]), me.angle + TAU / 4, side * SLUG.back[1]);
   return blend(blend(offBody(me, fist[side]), back, Ease.cubicOut(Math.min(1, snap / (SLUG.wind * 0.8)))), polar(head, aimAt(head, chest), HEAD_R + FIST_R * 0.5), slugOut(snap));
 }
-/* 칼을 뺏어 붙들었으면 주먹 대신 목을 찢습니다. 날을 적의 목 너머에 걸고(set), 붙든 팔을 확 당겨 목을 날 쪽으로 끌어온 다음, 칼을 내 바깥쪽으로 그어 찢습니다(rip). 고개가 뒤로 젖혀진 채 피를 뿜다가(end) 무릎부터 무너집니다. */
-const SLIT = { set: 0.18, rip: 0.26, out: 0.36, end: 0.6, spurt: [0.33, 0.42, 0.51] };   // out은 칼을 다 그은 때, spurt는 피가 솟는 때
+/* 칼을 쥐고 붙들었으면 주먹 대신 목을 찢습니다. 칼을 옆으로 뺐다가(cock), 붙든 팔을 확 당기며 끌려오는 목 옆에 푹 꽂고(stab), 자루가 닿을 때까지 꾸욱 밀어 넣은 다음, 바깥쪽으로 팍 찢어 냅니다(rip). 고개가 뒤로 젖혀진 채 피를 뿜다가(end) 무릎부터 무너집니다. 꽂은 뒤에는 Space로 놓을 수 없습니다. */
+const SLIT = { cock: 0.12, stab: 0.21, rip: 0.5, out: 0.57, end: 0.82, near: 46, deep: 21, from: 0.8, pull: 34, ooze: [0.3, 0.4], spurt: [0.56, 0.64, 0.73] };   // out은 다 찢은 때, near와 deep은 막 꽂았을 때와 끝까지 밀어 넣었을 때 머리 가운데에서 손까지의 거리, from은 찔러 들어가는 각도, pull은 끌어당기는 거리, ooze와 spurt는 피가 새고 솟는 때
 const throatOf = foe => { const head = foeHead(foe); return polar(head, aimAt(head, chestOf(fight.me)), HEAD_R * 0.75); };
+const sunkOf = snap => Ease.cubicInOut(clamp((snap - SLIT.stab) / (SLIT.rip - 0.06 - SLIT.stab), 0, 1));   // 밀어 넣은 정도
 function slitPose({ snap, fist, edge, foe, lock: { side } }) {   // 칼 쥔 손의 자리와 칼의 방향
-  const { me } = fight, set = Ease.cubicInOut(Math.min(1, snap / SLIT.set)), rip = Ease.cubicOut(clamp((snap - SLIT.rip) / (SLIT.out - SLIT.rip), 0, 1));
-  const laid = me.angle - side * 1.35, hook = polar(throatOf(foe), laid, -30), torn = polar(chestOf(me), me.angle + side * 1.25, 60);
-  return { at: blend(blend(offBody(me, fist[side]), hook, set), torn, rip), angle: turnTo(turnTo(me.angle + edge, laid, set), me.angle + side * 1.1, rip) };
+  const { me } = fight, cock = Ease.cubicOut(Math.min(1, snap / SLIT.cock)), stab = Ease.quadIn(clamp((snap - SLIT.cock) / (SLIT.stab - SLIT.cock), 0, 1)), rip = Ease.expoOut(clamp((snap - SLIT.rip) / (SLIT.out - SLIT.rip), 0, 1));
+  const way = me.angle - side * SLIT.from, back = polar(polar(chestOf(me), me.angle, -4), me.angle + side * TAU / 4, 50), stuck = polar(foeHead(foe), way, -mix(SLIT.near, SLIT.deep, sunkOf(snap))), torn = polar(chestOf(me), me.angle + side * 1.35, 60);
+  return { at: blend(blend(blend(offBody(me, fist[side]), back, cock), stuck, stab), torn, rip), angle: turnTo(turnTo(me.angle + edge, way, cock), me.angle + side * 1.2, rip) };
 }
 const edgeNow = () => { const { me } = fight, { wave } = me.shield; return (wave && me.tool ? wavePose(wave).angle : restSlant()) - me.angle; };   // 지금 칼의 방향(몸에서 보아). 다음 동작이 거기서 이어집니다
 function slitOn(dt) {
@@ -1513,12 +1514,21 @@ function slitOn(dt) {
   if (!before) sound.drag();
   Object.assign(me, polar(me, me.angle, SLUG.step * (yankOf(now) - yankOf(before))));
   const torn = Ease.cubicOut(clamp((now - SLIT.rip) / 0.12, 0, 1)), low = lockLean(s), back = polar(polar(vec(0, 0), foe.angle, 6 + Math.sin(now * 70) * 1.5 * torn), foe.angle + TAU / 4, -side * 7);
+  if (now >= SLIT.stab && now < SLIT.rip) { const push = polar(vec(0, 0), me.angle - side * SLIT.from, 3 * sunkOf(now)); low.x += push.x + Math.sin(now * 95) * 1.3; low.y += push.y; }   // 밀어 넣는 쪽으로 밀리며 떱니다
   foe.lean = blend(low, back, torn);          // 찢긴 뒤에는 고개가 뒤로 젖혀집니다
+  if (at(SLIT.cock)) sound.heave();
+  if (at(SLIT.stab)) {
+    foe.flash = 0.1;
+    sound.gut();
+    splashAt(throatOf(foe), across, 7);
+  }
+  for (const when of SLIT.ooze) if (at(when)) { splashAt(throatOf(foe), across + (Math.random() - 0.5), 4); }
   if (at(SLIT.rip)) {
     foe.flash = 0.12;
     sound.cut();
     sound.rip();
-    splashAt(throatOf(foe), across, 26);
+    splashAt(throatOf(foe), across, 38);
+    splashAt(throatOf(foe), foe.angle, 10);
   }
   for (const when of SLIT.spurt) if (at(when)) splashAt(throatOf(foe), foe.angle + (Math.random() - 0.5) * 0.9, 9);
   if (now < SLIT.end) return;
@@ -1656,7 +1666,7 @@ function shieldGun() {                        // 붙잡은 적의 오른쪽 어�
 }
 function carry(dt) {                          // 내가 움직인 뒤에 붙잡은 적을 앞에 둡니다. 그 적이 벽이나 다른 적에 막히면 나도 막힙니다
   if (fight.me.shield.spin && fight.me.shield.t >= SHIELD.pull && whirlOn(dt)) return;
-  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), spot = s.lock ? offBody(me, [LOCKED[0] - SLUG.pull * yankOf(s.snap), LOCKED[1] * -s.lock.side]) : polar(me, me.angle, SHIELD.near), at = vec(spot.x, spot.y);
+  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), spot = s.lock ? offBody(me, [LOCKED[0] - (s.how === slitOn ? SLIT : SLUG).pull * yankOf(s.snap), LOCKED[1] * -s.lock.side]) : polar(me, me.angle, SHIELD.near), at = vec(spot.x, spot.y);
   if (p === 1) {
     if (!s.spin) for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(at, was, o, between(foe, o));   // 휘돌리는 몸은 막히지 않습니다
     fence(at);
