@@ -550,7 +550,7 @@ function moveMe(dt) {
   fence(me);
   if (me.shield) carry(dt);
   me.moved = dash || me.stagger ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 발도로 뛰쳐나가거나 떠밀리는 것은 걸음으로 치지 않습니다
-  if (!me.grab) leanTo(me, me.stagger ? (me.stagger.t < RULES.shaken - 0.15 ? -24 : 8) : me.shield ? (me.shield.lock ? 10 : -6) : me.hurl ? 24 : me.pitch ? pitchLean(me.pitch) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18, me.pitch?.angle);   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
+  if (!me.grab) leanTo(me, me.stagger ? (me.stagger.t < RULES.shaken - 0.15 ? -24 : 8) : me.shield ? (me.shield.lock ? (me.shield.snap === undefined ? 0 : 10) : -6) : me.hurl ? 24 : me.pitch ? pitchLean(me.pitch) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18, me.pitch?.angle);   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
   runSlip(dt);
   stride(me, was, dt);
 }
@@ -1471,11 +1471,11 @@ function snapNeck(dt) {
 /* 팔 꺾기(맨손 Q): 맨손이나 몽둥이인 적의 파란 팔을 한 손만 뻗어 잡고, 손목을 바깥으로 비틀어 붙듭니다(lock). 적은 휘두른 기세 그대로 내 앞 비스듬한 쪽으로 쏠린 채 옴짝달싹 못하고, 비틀린 팔을 부들부들 떨며 끌려옵니다. 오른팔을 휘둘렀으면 그 팔이 지나가던 내 왼쪽 앞으로 쏠리고, 비틀린 팔은 내 옆구리께까지 뻗어 있습니다. 몽둥이는 떨어뜨립니다.
    다시 Q를 누르면 코테가에시(小手返し)로 끝냅니다. 두 손으로 손목을 감싸 바깥으로 뒤집으면(wind) 우드득 꺾이며, 적이 제 팔을 넘어 공중제비를 돌아(flip) 등으로 떨어집니다. 손목은 떨어진 뒤에도 잠깐(hold) 쥐고 있습니다. 넘기는 동안은 업어치기처럼 무적입니다. E로 던지고 Space로 놓는 것은 방패와 같습니다. */
 const KOTE = { wind: 0.2, flip: 0.34, hold: 0.2, far: 84, way: 1.75, turn: 0.55 };   // way는 내가 보던 쪽에서 적이 넘어가는 쪽까지, turn은 넘기며 내 몸이 도는 각도
-const LOCKED = [94, 26];                      // 손목을 비틀어 붙든 적의 자리(앞으로, 팔이 지나가던 쪽 옆으로)
+const LOCKED = [122, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로)
 const lockOf = foe => { const s = fight.me.shield; return s?.lock && s.foe === foe ? s : null; };
 function lockHand({ foe, lock, t, snap = 0 }) {   // 비틀린 손의 자리. 부들부들 떨다가, 뒤집을 때 바깥으로 돌아갑니다
   const { side, from } = lock, chest = chestOf(foe), a = Ease.cubicIn(Math.min(1, snap / KOTE.wind)), shake = mix(1.6, 3, a);
-  const at = polar(polar(chest, foe.angle, mix(49, 40, a) + Math.sin(t * 61) * shake), foe.angle + TAU / 4, side * mix(30, 54, a) + Math.sin(t * 49) * shake);
+  const at = polar(polar(chest, foe.angle, mix(40, 36, a) + Math.sin(t * 61) * shake), foe.angle + TAU / 4, side * mix(28, 48, a) + Math.sin(t * 49) * shake);
   return blend(from, at, Ease.cubicOut(Math.min(1, t / SHIELD.pull)));
 }
 function lockLean({ foe, lock, t, snap = 0 }, struggle = 0) {   // 휘두른 쪽으로 확 고꾸라질 듯 쏠렸다가(surge), 잡힌 팔에 걸려 숙인 채 멈춥니다
@@ -1500,7 +1500,7 @@ function wristThrowOn(dt) {                   // 손목을 뒤집힌 몸이 제 
   const { me } = fight, o = me.grab, { toss } = o, x = clamp((toss.t += dt) / KOTE.flip, 0, 1), p = 0.45 * x + 0.55 * x * x;
   me.angle = toss.turn - toss.side * KOTE.turn * Ease.cubicInOut(x);
   if (!toss.down) {
-    Object.assign(o, polar(toss.start, toss.way, KOTE.far * p), { angle: turnTo(toss.look, toss.way, Ease.cubicOut(Math.min(1, x / 0.6))), flip: p * 0.75, size: 1 + 0.32 * Math.sin(Math.PI * p) });
+    Object.assign(o, polar(polar(toss.start, toss.turn + Math.PI, 26 * p), toss.way, KOTE.far * p), { angle: turnTo(toss.look, toss.way, Ease.cubicOut(Math.min(1, x / 0.6))), flip: p * 0.75, size: 1 + 0.32 * Math.sin(Math.PI * p) });
     fence(o);
   }
   if (x === 1 && !toss.down) {
