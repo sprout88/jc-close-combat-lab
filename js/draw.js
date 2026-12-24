@@ -595,8 +595,8 @@ function movesNow() {
   const { me } = fight, gun = me.tool === 'pistol', knife = me.tool === 'dagger', sword = me.tool === 'katana', none = ['—', 'off'];
   if (fight.lost) return [['다시 하기'], none, none, none, none];
   if (me.shield) {
-    const busy = me.shield.snap === undefined ? undefined : 'off';
-    return [knife || sword ? ['칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : me.shield.lock ? ['남은 손으로 때리기', busy] : none, [knife ? '가슴 찌르기' : sword ? '꿰뚫기' : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], ['던지기', busy], none, ['놓고 회피', busy]];
+    const busy = me.shield.snap === undefined && !me.shield.spin ? undefined : 'off';
+    return [knife || sword ? ['칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : me.shield.lock ? ['남은 손으로 때리기', busy] : none, [knife ? '가슴 찌르기' : sword ? '꿰뚫기' : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], [me.shield.lock ? '휘돌려 던지기' : '던지기', busy], none, ['놓고 회피', busy]];
   }
   const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife(), target = snatchable();
   const hit = gun ? (canWhip() ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (slipping() || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : blue.length ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
