@@ -5,8 +5,11 @@ const flat = document.createElement('canvas').getContext('2d');   // 한 덩이�
 // 두 손의 자리. o.hand가 때리는 손입니다
 const guardAt = (o, side, chest) => polar(polar(chest, o.angle, o.stun ? 24 : 32), o.angle + TAU / 4, side * (o.stun ? 34 : 15));
 function handsOf(o, chest) {
-  const hands = placeHands(o, chest);
-  if (o !== fight.me || !o.loot) return hands;
+  const hands = placeHands(o, chest), grip = parried(), pose = grip && (o === fight.me || o === grip.foe) && parryPose(grip);
+  if (pose && o === grip.foe) hands[o.openHand] = blend(hands[o.openHand], pose.at, pose.k);   // 비틀린 총을 쥔 손
+  if (o !== fight.me) return hands;
+  if (pose && o.blow?.mode !== 'steal') hands[-1] = blend(hands[-1], pose.mine, pose.on);   // 그 총을 잡은 내 손. 끌어안을 때는 놓고 두 팔을 벌립니다
+  if (!o.loot) return hands;
   const { at, right, left, k } = lootPose(o.loot), go = (a, b) => vec(mix(a.x, b.x, k), mix(a.y, b.y, k));   // 손목을 잡았던 왼손은 뺏은 무기를 그대로 들고 오고, 쥐던 것을 놓은 오른손이 그것을 받습니다
   return { [-1]: go(o.loot.held ? at : hands[-1], left), 1: go(hands[1], right) };
 }
@@ -242,9 +245,9 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
     if (tool) {
       ctx.save();
       ctx.translate(hands[o.hand].x, hands[o.hand].y);
-      const w = fight.me.twist, held = w?.foe === o;
-      ctx.rotate(held ? o.angle + w.side * 2.2 * Math.min(1, w.t / TWIST.bend) : o.stun ? o.angle + 0.8 : weaponOf(o).angle);   // 손목이 꺾이면 칼끝이 옆으로 돌아갑니다
-      ctx.scale(HELD_SCALE * (o.stun ? 1 : weaponOf(o).short ?? 1), HELD_SCALE);
+      const w = fight.me.twist, held = w?.foe === o, grip = parried(), pose = grip?.foe === o && parryPose(grip);
+      ctx.rotate(held ? w.slant + w.slew * Math.min(1, w.t / TWIST.bend) : slantOf(o));   // 손목이 꺾이면 칼끝이 옆으로 돌아갑니다
+      ctx.scale(HELD_SCALE * (pose ? pose.short : o.stun ? 1 : weaponOf(o).short ?? 1), HELD_SCALE);
       withPen(hot && !o.def.bite ? { ink: COLOR.red } : {}, () => inHand(ctx, heldAs(o), tool === 'pistol' ? slideOf(o) : 0));
       if (hot && o.def.bite) { const { k, x, y, body } = TOOLS[o.def.bite]; ctx.scale(k, k); ctx.translate(-x, -y); paint(ctx, body, COLOR.red, 0); }   // 맞는 부분만 빨갛습니다
       ctx.restore();
@@ -549,13 +552,13 @@ function drawFight() {
     drawBody(me.grab, COLOR.grey);
     for (const hand of Object.values(gripHands(chestOf(me)))) drawFist(hand, COLOR.orange);   // 움켜쥔 손은 적의 몸 위로 보입니다
   }
-  if (me.grab?.toss.knife) {                  // 메치며 빼앗은 칼. 손목을 쥔 손에 있다가 오른손으로 옮겨 갑니다
-    const { toss, grip } = me.grab, hands = gripHands(chestOf(me)), k = Ease.cubicInOut(clamp((toss.t - TOSS.pull - TOSS.flip) / TOSS.hold, 0, 1)), from = hands[-grip], to = guardAt(me, 1, chestOf(me));
+  if (me.grab?.toss.prize) {                  // 메치며 빼앗은 칼이나 총. 손목을 쥔 손에 있다가 오른손으로 옮겨 갑니다
+    const { toss, grip } = me.grab, { tool } = toss.prize, hands = gripHands(chestOf(me)), k = Ease.cubicInOut(clamp((toss.t - TOSS.pull - TOSS.flip) / TOSS.hold, 0, 1)), from = hands[-grip], { at: to, angle } = restOf(tool);
     ctx.save();
     ctx.translate(mix(from.x, to.x, k), mix(from.y, to.y, k));
-    ctx.rotate(turnTo(aimAt(chestOf(me), from) - grip * 0.9, steelAngle(0), k));
+    ctx.rotate(turnTo(aimAt(chestOf(me), from) - grip * 0.9, angle, k));
     ctx.scale(HELD_SCALE, HELD_SCALE);
-    withPen({ ink: toss.t < TOSS.pull ? COLOR.ink : COLOR.orange }, () => inHand(ctx, toss.knife));
+    withPen({ ink: toss.t < TOSS.pull ? COLOR.ink : COLOR.orange }, () => inHand(ctx, tool));
     ctx.restore();
   }
   if (up) mine(drawHead);
@@ -589,7 +592,7 @@ function movesNow() {
   const foot = gun ? ['후려치기'] : knife ? ['휘두르기'] : sword ? ['돌려 베기'] : target ? [target.type === 'gun' ? '총 뺏기' : '칼 뺏기', 'hot'] : ['발차기'];
   const loot = item && ({ pistol: '총', katana: '일본도' }[item.stuck ?? item.tool] ?? '칼');
   const hand = me.tool ? [gun ? '총 던지기' : '칼 던지기'] : ['붙잡기', blue.length ? 'hot' : 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
-  const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : ['줍기', 'off'], ['회피']];
+  const all = [hit, foot, hand, item ? [me.tool ? `${loot}${loot === '총' ? '으로' : '로'} 바꾸기` : `${loot} 줍기`, 'hot'] : ['줍기', 'off'], !me.slip && !me.gut && gunAhead(me.angle) ? ['총 비틀기', 'hot'] : ['회피']];
   return me.stagger ? all.map(([name]) => [name, 'off']) : all;
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));
