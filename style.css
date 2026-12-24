@@ -22,7 +22,7 @@ canvas{display:block}
 #top button:hover{color:var(--orange)}
 
 /* ───────── 도구, 싸움터, 상태 띠 ───────── */
-#center{grid-area:center;display:flex;flex-direction:column;min-height:0}
+#center{grid-area:center;display:flex;flex-direction:column;min-height:0;container-type:inline-size}
 #tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;min-height:44px;padding:3px 14px}
 #tools .step{display:flex;align-items:center;gap:7px;white-space:nowrap}
 #tools .step b{min-width:2.4em;font-weight:400;font-size:20px;line-height:1;text-align:center;color:var(--orange)}
@@ -43,7 +43,7 @@ canvas{display:block}
 .gauge i:first-child{background:var(--white);transform-origin:left;transform:scaleX(var(--k,1));transition:transform .2s ease-out}
 .gauge i:last-child{background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n,1) - 2px),var(--ink) calc(100%/var(--n,1) - 2px) calc(100%/var(--n,1)))}   /* 칸막이 */
 .gauge.low i:first-child{background:var(--red)}
-#moves{flex:none;display:grid;grid-template-columns:repeat(4,96px);gap:6px}   /* 지금 쓸 수 있는 조작. 자리가 고정이라 이름만 바뀝니다 */
+#moves{flex:none;display:grid;grid-template-columns:repeat(5,92px);gap:6px}   /* 지금 쓸 수 있는 조작. 자리가 고정이라 이름만 바뀝니다 */
 #moves div{display:flex;flex-direction:column;align-items:center;gap:6px;white-space:nowrap;font-size:17px;line-height:1}
 #moves kbd{min-width:30px;padding:4px 8px 2px;font:inherit;font-size:15px;text-align:center;background:var(--white);color:var(--ink)}
 #moves .hot{color:#8fbcff}#moves .hot kbd{background:#1e78ff;color:var(--white)}
@@ -80,4 +80,4 @@ canvas{display:block}
 @media (max-width:480px){#top{justify-content:space-between}#top h1{display:none}}   /* 단추 넷이 들어갈 자리를 냅니다 */
 @media (max-height:560px){#top{height:36px}#tools{min-height:34px}#hud{height:52px}.gauge{height:14px}#hud .big dd{font-size:30px}#hud dd{font-size:24px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
-@media (max-width:820px){#hud{flex-wrap:wrap;height:auto;padding-block:8px}#moves{order:3;flex:1 0 100%;grid-template-columns:repeat(4,1fr)}}
+@container (max-width:880px){#hud{flex-wrap:wrap;height:auto;padding-block:8px}#moves{order:3;flex:1 0 100%;grid-template-columns:repeat(5,1fr)}}

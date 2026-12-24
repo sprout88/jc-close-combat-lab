@@ -5,7 +5,7 @@ const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
 };
 const held = new Set();                       // 누르고 있는 이동 키
-const trigger = { tap: false, dodge: false, kick: false, hand: false };   // 때리기, 회피, 발차기, 무기 뺏기와 던지기
+const trigger = { tap: false, dodge: false, kick: false, hand: false, pick: false };   // 때리기, 회피, 발차기, 붙잡기와 던지기, 줍기
 const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false };   // 마우스의 자리(확대하지 않은 게임 단위)
 const stick = { x: 0, y: 0 };                 // 터치: 걷는 방향(길이 1까지)
 const thumbs = { walk: null, hit: null };     // 터치: 왼쪽 절반은 걷기, 오른쪽 절반은 톡 치면 때리기, 밀면 회피
@@ -19,7 +19,7 @@ function walking() {                          // 지금 걷는 방향. 길이는
 function release() {
   held.clear();
   trigger.tap = false;
-  trigger.dodge = trigger.kick = trigger.hand = false;
+  trigger.dodge = trigger.kick = trigger.hand = trigger.pick = false;
   stick.x = stick.y = 0;
   thumbs.walk = thumbs.hit = null;
 }
@@ -35,6 +35,7 @@ addEventListener('keydown', e => {
   } else if (e.repeat) return;
   else if (e.code === 'KeyQ') trigger.kick = true;
   else if (e.code === 'KeyE') trigger.hand = true;
+  else if (e.code === 'KeyF') trigger.pick = true;
   else if (e.code === 'KeyR') callFoes();
   else if (e.code === 'KeyM') ACTS.sound();
   else if (e.code === 'KeyI') ACTS.night();
