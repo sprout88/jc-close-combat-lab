@@ -1466,19 +1466,19 @@ function snapNeck(dt) {
   foe.caught = false;
   drop(foe);
 }
-/* 팔 꺾기(맨손 Q): 맨손이나 몽둥이인 적의 파란 팔을 한 손만 뻗어 잡고, 손목을 바깥으로 비틀어 붙듭니다(lock). 적은 휘두른 기세 그대로 내 몸 옆으로 앞으로 쏠린 채 옴짝달싹 못하고, 비틀린 팔을 부들부들 떨며 끌려옵니다. 오른팔을 휘둘렀으면 그 적의 왼쪽으로 쏠려, 비틀린 팔이 둘 사이에 옵니다. 몽둥이는 떨어뜨립니다.
+/* 팔 꺾기(맨손 Q): 맨손이나 몽둥이인 적의 파란 팔을 한 손만 뻗어 잡고, 손목을 바깥으로 비틀어 붙듭니다(lock). 적은 휘두른 기세 그대로 내 몸 옆으로 앞으로 쏠린 채 옴짝달싹 못하고, 비틀린 팔을 부들부들 떨며 끌려옵니다. 오른팔을 휘둘렀으면 그 팔이 지나가던 내 왼쪽 옆으로 쏠리고, 비틀린 팔은 내 옆구리께까지 뻗어 있습니다. 몽둥이는 떨어뜨립니다.
    다시 Q를 누르면 더 비틀었다가(wind) 우드득 꺾어(crack) 끝냅니다. E로 던지고 Space로 놓는 것은 방패와 같습니다. */
 const BREAK = { wind: 0.16, crack: 0.22, end: 0.46 };
-const LOCKED = [74, 54];                      // 손목을 비틀어 붙든 적의 자리(앞으로, 휘두른 쪽 옆으로)
+const LOCKED = [86, 44];                      // 손목을 비틀어 붙든 적의 자리(앞으로, 팔이 지나가던 쪽 옆으로)
 const lockOf = foe => { const s = fight.me.shield; return s?.lock && s.foe === foe ? s : null; };
 function lockHand({ foe, lock, t, snap = 0 }) {   // 비틀린 손의 자리. 부들부들 떨다가, 꺾이면 바깥으로 홱 돌아갑니다
   const { side, from } = lock, chest = chestOf(foe), a = Ease.cubicInOut(Math.min(1, snap / BREAK.wind)), b = Ease.quadIn(clamp((snap - BREAK.wind) / (BREAK.crack - BREAK.wind), 0, 1)), shake = b ? 0 : mix(1.6, 3, a);
-  const at = polar(polar(chest, foe.angle, mix(mix(-2, 4, a), -26, b) + Math.sin(t * 61) * shake), foe.angle + TAU / 4, side * mix(mix(66, 56, a), 72, b) + Math.sin(t * 49) * shake);
+  const at = polar(polar(chest, foe.angle, mix(mix(51, 44, a), 40, b) + Math.sin(t * 61) * shake), foe.angle + TAU / 4, side * mix(mix(24, 14, a), 68, b) + Math.sin(t * 49) * shake);
   return blend(from, at, Ease.cubicOut(Math.min(1, t / SHIELD.pull)));
 }
 function lockLean({ foe, lock, t, snap = 0 }, struggle = 0) {   // 휘두른 쪽으로 확 고꾸라질 듯 쏠렸다가(surge), 잡힌 팔에 걸려 숙인 채 멈춥니다
   const wind = Math.min(1, snap / BREAK.wind), torn = Ease.cubicOut(clamp((snap - BREAK.crack) / 0.07, 0, 1)), surge = 12 * Math.sin(Math.PI * clamp((t - 0.06) / 0.26, 0, 1)), shake = torn ? 0 : Math.sin(t * 53) * (1.8 + 1.4 * wind + 4 * struggle);
-  return polar(polar(vec(0, 0), foe.angle, mix(mix(26, 20, wind), 38, torn) + surge), foe.angle + TAU / 4, lock.side * -mix(mix(8, 13, wind), 4, torn) + shake);
+  return polar(polar(vec(0, 0), foe.angle, mix(mix(26, 20, wind), 38, torn) + surge), foe.angle + TAU / 4, lock.side * -mix(mix(4, 8, wind), 2, torn) + shake);
 }
 function breakArm(dt) {
   const { me } = fight, s = me.shield, { foe } = s, { side } = s.lock, before = s.snap, now = (s.snap += dt);
@@ -1514,7 +1514,7 @@ function shieldGun() {                        // 붙잡은 적의 오른쪽 어�
   return { at, angle };
 }
 function carry(dt) {                          // 내가 움직인 뒤에 붙잡은 적을 앞에 둡니다. 그 적이 벽이나 다른 적에 막히면 나도 막힙니다
-  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), spot = s.lock ? offBody(me, [LOCKED[0], LOCKED[1] * s.lock.side]) : polar(me, me.angle, SHIELD.near), at = vec(spot.x, spot.y);
+  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), spot = s.lock ? offBody(me, [LOCKED[0], LOCKED[1] * -s.lock.side]) : polar(me, me.angle, SHIELD.near), at = vec(spot.x, spot.y);
   if (p === 1) {
     for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(at, was, o, between(foe, o));
     fence(at);
@@ -1522,7 +1522,7 @@ function carry(dt) {                          // 내가 움직인 뒤에 붙잡�
     me.y += at.y - spot.y;
     fence(me);
   }
-  Object.assign(foe, { x: mix(s.from.x, at.x, p), y: mix(s.from.y, at.y, p), angle: turnTo(s.look, me.angle + (s.lock ? Math.PI - 0.2 * s.lock.side : 0), p) });
+  Object.assign(foe, { x: mix(s.from.x, at.x, p), y: mix(s.from.y, at.y, p), angle: turnTo(s.look, me.angle + (s.lock ? Math.PI + 0.15 * s.lock.side : 0), p) });
   const struggle = clamp(1 - (RULES.hold - s.t) / 1, 0, 1);   // 빠져나가기 1초 전부터 점점 세게 몸부림칩니다
   foe.lean = polar(polar(vec(0, 0), foe.angle, 1), foe.angle + TAU / 4, Math.sin(s.t * 38) * 6 * struggle);
   if (s.lock) foe.lean = lockLean(s, struggle);
