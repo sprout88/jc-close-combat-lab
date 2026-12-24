@@ -80,6 +80,7 @@ function loadTune() {
   try { kept = JSON.parse(recall(TUNE_KEY)) ?? {}; } catch {}
   if (!(kept.moved >= 1)) moveOld();
   if (!(kept.moved >= 2)) toughen();
+  if (!(kept.moved >= 3)) { if (kept.katana) kept.katana.ammo = FOES.katana.ammo; kept.moved = 3; }   // 일본도의 내구도를 10으로 올리면서, 저장된 값도 한 번 옮깁니다
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
@@ -95,6 +96,7 @@ function setBase(used) {
   try { base = JSON.parse(recall(BASE_KEY)) ?? {}; } catch {}
   if (base.lab?.hold === 3) delete base.lab.hold;
   if (base.gun?.ammo === 6) delete base.gun.ammo;
+  if (base.katana) delete base.katana.ammo;   // 내구도의 기본값은 늘 코드의 값입니다
   for (const id of TUNED) { const shelf = SHELVES.find(s => s.id === id); for (const { path } of shelf.knobs) { const v = base[id]?.[path.join('.')]; if (typeof v === 'number') write(shelf.base, path, v); } }
 }
 const used = recall(TUNE_KEY) !== null;
