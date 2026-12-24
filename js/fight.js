@@ -550,7 +550,7 @@ function moveMe(dt) {
   fence(me);
   if (me.shield) carry(dt);
   me.moved = dash || me.stagger ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 발도로 뛰쳐나가거나 떠밀리는 것은 걸음으로 치지 않습니다
-  if (!me.grab) leanTo(me, me.stagger ? (me.stagger.t < RULES.shaken - 0.15 ? -24 : 8) : me.shield ? (me.shield.lock ? 0 : -6) : me.hurl ? (me.hurl.from ? 8 : 24) : me.pitch ? pitchLean(me.pitch) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18, me.pitch?.angle);   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
+  if (!me.grab) leanTo(me, me.stagger ? (me.stagger.t < RULES.shaken - 0.15 ? -24 : 8) : me.shield ? (me.shield.lock ? (me.shield.snap === undefined ? 0 : me.shield.snap < KOTE.crack ? -10 : -18) : -6) : me.hurl ? (me.hurl.from ? 8 : 24) : me.pitch ? pitchLean(me.pitch) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18, me.pitch?.angle);   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
   runSlip(dt);
   stride(me, was, dt);
 }
@@ -1467,8 +1467,8 @@ function snapNeck(dt) {
   drop(foe);
 }
 /* 팔 꺾기(맨손 Q): 맨손이나 몽둥이인 적의 파란 팔을 한 손만 뻗어 잡고, 손목을 바깥으로 비틀어 붙듭니다(lock). 적은 휘두른 기세 그대로 내 앞 비스듬한 쪽으로 쏠린 채 옴짝달싹 못하고, 비틀린 팔을 부들부들 떨며 끌려옵니다. 오른팔을 휘둘렀으면 그 팔이 지나가던 내 왼쪽 앞으로 쏠리고, 비틀린 팔은 내 옆구리께까지 뻗어 있습니다. 몽둥이는 떨어뜨립니다.
-   다시 Q를 누르면 붙든 자리에서 끝냅니다. 비튼 팔을 옆으로 지그시 꺾으면(bend) 적이 버티지 못해 무릎을 꿇고(kneel), 우드득 부러지는 순간(crack) 몸이 굳었다가, 손을 놓으면(end) 그 자리에 털썩 주저앉습니다. 부러지기 전에는 Space로 놓을 수 있습니다. E로 던지고 Space로 놓는 것은 방패와 같습니다. */
-const KOTE = { bend: 0.24, knees: 0.14, kneel: 0.36, crack: 0.56, end: 0.7 };   // 팔이 다 꺾이는 때, 무릎이 풀리기 시작하는 때, 무릎이 땅에 닿는 때, 부러지는 때, 손을 놓는 때
+   다시 Q를 누르면 붙든 자리에서 끝냅니다. 비튼 팔을 옆으로 꺾으며 내 몸 쪽으로 끌어당기면(bend, pull) 적이 버티지 못해 무릎을 꿇고(kneel), 한 번 더 확 당겨 우드득 부러지는 순간(crack) 몸이 굳었다가, 손을 놓으면(end) 그 자리에 털썩 주저앉습니다. 부러지기 전에는 Space로 놓을 수 있습니다. E로 던지고 Space로 놓는 것은 방패와 같습니다. */
+const KOTE = { bend: 0.24, knees: 0.14, kneel: 0.36, crack: 0.56, end: 0.7, pull: 40 };   // 팔이 다 꺾이는 때, 무릎이 풀리기 시작하는 때, 무릎이 땅에 닿는 때, 부러지는 때, 손을 놓는 때, 내 몸 쪽으로 끌어당기는 거리
 const kneelOf = foe => { const { snap = 0 } = lockOf(foe) ?? {}; return Ease.quadIn(clamp((snap - KOTE.knees) / (KOTE.kneel - KOTE.knees), 0, 1)); };   // 0은 선 것, 1은 꿇은 것
 const bendOf = (snap = 0) => 0.75 * Ease.cubicInOut(Math.min(1, snap / KOTE.bend)) + 0.25 * Ease.cubicOut(clamp((snap - KOTE.crack) / 0.05, 0, 1));   // 부러질 때 남은 만큼 확 돌아갑니다
 const LOCKED = [111, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로)
@@ -1520,7 +1520,7 @@ function shieldGun() {                        // 붙잡은 적의 오른쪽 어�
   return { at, angle };
 }
 function carry(dt) {                          // 내가 움직인 뒤에 붙잡은 적을 앞에 둡니다. 그 적이 벽이나 다른 적에 막히면 나도 막힙니다
-  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), spot = s.lock ? offBody(me, [LOCKED[0] - 16 * bendOf(s.snap), LOCKED[1] * (1 - 0.8 * bendOf(s.snap)) * -s.lock.side]) : polar(me, me.angle, SHIELD.near), at = vec(spot.x, spot.y);
+  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), spot = s.lock ? offBody(me, [LOCKED[0] - KOTE.pull * bendOf(s.snap), LOCKED[1] * (1 - 0.8 * bendOf(s.snap)) * -s.lock.side]) : polar(me, me.angle, SHIELD.near), at = vec(spot.x, spot.y);
   if (p === 1) {
     for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(at, was, o, between(foe, o));
     fence(at);
