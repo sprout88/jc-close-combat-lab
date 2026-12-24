@@ -65,7 +65,7 @@ function placeHands(o, chest) {
     }
     if (o.shield) {                           // 왼손은 어깨를 움켜쥐고, 오른팔은 목을 감습니다
       const { t, foe } = o.shield, p = Ease.cubicOut(Math.min(1, t / SHIELD.pull)), at = { [-1]: polar(polar(chestOf(foe), o.angle, -3), o.angle - TAU / 4, 28), 1: o.tool === 'pistol' ? hands[1] : polar(polar(foeHead(foe), o.angle, o.tool ? 25 : 21), o.angle + TAU / 4, o.tool ? 24 : 12) };
-      if (o.shield.lock) { const { side } = o.shield.lock, { joint, hand } = armsOf(foe)[side]; at[-side] = blend(hand, joint, 0.5); at[side] = polar(polar(chest, o.angle, 0), o.angle + TAU / 4, side * 36); }   // 한 손만 뻗어 비튼 손목을 쥐고, 다른 손은 내려 둡니다
+      if (o.shield.lock) { const { side } = o.shield.lock, { joint, hand } = armsOf(foe)[side]; at[-side] = blend(hand, joint, 0.5); at[side] = blend(polar(polar(chest, o.angle, 0), o.angle + TAU / 4, side * 36), hand, Ease.cubicOut(Math.min(1, (o.shield.snap ?? 0) / 0.12))); }   // 한 손만 뻗어 비튼 손목을 쥐고, 다른 손은 내려 두었다가 뒤집을 때 손등을 덮어 누릅니다
       for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.shield.reach[side]), at[side], p);
     }
     if (o.shield?.how === runThrough) { const { at } = runPose(o.shield.snap), p = Math.min(1, o.shield.snap / 0.08); hands[1] = vec(mix(hands[1].x, at.x, p), mix(hands[1].y, at.y, p)); }
@@ -585,7 +585,7 @@ function movesNow() {
   if (fight.lost) return [['다시 하기'], none, none, none, none];
   if (me.shield) {
     const busy = me.shield.snap === undefined ? undefined : 'off';
-    return [knife || sword ? ['칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : none, [knife ? '가슴 찌르기' : sword ? '꿰뚫기' : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '팔 부러뜨리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], ['던지기', busy], none, ['놓고 회피', busy]];
+    return [knife || sword ? ['칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : none, [knife ? '가슴 찌르기' : sword ? '꿰뚫기' : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '손목 뒤집기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], ['던지기', busy], none, ['놓고 회피', busy]];
   }
   const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife(), target = snatchable();
   const hit = gun ? (canWhip() ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (slipping() || encased(me) > 0.5 ? ['발도', 'hot'] : ['베기']) : blue.length ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
