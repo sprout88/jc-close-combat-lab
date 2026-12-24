@@ -1952,7 +1952,7 @@ function clubbed(w) {                         // 한 명만 맞히는 휘두르�
 }
 /* 흘리고 베기(일본도의 클릭, 팔이 파란 적): 옆으로 크게 휘두르지 않고 칼을 세로로 씁니다. 위에서 보면 손은 거의 제자리이고, 서 있는 칼은 짧아 보이다가 누울 때 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
    rend  맨손과 칼: 발은 제자리에 두고, 두 손을 뻗은 팔 안쪽에 둔 채 칼끝을 아래로 떨어뜨렸다가(WHEEL.down), 팔 바깥쪽으로 비스듬히 올려 베어 끊습니다. 칼끝은 그대로 머리 위까지 솟았다가(WHEEL.up) 내려옵니다. 팔은 칼이 지나간 바깥쪽으로 튀어 나가고, 상대는 그대로 쓰러집니다.
-   kote  일본도와 몽둥이와 총: 검도의 손목치기처럼, 발은 제자리에 둔 채 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 겨눈 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다. */
+   kote  일본도와 몽둥이와 총: 검도의 손목치기처럼, 발은 제자리에 둔 채 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 위로 들어 올린 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다. */
 const DUEL = {                                // far 닿는 거리, draw 칼을 다 세운 때, hit 내려친 때, home 칼을 거두기 시작하는 때, end 풀려나는 때. 내 머리는 움직이지 않습니다. far보다 멀 때만 닿을 만큼 다가섭니다
   rend: { draw: 0.08, hit: 0.15, home: 0.25, end: 0.42, far: 170, lean: 8 },
   kote: { draw: 0.12, hit: 0.17, home: 0.38, end: 0.58, far: 190, lean: 8 },
@@ -1976,7 +1976,7 @@ function duel(foe) {
   }
   sound.heave();
 }
-const KOTE = { near: 28, far: 56, blade: 40 };   // 칠 때 가슴에서 손까지의 가장 짧은 거리와 긴 거리, 손에서 벨 자리까지의 가장 짧은 거리
+const KOTE = { near: 28, far: 56, blade: 40, up: 0.55 };   // 칠 때 가슴에서 손까지의 가장 짧은 거리와 긴 거리, 손에서 벨 자리까지의 가장 짧은 거리, 치고 나서 들어 올린 칼이 보이는 길이
 const wheelHub = ({ foe, side }) => { const { me } = fight, toward = aimAt(me, foe); return polar(polar(chestOf(me), toward, 14), toward + side * TAU / 4, 26); };   // 올려 베는 칼의 가운데(두 손). 뻗은 팔의 안쪽입니다
 const markOf = ({ foe, side, mark }) => mark ?? armsOf(foe)[side].joint;   // 칼이 떨어질 자리
 function duelPose(w) {                        // 칼 쥔 손의 자리(at)와 칼의 방향, 세워서 짧아 보이는 정도(tip)
@@ -1987,9 +1987,9 @@ function duelPose(w) {                        // 칼 쥔 손의 자리(at)와 �
     const at = polar(polar(base, aim, 7 * ahead), aim + TAU / 4, 7 * aside);
     return { at: blend(blend(offBody(me, start), at, ready), rest.at, back), angle: turnTo(turnTo(me.angle + edge, aim + Math.atan2(aside, ahead), Math.min(1, ready * 2)), rest.angle, back), tip: mix(Math.hypot(ahead, aside), 1, back) };
   }
-  const p = Ease.quadIn(k(draw, hit)), bounce = Math.sin(Math.PI * k(hit, hit + 0.1)), mark = markOf(w), aim = aimAt(chest, mark);   // 치고 나서 칼끝이 살짝 튀어 오릅니다
-  const at = polar(chest, aim, mix(24, clamp(dist(chest, mark) - 66, KOTE.near, KOTE.far), p)), angle = aim, tip = mix(1, mix(0.3, 1, p) - 0.14 * bounce, ready);
-  return { at: blend(blend(offBody(me, start), at, ready), rest.at, back), angle: turnTo(turnTo(me.angle + edge, angle, ready), rest.angle, back), tip };
+  const p = Ease.quadIn(k(draw, hit)), lift = Ease.cubicOut(k(hit + 0.02, hit + 0.13)), mark = markOf(w), aim = aimAt(chest, mark);   // 치고 나면 칼끝을 위로 들어 올려(lift), 위에서 보면 짧아집니다
+  const at = polar(chest, aim, mix(24, clamp(dist(chest, mark) - 66, KOTE.near, KOTE.far), p) - 8 * lift), angle = aim, tip = mix(1, mix(mix(0.3, 1, p), KOTE.up, lift), ready);
+  return { at: blend(blend(offBody(me, start), at, ready), rest.at, back), angle: turnTo(turnTo(me.angle + edge, angle, ready), rest.angle, back), tip: mix(tip, 1, back) };
 }
 function duelOn(dt) {
   const { me } = fight, w = me.duel, { kind, foe, from, to, look } = w, d = DUEL[kind], was = w.t;
