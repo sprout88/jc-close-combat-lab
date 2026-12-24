@@ -1882,32 +1882,42 @@ function clubbed(w) {                         // 한 명만 맞히는 휘두르�
   const off = foe => Math.abs(bend(w.angle, aimAt(fight.me, foe))), path = Array.from({ length: 41 }, (_, i) => mix(w.was, 1, i / 40));
   return fight.foes.filter(foe => path.some(p => swingTouches(w, p, foe))).sort((a, b) => (w.tool === 'slice' ? !!b.open - !!a.open : 0) || off(a) - off(b))[0] ?? null;
 }
-/* 흘리고 베기(일본도의 클릭, 팔이 파란 적): 크게 휘두르지 않고, 뻗은 팔의 바깥쪽으로 비스듬히 비껴 디디며 손목만 튕겨 세로로 짧게 내려칩니다. 위에서 보면 손은 거의 제자리이고, 세워져 짧아 보이던 칼이 한순간에 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
-   rend  맨손과 칼: 팔꿈치를 벱니다. 팔이 떨어져 나가고 그대로 쓰러집니다. 치고 바로 거둡니다.
-   kote  일본도와 몽둥이: 검도의 빼어 손목치기처럼 손목을 벱니다. 칼끝을 겨눈 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다.
+/* 흘리고 베기(일본도의 클릭, 팔이 파란 적): 옆으로 크게 휘두르지 않고 칼을 세로로 씁니다. 위에서 보면 손은 거의 제자리이고, 서 있는 칼은 짧아 보이다가 누울 때 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
+   rend  맨손과 칼: 발은 제자리에 두고, 두 손을 뻗은 팔 바깥쪽에 둔 채 칼만 풍차처럼 아래, 뒤, 위로 한 바퀴 돌려 팔을 내려 끊습니다. 그 기세로 한 바퀴 더 돌며 거둡니다. 팔이 떨어져 나가고 그대로 쓰러집니다.
+   kote  일본도와 몽둥이: 검도의 빼어 손목치기처럼, 비스듬히 비껴 디디며 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 겨눈 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다.
    총 든 적은 그대로 발도입니다. */
-const DUEL = {                                // draw 칼을 다 세운 때, hit 내려친 때, home 칼을 거두기 시작하는 때, end 풀려나는 때, close와 near 벨 때의 거리, aside 옆으로 비껴 도는 각도
-  rend: { draw: 0.1, hit: 0.15, home: 0.24, end: 0.44, close: 120, near: 130, aside: 0.68, lean: 14 },
-  kote: { draw: 0.12, hit: 0.17, home: 0.38, end: 0.58, close: 100, near: 116, aside: 0.5, lean: 14 },
+const DUEL = {                                // far 닿는 거리, draw 칼을 다 세운 때, hit 내려친 때, home 칼을 거두기 시작하는 때, end 풀려나는 때, close와 near 벨 때의 거리, aside 옆으로 비껴 도는 각도
+  rend: { draw: 0.05, hit: 0.2, home: 0.43, end: 0.5, far: 170, lean: 6 },
+  kote: { far: 200, draw: 0.12, hit: 0.17, home: 0.38, end: 0.58, close: 100, near: 116, aside: 0.5, lean: 14 },
 };
 function duelable() {                         // 일본도로 흘리고 벨 적
   const { me } = fight;
-  return me.tool !== 'katana' || broken() ? null : foesAhead(me.angle).find(f => f.open && f.type !== 'gun' && dist(me, f) < 200) ?? null;
+  return me.tool !== 'katana' || broken() ? null : foesAhead(me.angle).find(f => f.open && f.type !== 'gun' && dist(me, f) < DUEL[duelKind(f)].far) ?? null;
 }
 const duelKind = foe => foe.type === 'bat' || foe.type === 'katana' ? 'kote' : 'rend';
 function duel(foe) {
   const { me } = fight, kind = duelKind(foe), { close, near, aside } = DUEL[kind], side = foe.openHand, { hand } = armsOf(foe)[side], { at, angle } = swordRest(), slant = foe.def.tool ? slantOf(foe) : 0;
-  const to = polar(foe, aimAt(foe, me) + side * aside, clamp(dist(me, foe), close, near));
+  const to = aside ? polar(foe, aimAt(foe, me) + side * aside, clamp(dist(me, foe), close, near)) : vec(me.x, me.y);
   fence(to);
   for (const o of fight.foes) o.open = 0;     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: vec(hand.x, hand.y), open: 1, act: null, swept: null, turn: false, still: false, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   Object.assign(me, { blow: null, queued: false, hand: 1, shot: null, raise: null, vx: 0, vy: 0, duel: { t: 0, kind, foe, side, slant, wrist: vec(hand.x, hand.y), from: vec(me.x, me.y), to, look: me.angle, start: inBody(me, at), edge: angle - me.angle, done: false }, sheath: 0, noto: 0 });
+  if (kind === 'rend') {                      // 앞으로 비스듬히 떨어지는 칼이 뻗은 팔과 만나는 자리
+    const { shoulder, joint } = armsOf(foe)[side], base = wheelHub(me.duel), way = aimAt(me, foe) + side * 0.6, line = Array.from({ length: 41 }, (_, i) => i <= 20 ? blend(shoulder, joint, i / 20) : blend(joint, hand, i / 20 - 1));
+    me.duel.mark = line.reduce((a, b) => Math.abs(bend(way, aimAt(base, b))) < Math.abs(bend(way, aimAt(base, a))) ? b : a);
+  }
   sound.heave();
 }
+const wheelHub = ({ foe, side }) => { const { me } = fight, toward = aimAt(me, foe); return polar(polar(chestOf(me), toward, 14), toward - side * TAU / 4, 36); };   // 풍차처럼 돌리는 칼의 가운데(두 손). 뻗은 팔의 바깥쪽입니다
 const markOf = ({ kind, foe, side, wrist, mark }) => { if (mark) return mark; const { joint } = armsOf(foe)[side]; return kind === 'rend' ? joint : polar(wrist, aimAt(wrist, joint), 16); };   // 칼이 떨어질 자리
 function duelPose(w) {                        // 칼 쥔 손의 자리(at)와 칼의 방향, 세워서 짧아 보이는 정도(tip)
   const { me } = fight, { t, kind, start, edge } = w, { draw, hit, home, end } = DUEL[kind], chest = chestOf(me), k = (from, till) => clamp((t - from) / (till - from), 0, 1);
   const ready = Ease.cubicOut(k(0, draw)), back = Ease.cubicInOut(k(home, end)), rest = swordRest();
+  if (kind === 'rend') {                      // 거의 선 원을 따라 돕니다. 살짝 기울어 있어, 섰을 때도 조금은 보입니다
+    const q = k(0, hit), turn = TAU * (0.35 * q + 0.65 * q * q + Ease.quadOut(k(hit, home))), base = wheelHub(w), aim = aimAt(base, markOf(w)), ahead = Math.cos(turn), aside = -w.side * 0.24 * Math.sin(turn);
+    const at = polar(polar(base, aim, 7 * ahead), aim + TAU / 4, 7 * aside);
+    return { at: blend(blend(offBody(me, start), at, ready), rest.at, back), angle: turnTo(aim + Math.atan2(aside, ahead), rest.angle, back), tip: mix(Math.hypot(ahead, aside), 1, back) };
+  }
   const p = Ease.quadIn(k(draw, hit)), bounce = Math.sin(Math.PI * k(hit, hit + 0.1)), mark = markOf(w), aim = aimAt(chest, mark);   // 치고 나서 칼끝이 살짝 튀어 오릅니다
   const at = polar(chest, aim, mix(26, clamp(dist(chest, mark) - 66, 36, 56), p)), angle = aim, tip = mix(1, mix(0.3, 1, p) - 0.14 * bounce, ready);
   return { at: blend(blend(offBody(me, start), at, ready), rest.at, back), angle: turnTo(turnTo(me.angle + edge, angle, ready), rest.angle, back), tip };
@@ -1915,9 +1925,10 @@ function duelPose(w) {                        // 칼 쥔 손의 자리(at)와 �
 function duelOn(dt) {
   const { me } = fight, w = me.duel, { kind, foe, from, to, look } = w, d = DUEL[kind], was = w.t;
   w.t += dt;
-  const p = Ease.cubicOut(Math.min(1, w.t / (d.hit * 0.8)));
+  const p = Ease.cubicOut(Math.min(1, w.t / (d.hit * 0.8)));   // rend는 from과 to가 같아 제자리입니다
   Object.assign(me, blend(from, to, p), { angle: turnTo(look, aimAt(me, foe), Math.min(1, p * 1.5)) });
-  if (was < d.draw && w.t >= d.draw) sound.swish();
+  if (was < d.draw && w.t >= d.draw) kind === 'rend' ? sound.slash() : sound.swish();
+  if (kind === 'rend' && was < d.hit + 0.08 && w.t >= d.hit + 0.08) sound.swish();
   if (!w.done) {
     foe.open = 1;                             // 베일 때까지 팔은 파랗습니다
     if (w.t >= d.hit) w.done = true;
@@ -1930,15 +1941,15 @@ function duelOn(dt) {
   next();
 }
 function dismember(w) {   // 팔(rend)이나 손목(kote) 하나를 잘라 냅니다
-  const { me } = fight, { kind, foe, side, wrist, t } = w, whole = kind === 'rend', turn = aimAt(me, foe), slit = markOf(w), way = whole ? aimAt(me, slit) + side * 0.35 : turn + side * 0.8;
+  const { me } = fight, { kind, foe, side, wrist, t } = w, whole = kind === 'rend', turn = aimAt(me, foe), slit = markOf(w), way = whole ? duelPose({ ...w, t: DUEL.rend.hit }).angle : turn + side * 0.8;
   w.mark = vec(slit.x, slit.y);
   splashAt(slit, way, 24);
   sound.cut();
   sound.rip();
-  const item = whole ? drop(foe, 'shot', turn) : drop(foe, 'sever', foe.angle), body = fight.bodies.at(-1), spot = polar(slit, way, whole ? 55 : 70);
+  const item = whole ? drop(foe, 'shot', turn) : drop(foe, 'sever', foe.angle), body = fight.bodies.at(-1), spot = whole ? polar(slit, turn + side * 1.5, 80) : polar(slit, way, 70);
   fence(spot);
   if (whole) Object.assign(body, { side: -side, fling: 40 });
-  body.maim = { t: 0, whole, from: vec(slit.x, slit.y), to: spot, angle: aimAt(slit, wrist), long: Math.max(8, dist(slit, wrist)), spin: side * (whole ? 1.6 : 3) };
+  body.maim = { t: 0, whole, from: vec(slit.x, slit.y), to: spot, angle: aimAt(slit, wrist), long: Math.max(8, dist(slit, wrist)), spin: side * (whole ? -1.9 : 3) };
   wear();
   takeLoot(item, DUEL[kind].end - t);
 }

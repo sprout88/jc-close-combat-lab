@@ -43,7 +43,7 @@ function placeHands(o, chest) {
       hands[side] = at;
       return hands;
     }
-    if (o.duel) { const { at, angle } = duelPose(o.duel); return { ...hands, 1: at, [-1]: polar(at, angle, -11) }; }   // 두 손으로 쥐고 벱니다
+    if (o.duel) { const { at, angle, tip } = duelPose(o.duel); return { ...hands, 1: at, [-1]: polar(at, angle, -11 * tip) }; }   // 두 손으로 쥐고 벱니다
     if (o.whip) {                             // 한 손은 총을 휘두르고, 다른 손은 적의 손목을 잡아당깁니다
       const { at, hold, back } = whipPose(o.whip), { side, done } = o.whip, free = done ? Math.max(back, 0.35) : 0;
       hands[-side] = vec(mix(hold.x, hands[-side].x, free), mix(hold.y, hands[-side].y, free));
@@ -275,13 +275,13 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       if (o.type === 'gun' && o.act?.phase === 'out') { const { b, angle } = weaponOf(o); drawFlash(b, angle, COLOR.red, o.act.t / 0.08); }
     }
     if (o === fight.me && (o.tool || o.pitch)) {   // 내가 쥔 칼이나 총
-      const gunny = o.tool === 'pistol' || o.pitch, slash = o.duel ? null : o.shield?.how === slitOn ? [w => slitPose({ ...w, snap: w.t }), { ...o.shield, t: o.shield.snap }, SLIT.rip, SLIT.out, SLIT.out + 0.14] : o.shield?.wave ? [wavePose, o.shield.wave, 0, WAVE.end - 0.08, WAVE.end] : o.pitch ? [pitchPose, o.pitch, PITCH[o.pitch.tool].back, PITCH[o.pitch.tool].out + 0.03, PITCH[o.pitch.tool].out + 0.18] : o.cut ? [cutPose, o.cut, CUT.bite, CUT.slash, CUT.end] : o.whip ? [whipPose, o.whip, WHIP.pull, WHIP.swing, WHIP.end] : o.swing ? [swingPose, o.swing, SWING[o.swing.tool].back, SWING[o.swing.tool].hit, SWING[o.swing.tool].hit + 0.16] : o.blow?.form ? [w => { const p = Ease.cubicOut(clamp(w.t / BLOW.hit, 0, 1)), b = o.blow, { back } = b; b.back = false; const it = { at: myFist(p), angle: bladeAngle(p) }; b.back = back; return it; }, o.blow, 0, BLOW.hit, 0.22] : null;
-      if (o.duel && !broken()) {              // 세로로 내려친 칼은 위에서 보면 가는 한 줄입니다
+      const gunny = o.tool === 'pistol' || o.pitch, slash = o.duel ? (o.duel.kind === 'rend' ? [duelPose, o.duel, 0, DUEL.rend.home - 0.08, DUEL.rend.home] : null) : o.shield?.how === slitOn ? [w => slitPose({ ...w, snap: w.t }), { ...o.shield, t: o.shield.snap }, SLIT.rip, SLIT.out, SLIT.out + 0.14] : o.shield?.wave ? [wavePose, o.shield.wave, 0, WAVE.end - 0.08, WAVE.end] : o.pitch ? [pitchPose, o.pitch, PITCH[o.pitch.tool].back, PITCH[o.pitch.tool].out + 0.03, PITCH[o.pitch.tool].out + 0.18] : o.cut ? [cutPose, o.cut, CUT.bite, CUT.slash, CUT.end] : o.whip ? [whipPose, o.whip, WHIP.pull, WHIP.swing, WHIP.end] : o.swing ? [swingPose, o.swing, SWING[o.swing.tool].back, SWING[o.swing.tool].hit, SWING[o.swing.tool].hit + 0.16] : o.blow?.form ? [w => { const p = Ease.cubicOut(clamp(w.t / BLOW.hit, 0, 1)), b = o.blow, { back } = b; b.back = false; const it = { at: myFist(p), angle: bladeAngle(p) }; b.back = back; return it; }, o.blow, 0, BLOW.hit, 0.22] : null;
+      if (o.duel?.kind === 'kote' && !broken()) {              // 세로로 내려친 칼은 위에서 보면 가는 한 줄입니다
         const { draw, hit } = DUEL[o.duel.kind], { t } = o.duel, { at, angle } = duelPose(o.duel), p = clamp((t - draw) / (hit - draw), 0, 1), wide = 5.5 * clamp(1 - (t - hit) / 0.13, 0, 1), far = mix(45, 108, p);
         if (p > 0 && wide > 0) { ctx.save(); ctx.globalAlpha *= 0.45; ctx.fillStyle = COLOR.orange; ctx.beginPath(); for (const q of [polar(at, angle, 24), polar(polar(at, angle, far * 0.7), angle + TAU / 4, wide), polar(at, angle, far), polar(polar(at, angle, far * 0.7), angle - TAU / 4, wide)]) ctx.lineTo(q.x, q.y); ctx.fill(); ctx.restore(); }
       }
       if (slash && !slash[1].off && !broken()) {           // 휘두른 칼끝이 지나간 자리
-        const [pose, w, from, till, end] = slash, tips = Array.from({ length: 12 }, (_, i) => { const { at, angle, lift } = pose({ ...w, t: Math.max(from, Math.min(w.t, till) - 0.05 * (1 - i / 11)) }); if (o.pitch) { const wide = mix(1, 9, i / 11) * (1 + 0.4 * lift); return [polar(at, angle + TAU / 4, wide), polar(at, angle - TAU / 4, wide)]; } return gunny ? [polar(at, angle, o.swing ? -8 : 6), polar(at, angle, MUZZLE + (o.swing ? 4 : 0))] : o.tool === 'katana' ? [polar(at, angle, 40), polar(at, angle, 100)] : [polar(at, angle, 20), polar(at, angle, 54)]; });
+        const [pose, w, from, till, end] = slash, tips = Array.from({ length: 12 }, (_, i) => { const { at, angle, lift, tip = 1 } = pose({ ...w, t: Math.max(from, Math.min(w.t, till) - 0.05 * (1 - i / 11)) }); if (o.pitch) { const wide = mix(1, 9, i / 11) * (1 + 0.4 * lift); return [polar(at, angle + TAU / 4, wide), polar(at, angle - TAU / 4, wide)]; } return gunny ? [polar(at, angle, o.swing ? -8 : 6), polar(at, angle, MUZZLE + (o.swing ? 4 : 0))] : o.tool === 'katana' ? [polar(at, angle, 40 * tip), polar(at, angle, 100 * tip)] : [polar(at, angle, 20), polar(at, angle, 54)]; });
         ctx.save();
         ctx.globalAlpha *= 0.45 * clamp((end - w.t) / (end - till), 0, 1);
         ctx.fillStyle = COLOR.orange;
