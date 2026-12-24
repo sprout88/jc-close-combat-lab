@@ -14,6 +14,7 @@
 
 <header id="top">
   <h1>JC Close Combat Lab</h1>
+  <button data-act="lab">모션 랩</button>
   <button data-act="panel">적 조절</button>
   <button data-act="retry">적 다시 부르기</button>
   <button data-act="knife">칼 들기</button>
@@ -47,7 +48,22 @@
       <div class="big"><dt>남은 적</dt><dd id="left"></dd></div>
     </dl>
   </footer>
+
+  <section id="labBar" aria-label="동작 재생" hidden>
+    <div class="row"><strong id="labName"></strong><span id="labKeys"></span><output id="labTime"></output></div>
+    <div class="line"><div id="labMarks" aria-hidden="true"></div><input type="range" id="labAt" min="0" max="1" step="1" value="0" aria-label="장면" autocomplete="off"></div>
+    <div class="row">
+      <button id="labBack" aria-label="한 장면 뒤로">◀ 한 장면</button><button id="labPlay">멈춤</button><button id="labNext" aria-label="한 장면 앞으로">한 장면 ▶</button>
+      <span id="labSpeed" class="choose" role="group" aria-label="빠르기"></span>
+      <span class="choose" id="labZoom"><button aria-label="작게">−</button><b></b><button aria-label="크게">＋</button></span>
+      <label class="check"><input type="checkbox" id="labLeft" autocomplete="off">상대가 왼손으로</label>
+      <label class="check"><input type="checkbox" id="labChain" autocomplete="off">이어서 다음 동작</label>
+      <span class="tip by-key">Space 재생 · ←→ 한 장면 · ↑↓ 다른 동작 · Esc 게임으로</span>
+    </div>
+  </section>
 </main>
+
+<aside id="lab" aria-label="동작 목록" hidden><div id="labList"></div></aside>
 
 <aside id="panel" aria-label="적 조절" hidden>
   <h2>나올 적</h2>
@@ -72,6 +88,7 @@
 <script src="js/fight.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/panel.js"></script>
+<script src="js/motion.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
