@@ -1883,13 +1883,14 @@ function clubbed(w) {                         // 한 명만 맞히는 휘두르�
   return fight.foes.filter(foe => path.some(p => swingTouches(w, p, foe))).sort((a, b) => (w.tool === 'slice' ? !!b.open - !!a.open : 0) || off(a) - off(b))[0] ?? null;
 }
 /* 흘리고 베기(일본도의 클릭, 팔이 파란 적): 옆으로 크게 휘두르지 않고 칼을 세로로 씁니다. 위에서 보면 손은 거의 제자리이고, 서 있는 칼은 짧아 보이다가 누울 때 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
-   rend  맨손과 칼: 발은 제자리에 두고, 두 손을 뻗은 팔 바깥쪽에 둔 채 칼만 풍차처럼 아래, 뒤, 위로 한 바퀴 돌려 팔을 내려 끊습니다. 그 기세로 한 바퀴 더 돌며 거둡니다. 팔이 떨어져 나가고 그대로 쓰러집니다.
+   rend  맨손과 칼: 발은 제자리에 두고, 두 손을 뻗은 팔 바깥쪽에 둔 채 칼끝만 살짝 뒤로 넘겼다가(WHEEL.up) 풍차 날개가 돌듯 앞으로 떨어뜨려 팔을 끊습니다. 끊은 뒤에는 조금만 더 내려갔다가(WHEEL.down) 거둡니다. 팔이 떨어져 나가고 그대로 쓰러집니다.
    kote  일본도와 몽둥이: 검도의 빼어 손목치기처럼, 비스듬히 비껴 디디며 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 겨눈 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다.
    총 든 적은 그대로 발도입니다. */
 const DUEL = {                                // far 닿는 거리, draw 칼을 다 세운 때, hit 내려친 때, home 칼을 거두기 시작하는 때, end 풀려나는 때, close와 near 벨 때의 거리, aside 옆으로 비껴 도는 각도
-  rend: { draw: 0.05, hit: 0.2, home: 0.43, end: 0.5, far: 170, lean: 6 },
+  rend: { draw: 0.09, hit: 0.16, home: 0.22, end: 0.4, far: 170, lean: 6 },
   kote: { far: 200, draw: 0.12, hit: 0.17, home: 0.38, end: 0.58, close: 100, near: 116, aside: 0.5, lean: 14 },
 };
+const WHEEL = { up: 1.85, down: 0.6 };       // 앞으로 누운 칼에서 뒤로 넘기는 각도(1.57이면 똑바로 섭니다)와, 끊고 나서 더 내려가는 각도
 function duelable() {                         // 일본도로 흘리고 벨 적
   const { me } = fight;
   return me.tool !== 'katana' || broken() ? null : foesAhead(me.angle).find(f => f.open && f.type !== 'gun' && dist(me, f) < DUEL[duelKind(f)].far) ?? null;
@@ -1914,9 +1915,9 @@ function duelPose(w) {                        // 칼 쥔 손의 자리(at)와 �
   const { me } = fight, { t, kind, start, edge } = w, { draw, hit, home, end } = DUEL[kind], chest = chestOf(me), k = (from, till) => clamp((t - from) / (till - from), 0, 1);
   const ready = Ease.cubicOut(k(0, draw)), back = Ease.cubicInOut(k(home, end)), rest = swordRest();
   if (kind === 'rend') {                      // 거의 선 원을 따라 돕니다. 살짝 기울어 있어, 섰을 때도 조금은 보입니다
-    const q = k(0, hit), turn = TAU * (0.35 * q + 0.65 * q * q + Ease.quadOut(k(hit, home))), base = wheelHub(w), aim = aimAt(base, markOf(w)), ahead = Math.cos(turn), aside = -w.side * 0.24 * Math.sin(turn);
+    const turn = -WHEEL.up * Ease.cubicOut(k(0, draw)) * (1 - Ease.quadIn(k(draw, hit))) + WHEEL.down * Ease.quadOut(k(hit, home)), base = wheelHub(w), aim = aimAt(base, markOf(w)), ahead = Math.cos(turn), aside = -w.side * 0.24 * Math.sin(turn);
     const at = polar(polar(base, aim, 7 * ahead), aim + TAU / 4, 7 * aside);
-    return { at: blend(blend(offBody(me, start), at, ready), rest.at, back), angle: turnTo(aim + Math.atan2(aside, ahead), rest.angle, back), tip: mix(Math.hypot(ahead, aside), 1, back) };
+    return { at: blend(blend(offBody(me, start), at, ready), rest.at, back), angle: turnTo(turnTo(me.angle + edge, aim + Math.atan2(aside, ahead), Math.min(1, ready * 2)), rest.angle, back), tip: mix(Math.hypot(ahead, aside), 1, back) };
   }
   const p = Ease.quadIn(k(draw, hit)), bounce = Math.sin(Math.PI * k(hit, hit + 0.1)), mark = markOf(w), aim = aimAt(chest, mark);   // 치고 나서 칼끝이 살짝 튀어 오릅니다
   const at = polar(chest, aim, mix(26, clamp(dist(chest, mark) - 66, 36, 56), p)), angle = aim, tip = mix(1, mix(0.3, 1, p) - 0.14 * bounce, ready);
@@ -1928,7 +1929,7 @@ function duelOn(dt) {
   const p = Ease.cubicOut(Math.min(1, w.t / (d.hit * 0.8)));   // rend는 from과 to가 같아 제자리입니다
   Object.assign(me, blend(from, to, p), { angle: turnTo(look, aimAt(me, foe), Math.min(1, p * 1.5)) });
   if (was < d.draw && w.t >= d.draw) kind === 'rend' ? sound.slash() : sound.swish();
-  if (kind === 'rend' && was < d.hit + 0.08 && w.t >= d.hit + 0.08) sound.swish();
+
   if (!w.done) {
     foe.open = 1;                             // 베일 때까지 팔은 파랗습니다
     if (w.t >= d.hit) w.done = true;
