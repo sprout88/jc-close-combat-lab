@@ -54,6 +54,7 @@ function loadTune() {
   try { kept = JSON.parse(recall(TUNE_KEY)) ?? {}; } catch {}
   if (kept.lab?.dodge === 0.3) kept.lab.dodge = RULES.dodge;   // 회피를 느긋하게 바꾸면서, 손대지 않은 예전 처음 값만 옮깁니다
   if (kept.lab?.hold === 3) kept.lab.hold = RULES.hold;   // 붙잡은 적이 거의 못 빠져나오게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
+  if (kept.gun?.ammo === 6) kept.gun.ammo = FOES.gun.ammo;   // 총탄을 3발로 줄이면서, 손대지 않은 예전 처음 값만 옮깁니다
   if (kept.bat?.arc === 2.3) kept.bat.arc = FOES.bat.arc;   // 몽둥이를 부채꼴로 바꾸면서, 손대지 않은 예전 처음 값만 새 값으로 옮깁니다
   if (kept.count?.dart && kept.count.gun === undefined) kept.count.gun = kept.count.dart;   // 던지는 칼이 나오던 수만큼 권총이 나옵니다
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
@@ -70,6 +71,7 @@ function setBase(used) {
   let base = {};
   try { base = JSON.parse(recall(BASE_KEY)) ?? {}; } catch {}
   if (base.lab?.hold === 3) delete base.lab.hold;
+  if (base.gun?.ammo === 6) delete base.gun.ammo;
   for (const id of TUNED) { const shelf = SHELVES.find(s => s.id === id); for (const { path } of shelf.knobs) { const v = base[id]?.[path.join('.')]; if (typeof v === 'number') write(shelf.base, path, v); } }
 }
 const used = recall(TUNE_KEY) !== null;
