@@ -7,12 +7,17 @@ const guardAt = (o, side, chest) => polar(polar(chest, o.angle, o.stun ? 24 : 32
 function handsOf(o, chest) {
   const hands = placeHands(o, chest), grip = parried(), pose = grip && (o === fight.me || o === grip.foe) && parryPose(grip);
   if (pose && o === grip.foe) hands[o.openHand] = blend(hands[o.openHand], pose.at, pose.k);   // 비틀린 총을 쥔 손
-  if (o !== fight.me) return hands;
+  if (o !== fight.me) return o.act?.phase === 'pick' ? scoopHands(o, hands, chest) : hands;
   if (pose && o.blow?.mode !== 'steal') hands[-1] = blend(hands[-1], pose.mine, pose.on);   // 그 총을 잡은 내 손. 끌어안을 때는 놓고 두 팔을 벌립니다
   if (o.lay && !(o.blow && (o.hand === 1 || o.blow.mode === 'steal'))) return layHands(o.lay, hands);
   if (!o.loot) return hands;
   const { at, right, left, k } = lootPose(o.loot), go = (a, b) => vec(mix(a.x, b.x, k), mix(a.y, b.y, k));   // 손목을 잡았던 왼손은 뺏은 무기를 그대로 들고 오고, 쥐던 것을 놓은 오른손이 그것을 받습니다
   return { [-1]: go(o.loot.held ? at : hands[-1], left), 1: go(hands[1], right) };
+}
+function scoopHands(o, hands, chest) {       // 무기를 집는 적: 한 손을 바닥으로 뻗었다가, 쥐고 평소의 자세로 가져옵니다
+  const { t, spot, got } = o.act, k = scoopK(o.act), { hand } = o;
+  if (!got) return { ...hands, [hand]: blend(hands[hand], spot, Ease.cubicInOut(Math.min(1, t / SCOOP.grab))) };
+  return { [hand]: blend(spot, hands[hand], k), [-hand]: blend(guardAt(o, -hand, chest), hands[-hand], k) };
 }
 function placeHands(o, chest) {
   const hands = { [-1]: guardAt(o, -1, chest), 1: guardAt(o, 1, chest) };
@@ -152,7 +157,7 @@ function elbow(a, b, side) {                  // 팔꿈치는 바깥으로 굽�
 }
 
 // 빨강은 탄입니다. 당기기 시작할 때 물들고, 거둘 때 풀립니다
-const hotOf = o => o.act && o.act.phase !== 'back';
+const hotOf = o => o.act && o.act.phase !== 'back' && o.act.phase !== 'pick';
 /* 사람은 세 겹으로 나누어 그립니다: 몸(판정 없음, 반투명) → 주먹과 무기 → 머리.
    모든 사람의 같은 겹을 함께 그려서, 머리는 누구의 몸에도 가려지지 않습니다. */
 const BODY_ALPHA = 0.55, FIST_ALPHA = 0.72;   // 몸과 맨주먹의 진하기. 겹치면 아래 것이 비쳐 보입니다
@@ -248,7 +253,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
       ctx.translate(hands[o.hand].x, hands[o.hand].y);
       const w = fight.me.twist, held = w?.foe === o, grip = parried(), pose = grip?.foe === o && parryPose(grip);
       ctx.rotate(held ? w.slant + w.slew * Math.min(1, w.t / TWIST.bend) : slantOf(o));   // 손목이 꺾이면 칼끝이 옆으로 돌아갑니다
-      ctx.scale(HELD_SCALE * (pose ? pose.short : o.stun ? 1 : weaponOf(o).short ?? 1), HELD_SCALE);
+      ctx.scale(HELD_SCALE * (pose ? pose.short : o.stun ? 1 : mix(1, weaponOf(o).short ?? 1, o.act?.got ? scoopK(o.act) : 1)), HELD_SCALE);
       withPen(hot && !o.def.bite ? { ink: COLOR.red } : {}, () => inHand(ctx, heldAs(o), tool === 'pistol' ? slideOf(o) : 0));
       if (hot && o.def.bite) { const { k, x, y, body } = TOOLS[o.def.bite]; ctx.scale(k, k); ctx.translate(-x, -y); paint(ctx, body, COLOR.red, 0); }   // 맞는 부분만 빨갛습니다
       ctx.restore();
@@ -353,14 +358,6 @@ function drawBody(o, ink) {
   ctx.save();
   ctx.translate(o.x, o.y);
   const size = BODY_K * (o.size ?? 1);
-  if (o.tool) {
-    ctx.save();
-    if (o.left) { ctx.translate(o.left.x - o.x, o.left.y - o.y); ctx.rotate(o.left.angle + 1.1); ctx.translate(34, 40); }   // 붙잡힌 자리에 놓칩니다
-    else ctx.rotate(o.angle + 1.1), ctx.translate(34, mix(20, 52, clamp(o.t / DROP.knee, 0, 1)) * o.side);   // 무릎이 풀릴 때 손에서 놓칩니다
-    ctx.scale(2.6, 2.6);
-    withPen({ ink: COLOR.dead }, () => inHand(ctx, o.tool));
-    ctx.restore();
-  }
   ctx.rotate(o.angle);
   ctx.scale(size, size * (o.side ?? 1));
   const stuck = o.how === 'thrown' && !o.pulled && o.stuck, sword = stuck && stuck !== 'dagger', mine = { ink: stuck && stuckKnife() === o ? COLOR.blue : COLOR.orange };   // 가슴에 꽂힌 내 칼. 손이 닿는 거리면 파래집니다

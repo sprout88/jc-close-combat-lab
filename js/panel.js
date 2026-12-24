@@ -124,7 +124,7 @@ function knob(shelf, spec, changed) {
   return row;
 }
 const shelfOf = id => SHELVES.find(s => s.id === id);
-function heal(type) { for (const foe of fight.foes) if (foe.type === type) foe.hp = foe.def.hp; }   // 서 있는 적에게도 곧바로 적용합니다
+function heal(type) { for (const foe of fight.foes) if (foe.type === type) foe.hp = foe.full = foe.def.hp; }   // 서 있는 적에게도 곧바로 적용합니다
 function showFoe(type) {
   picked = type;
   for (const b of $('foeTabs').children) b.ariaPressed = String(b.dataset.foe === type);
