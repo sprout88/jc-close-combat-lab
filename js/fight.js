@@ -942,11 +942,11 @@ function next() {
   if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : queued === 'pick' || queued === 'lay' ? pickUp(queued) : strike();
 }
 /* 무기 뺏기(Q)와 잡기, 던지기(E). 빈손의 Q는 칼 든 적의 파란 팔이 손 닿는 앞에 있으면, 차는 대신 손목을 꺾어 뺏고 멀리 밀쳐 넘어뜨립니다(steal). 밀려나는 길에 있던 적도 모두 넘어집니다. 뺏긴 적은 맨주먹으로 싸웁니다.
-   빈손의 E는 두 팔을 벌렸다가 끌어안아(hugHit), 팔이 파란 적은 무엇을 들었든 붙잡아 앞에 세우고(seize), 팔이 파랗지 않은 적은 뿌리칩니다(shrugOff).
+   E는 두 팔을 벌렸다가 끌어안아(hugHit), 팔이 파란 적은 무엇을 들었든 붙잡아 앞에 세우고(seize), 팔이 파랗지 않은 적은 뿌리칩니다(shrugOff).
    칼을 쥐면 때리기가 긋기와 찌르기로 바뀌고 두 번에 쓰러뜨립니다. 다시 누르면 마우스 쪽으로 던지고, 맞은 적은 한 번에 쓰러집니다.
    쓰러진 적에게 꽂힌 칼과 빗나간 칼, 쓰러진 적이 놓친 칼은 가까이서 F로 집어 다시 씁니다(pickUp).
    총을 쥐면 때리기가 쏘기로 바뀌고, 맞은 적은 한 발에 쓰러집니다. 던진 총은 주먹 한 대만큼만 아픕니다.
-   총을 쥐고도 제압할 적이 앞에 있으면 Q와 E가 맨손과 같습니다. Q는 총을 비틀어 팔이 파래진 적의 총을 뺏고, E는 팔이 파란 적을 붙잡습니다. 상대가 총을 들었으면 쥐던 총은 옆에 버리고 그 총으로 바꿉니다. */
+   무엇을 쥐었든 파란 팔이 있으면 E는 던지지 않고 그 적을 붙잡습니다. 칼을 쥐고 붙잡으면 적의 무기는 바닥에 떨어집니다. 총을 쥐었을 때 Q는 총을 비틀어 팔이 파래진 적의 총을 뺏고, E는 팔이 파란 적을 붙잡습니다. 상대가 총을 들었으면 쥐던 총은 옆에 버리고 그 총으로 바꿉니다. */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const TWIST = { bend: 0.15, end: 0.33, near: 108 };   // 손목을 꺾어 칼을 빼내며 밀치는 때, 칼을 고쳐 쥐고 풀려나는 때, 멀리 있던 적을 끌어당긴 거리
 const holding = () => !!(fight.me.grab || fight.me.twist || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel || fight.me.stagger);   // 업어치거나 칼을 뺏거나 칼로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
@@ -1015,10 +1015,10 @@ function useHand() {
   if (blue) letLoose();
   if (me.blow || me.hurl || me.pitch || me.kick || me.swing) { me.queued = 'hand'; return; }
   if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
-  if (blue && (!me.tool || me.tool === 'pistol')) { const aim = me.angle; me.angle = aimAt(me, blue); if (me.tool && !hugAhead()) me.angle = aim; }   // 붙잡을 때도 커서에서 가까운 파란 팔이 먼저입니다
+  if (blue) me.angle = aimAt(me, blue);       // 파란 팔이 있으면 무엇을 쥐었든 던지지 않고 그 적을 붙잡습니다
   endSlip(me.slip);
   keepOpen();
-  const mode = me.tool && !hugAhead() ? 'throw' : 'steal';
+  const mode = me.tool && !blue ? 'throw' : 'steal';
   me.hand = 1;
   if (mode === 'throw' && me.tool !== 'dagger') {   // 크게 당겼다가 던집니다. rest는 당기기 시작하는 손의 자리(앞으로, 옆으로)와 칼의 방향입니다
     const chest = chestOf(me), { at, angle } = me.tool === 'katana' ? swordRest() : { at: polar(chest, me.angle, GUN.hold), angle: me.angle }, far = dist(chest, at), way = aimAt(chest, at) - me.angle;
@@ -1031,7 +1031,7 @@ function useHand() {
     me.tool = null;
     sound.swing();
   } else sound.slip();
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode, at: myFist(0), reach: reachOf(me) };   // reach는 두 손이 있던 자리. 총을 비틀던 손은 거기서부터 벌립니다
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode, foe: mode === 'steal' ? blue : null, at: myFist(0), reach: reachOf(me) };   // reach는 두 손이 있던 자리. 총을 비틀던 손은 거기서부터 벌립니다
 }
 /* 크게 던지기: 당기는 동안에는(back까지) 마우스를 따라 겨누고, 팔이 앞으로 다 뻗는 순간 놓습니다(out). 옆으로 도는 휘두르기(Q)와 달리 보는 쪽의 한 줄 위에서만 움직입니다.
    총은 머리 뒤로 번쩍 치켜들었다가 위에서 아래로 곧게 내리꽂듯 뿌립니다.
@@ -1354,7 +1354,7 @@ function snapInside(o) {                      // 가슴에 꽂힌 채 부러집�
    그려진 두 손과 팔이 머리나 파란 팔에 닿은 적이 잡힙니다. 여럿이 닿으면 팔이 파란 적이 먼저이고, 그다음은 두 팔 사이에서 보는 쪽에 가까운 적입니다. 두 팔 밖에 비켜선 그냥 적은 스쳐도 세지 않습니다.
    팔이 파랗지 않은 적은 몸을 홱 틀어 뿌리치고, 나는 뒤로 떠밀려 잠깐 굳습니다(RULES.shaken). 그동안 걷지도 때리지도 피하지도 못하고, 눌러 둔 회피만 풀리자마자 나갑니다.
    당기던 공격은 뿌리친 뒤에도 그대로 나옵니다. 그래서 잡으려 드는 것으로 공격을 끊지는 못합니다. */
-const HUG = { open: 0.08, hit: 0.19, pull: 0.29, end: 0.55, wide: 1, shut: 0.1 };   // wide와 shut은 두 손이 앞에서 벌어진 각도
+const HUG = { open: 0.08, hit: 0.19, pull: 0.29, end: 0.55, wide: 1, shut: 0.1, near: 108 };   // near는 파란 팔의 적에게 다가서는 거리, wide와 shut은 두 손이 앞에서 벌어진 각도
 const SHRUG = { time: 0.34, push: 36 };       // 뿌리치는 시간, 내가 떠밀리는 거리
 const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 잡는 순간 두 손이 있던 자리. 다음 동작이 거기서 이어집니다
 const hugAt = (side, p) => polar(chestOf(fight.me), fight.me.angle + side * mix(HUG.wide, HUG.shut, p), mix(64, 74, p));
@@ -1373,17 +1373,18 @@ function hugTouches(p, foe) {                 // 끌어안는 길의 p에서 손
     return dist(at, head) < FIST_R + r || Math.min(offLine(head, shoulder, joint), offLine(head, joint, at)) < ARM_R + r || foe.open > 0 && touchesArm(at, foe);
   });
 }
-function hugAhead() {                         // 총을 쥐고 E를 누르면 붙잡을 적이 있는지. 끌어안으며 숙이는 만큼은 더 닿습니다. 없으면 총을 던집니다
-  const { me } = fight, { lean } = me;
-  if (me.tool !== 'pistol') return false;
-  me.lean = polar(vec(0, 0), me.angle, 18);
-  const yes = fight.foes.some(f => f.open && !f.down && !f.fly && Array.from({ length: 9 }, (_, i) => i / 8).some(p => hugTouches(p, f)));
-  me.lean = lean;
-  return yes;
-}
+const along = (from, till) => Array.from({ length: 17 }, (_, i) => mix(from, till, i / 16));
 function hugHit(b) {
+  if (b.foe && !b.done && fight.foes.includes(b.foe) && b.foe.open && !b.foe.down) {   // 노린 파란 팔은 쫓아가서 반드시 붙잡습니다(swayHit처럼)
+    const { me } = fight, { foe } = b, gap = dist(me, foe) - HUG.near;
+    foe.open = Math.max(foe.open, 0.1);
+    me.angle = aimAt(me, foe);
+    if (gap > 0) { Object.assign(me, polar(me, me.angle, Math.min(gap, 15))); fence(me); }
+    if (b.t >= HUG.open && (gap <= 15 || (b.steps = (b.steps ?? 0) + 1) >= 14)) { if (b.p >= 1 || along(b.was, b.p).some(p => hugTouches(p, foe))) seize(foe); return; }
+    if (b.t >= HUG.open) return;
+  }
   if (b.t < HUG.open) return;
-  const { me } = fight, off = f => Math.abs(bend(me.angle, aimAt(chestOf(me), foeHead(f)))), along = (from, till) => Array.from({ length: 17 }, (_, i) => mix(from, till, i / 16));
+  const { me } = fight, off = f => Math.abs(bend(me.angle, aimAt(chestOf(me), foeHead(f))));
   const foe = fight.foes.filter(f => !f.down && !f.fly && (f.open || off(f) < HUG.wide) && along(b.was, 1).some(p => hugTouches(p, f))).sort((x, y) => !!y.open - !!x.open || off(x) - off(y))[0];
   if (foe && along(b.was, b.p).some(p => hugTouches(p, foe))) { foe.open ? seize(foe) : shrugOff(foe); return; }
   if (b.p >= 1) b.done = true;
@@ -1720,7 +1721,7 @@ function slugOn(dt) {
 function seize(foe, lock = false) {           // lock이면 돌려세우는 대신 마주 보고 손목을 비틀어 붙듭니다
   const { me } = fight, { tool } = foe.def, { rounds } = foe, reach = reachOf(me), from = armsOf(foe)[foe.openHand].hand, slant = tool ? slantOf(foe) : 0;   // slant는 뺏기 전에 쥐고 있던 무기의 방향
   disarm(foe);
-  const had = lock && !!me.tool;              // 칼을 쥔 채 붙들면 적의 무기는 바닥에 떨어집니다
+  const had = lock ? !!me.tool : bladed(me.tool);   // 칼을 쥔 채 붙들면 적의 무기는 바닥에 떨어집니다
   if (!had && (tool === 'pistol' || bladed(tool) && !me.tool)) {   // 칼과 총은 바닥 대신 내 손으로 옵니다. 던지거나 놓은 뒤에도 쥐고 있습니다. 총을 쥐고 있었으면 총만 바꿉니다
     fight.knives.pop();
     if (me.tool) putDown();
