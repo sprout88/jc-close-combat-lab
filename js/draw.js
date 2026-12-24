@@ -77,7 +77,7 @@ function placeHands(o, chest) {
       const { snap, foe } = o.shield, head = foeHead(foe), turn = o.angle + neckTurn(snap), p = Ease.cubicOut(Math.min(1, snap / 0.08));
       for (const side of [-1, 1]) { const to = polar(head, turn + side * TAU / 4, 23); hands[side] = vec(mix(hands[side].x, to.x, p), mix(hands[side].y, to.y, p)); }
     }
-    if (o.hurl?.from) { const p = Ease.cubicInOut(clamp((o.hurl.t - 0.1) / (HURL.end - 0.1), 0, 1)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], p); }   // 쥐었던 자리에서 거둡니다
+    if (o.hurl?.from) { const p = Ease.cubicInOut(clamp((o.hurl.t - 0.1) / (HURL.end - 0.1), 0, 1)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], side === o.hurl.loose ? Ease.cubicOut(Math.min(1, o.hurl.t / 0.09)) : p); }   // 쥐었던 자리에서 거둡니다
     else if (o.hurl) { const p = 1 - Ease.cubicInOut(o.hurl.t / HURL.end); for (const side of [-1, 1]) hands[side] = polar(polar(chest, o.angle, mix(32, 68, p)), o.angle + TAU / 4, side * mix(15, 19, p)); }   // 두 손으로 밀어 던집니다
     if (o.blow?.mode === 'steal') return hugHands(o.blow);
     if (o.blow) hands[o.hand] = myFist(outOf(o.blow));
