@@ -92,12 +92,57 @@ function latch(pitch, volume, delay = 0) {
   knock(METAL, pitch, 0.035, volume * 0.3, delay);
 }
 
+// 딸깍: 음정 없이 잡음만으로 내는 마찰과 맞물림입니다. 닿는 순간, 몸통, 조금 늦은 두 번째 닿음이 매번 다르게 어긋나서 기계음처럼 들리지 않습니다.
+function clack(pitch, volume, delay = 0) {
+  const vary = k => 1 + (Math.random() - 0.5) * k, late = delay + 0.009 + Math.random() * 0.014;
+  air(0.014, pitch * 2.6 * vary(0.3), volume * 0.55, { kind: 'highpass', rise: 0.001, delay });
+  air(0.045 * vary(0.4), pitch * vary(0.25), volume, { to: pitch * 0.6, kind: 'bandpass', q: 1.1, delay });
+  air(0.07, 330 * vary(0.3), volume * 0.8, { to: 140, delay });
+  air(0.03, pitch * 1.5 * vary(0.4), volume * 0.45, { kind: 'bandpass', q: 0.9, delay: late });
+}
+
 const sound = {
   swing() { air(0.2, 700, 0.6, { to: 1100, kind: 'bandpass', rise: 0.06 }); },            // 상대의 주먹이나 무기가 날아옴
   punch() { air(0.1, 900, 0.45, { to: 1300, kind: 'bandpass', rise: 0.03 }); },
   land() { thump(105, 0.09, 0.6); air(0.04, 900, 0.35, { to: 400 }); },
+  stab() { thump(120, 0.08, 0.8); air(0.07, 420, 0.7, { to: 180 }); },                   // 칼이 푹 박힘
+  gut() { thump(58, 0.24, 1); thump(135, 0.07, 0.8); air(0.1, 520, 0.9, { to: 130 }); knock(WOOD, 150, 0.06, 0.3); },   // 배에 푹, 자루까지 박힘
+  pull() { knock(WOOD, 240, 0.04, 0.35); air(0.07, 700, 1, { to: 2200, kind: 'bandpass', q: 1.2 }); thump(110, 0.08, 0.6); air(0.24, 800, 0.35, { to: 200, delay: 0.06, rise: 0.02 }); },   // 팍 뽑힘
+  drag() { air(0.17, 260, 0.7, { to: 620, kind: 'bandpass', q: 1.6, rise: 0.12 }); },      // 버티는 것을 억지로 끌어냄
+  wring() {                                    // 박은 칼을 비틂: 우두둑 하고 뼈에 걸리고, 살이 질척하게 감기다가, 뽑히기 직전까지 조여 옵니다
+    thump(72, 0.16, 1);
+    for (const [at, pitch, loud] of [[0, 310, 0.9], [0.035, 420, 0.6], [0.06, 260, 1], [0.105, 370, 0.7], [0.135, 300, 0.85], [0.185, 450, 0.5]]) {
+      const delay = at + Math.random() * 0.012, tone = pitch * (0.85 + Math.random() * 0.3);
+      knock(WOOD, tone, 0.035, loud * 0.45, delay);
+      air(0.022, tone * 6, loud * 0.9, { kind: 'bandpass', q: 1.4, delay });
+    }
+    air(0.12, 900, 0.9, { to: 280, kind: 'bandpass', q: 3, rise: 0.03 });
+    air(0.14, 320, 0.9, { to: 1000, kind: 'bandpass', q: 3, rise: 0.08, delay: 0.11 });
+    thump(95, 0.09, 0.7, 0.13);
+  },
+  rip() { air(0.2, 2600, 1, { to: 420, kind: 'bandpass', q: 0.5 }); air(0.1, 5200, 0.35, { kind: 'highpass' }); thump(85, 0.16, 0.9); air(0.22, 700, 0.35, { to: 200, delay: 0.09, rise: 0.03 }); },   // 팍 찢어지고 바닥에 후두둑
+  sheathe() { air(0.5, 1500, 0.16, { to: 2600, kind: 'bandpass', q: 1.4, rise: 0.2 }); },    // 납도: 칼등이 칼집을 스르륵 타고 들어감
+  seated() { clack(1250, 0.55); thump(150, 0.05, 0.3, 0.004); },                            // 코등이가 칼집에 딸깍 닿음
+  snapped() { knock(METAL, 1900, 0.4, 0.55); knock(METAL, 2650, 0.22, 0.35, 0.03); air(0.05, 4800, 0.8, { to: 2000, kind: 'bandpass', q: 1.1 }); thump(150, 0.06, 0.5); },   // 일본도가 쨍 하고 부러짐
+  slash() { air(0.16, 2600, 0.7, { to: 5200, kind: 'bandpass', q: 0.9, rise: 0.05 }); air(0.14, 700, 0.5, { to: 1500, kind: 'bandpass', rise: 0.05 }); },   // 긴 날이 공기를 가름
+  cut() { air(0.09, 5200, 0.7, { to: 2200, kind: 'bandpass', q: 0.8 }); knock(METAL, 2100, 0.05, 0.12); air(0.28, 1300, 0.35, { to: 300, delay: 0.05, rise: 0.02 }); },   // 날이 스치고 솟구침
+  shot() { air(0.05, 5200, 1, { to: 1800, kind: 'highpass' }); air(0.16, 2400, 1, { to: 240 }); thump(120, 0.1, 1); thump(62, 0.2, 0.9); air(0.4, 700, 0.3, { to: 140, delay: 0.05, rise: 0.02 }); },   // 탕
+  heave() { air(0.22, 420, 1, { to: 1500, kind: 'bandpass', q: 0.9, rise: 0.07 }); air(0.16, 180, 0.8, { to: 420, rise: 0.06 }); },   // 온몸으로 크게 휘두름
+  whip() { knock(METAL, 820, 0.09, 0.45); thump(78, 0.2, 1); knock(WOOD, 260, 0.07, 0.7); air(0.06, 1500, 1, { to: 350 }); },   // 쇳덩이로 머리를 후려침
+  crack() { knock(WOOD, 620, 0.05, 0.9); knock(WOOD, 410, 0.07, 1, 0.022); knock(WOOD, 880, 0.03, 0.6, 0.05); air(0.05, 2600, 0.9, { to: 700, kind: 'bandpass', q: 0.8 }); thump(95, 0.12, 0.8, 0.02); },   // 우두둑, 목이 꺾임
+  rack() { air(0.07, 1800, 0.8, { to: 3400, kind: 'bandpass', q: 2, rise: 0.03 }); latch(900, 0.6, 0.05); },   // 차: 슬라이드를 당김
+  snap() { latch(620, 1); knock(METAL, 1250, 0.06, 0.35); latch(1500, 0.8, 0.045); thump(170, 0.05, 0.5, 0.045); },   // 카닥: 놓은 슬라이드가 닫힘
+  shed() { clack(1500, 0.35); air(0.16, 900, 0.22, { to: 420, kind: 'bandpass', q: 0.6, rise: 0.05, delay: 0.03 }); },   // 적의 재장전: 걸쇠를 풀고 총을 기울임
+  reach() { air(0.26, 620, 0.2, { to: 1100, kind: 'bandpass', q: 0.5, rise: 0.12 }); },    // 허리춤을 뒤지는 옷자락
+  seat() { air(0.07, 1300, 0.3, { to: 800, kind: 'bandpass', q: 0.7, rise: 0.045 }); clack(850, 0.6, 0.06); thump(120, 0.06, 0.3, 0.062); },   // 탄창이 미끄러져 들어가 손바닥에 턱 걸림
+  draw() { air(0.11, 1500, 0.4, { to: 2300, kind: 'bandpass', q: 0.8, rise: 0.05 }); clack(1200, 0.35, 0.09); },   // 슬라이드를 스윽 당김
+  shut() { clack(1050, 0.75); thump(135, 0.05, 0.35, 0.004); },                             // 놓은 슬라이드가 철컥 닫힘
+  shell() { for (let i = 0, t = 0; i < 3; i++, t += 0.05 + Math.random() * 0.06) air(0.05 - i * 0.01, 4200 + Math.random() * 2600, 0.3 / (i + 1), { kind: 'bandpass', q: 7, rise: 0.001, delay: t }); },   // 탄피가 바닥에서 몇 번 튐
+  dry() { latch(1100, 0.6); latch(700, 0.35, 0.05); },                                   // 빈 총의 방아쇠
+  ready() { latch(1500, 0.5); },                                                          // 스쳐 보내 카운터가 준비됨
+  counter() { thump(80, 0.2, 0.95); knock(WOOD, 240, 0.09, 0.5); air(0.08, 1400, 0.6, { to: 400 }); },
   slam() { thump(65, 0.22, 0.95); knock(WOOD, 130, 0.09, 0.35); air(0.14, 500, 0.45, { to: 160 }); },
-  grip() { thump(85, 0.2, 0.7); air(0.16, 600, 0.6, { to: 250 }); },                      // 붙잡힘
+  slip() { air(0.12, 500, 0.3, { to: 900, rise: 0.04 }); },                              // 옷자락만 스침
   hurt() { air(0.14, 500, 0.8, { to: 200 }); thump(90, 0.22, 0.7); },
   fall() { thump(75, 0.4, 0.45); air(0.9, 500, 0.4, { to: 90 }); thump(60, 0.35, 0.3, 0.28); },
   click() { latch(500, 0.5); },

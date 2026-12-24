@@ -26,64 +26,141 @@ function paint(g, shape, fill = pen.ink, edge = 2.6) {
    160×64 칸에 끝이 오른쪽을 보게 그린 옆모습입니다. body는 실루엣, slit은 바탕색으로 파낸 곳입니다.
    k 크기, x·y 옆모습에서 손이 쥐는 자리 */
 const TOOLS = {
-  knife: {
-    k: 0.2, x: 40, y: 31,
-    body: 'M20 25h38v13H20q-6-6.500 0-13zM60 20h62q24 3 32 22H60z',
-    slit: 'M27 30h4v3h-4zM38 30h4v3h-4zM49 30h4v3h-4z',
-  },
   bat: {
     k: 0.25, x: 26, y: 32,
     body: 'M8 26h5v3h45Q100 21 142 22q12 1 12 10t-12 10Q100 43 58 35H13v3H8z',
     slit: 'M20 29h2.500v6H20zM28 29h2.500v6h-2.500zM36 29h2.500v6h-2.500z',
   },
+  barrel: {                                   // 몽둥이의 굵은 끝부분. 여기만 맞습니다
+    k: 0.25, x: 26, y: 32,
+    body: 'M86 24.700Q114 21.300 142 22q12 1 12 10t-12 10Q114 42.700 86 39.300z',
+    slit: 'M0 0z',
+  },
+  blade: {                                    // 단검의 날. 여기만 맞습니다
+    k: 0.25, x: 22, y: 32,
+    body: 'M36.500 28L88 29.200L107 32L88 34.800L36.500 36z',
+    slit: 'M0 0z',
+  },
+  dagger: {                                   // 찌르는 칼. 가늘고 끝이 뾰족합니다
+    k: 0.25, x: 22, y: 32,
+    body: 'M11 28Q8 28 8 32Q8 36 11 36H32V40.500H36.500V36L88 34.800L107 32L88 29.200L36.500 28V23.500H32V28Z',
+    slit: 'M15 28h2.500v8H15zM21 28h2.500v8H21zM27 28h2.500v8H27z',
+  },
+  hilt: {                                     // 몸에 꽂힌 칼. 자루와 날의 밑동만 보입니다
+    k: 0.25, x: 46, y: 32,
+    body: 'M11 28Q8 28 8 32Q8 36 11 36H32V40.500H36.500V36L46 35.500V28.500L36.500 28V23.500H32V28Z',
+    slit: 'M15 28h2.500v8H15zM21 28h2.500v8H21zM27 28h2.500v8H27z',
+  },
+  katana: {                                   // 일본도. 길고 가늘고 조금 휘었습니다. 두 손으로 쥡니다
+    k: 0.25, x: 26, y: 34,
+    body: 'M6 30.500Q24 33 41 32V25.500H45.500V31.500Q112 30.500 182 21L177 27.500Q112 37 45.500 37.500V43.500H41V38Q24 39 6 36.500Z',
+    slit: 'M13 32.200l3 2.600-3 2.600-3-2.600zM21.500 32.800l3 2.600-3 2.600-3-2.600zM30 32.800l3 2.600-3 2.600-3-2.600z',
+  },
+  edge: {                                     // 일본도의 날. 여기만 맞습니다
+    k: 0.25, x: 26, y: 34,
+    body: 'M45.500 31.500Q112 30.500 182 21L177 27.500Q112 37 45.500 37.500z',
+    slit: 'M0 0z',
+  },
+  sheath: {                                   // 일본도의 칼집. 회피하는 동안 허리에서 날을 덮습니다
+    k: 0.25, x: 26, y: 34,
+    body: 'M46 29.500Q112 28.500 187 17L190 25Q112 40 46 39.500Z',
+    slit: 'M58 29.300h3v10.200h-3z',
+  },
+  stump: {                                    // 부러진 일본도의 자루 쪽과, 날아간 날
+    k: 0.25, x: 26, y: 34,
+    body: 'M6 30.500Q24 33 41 32V25.500H45.500V31.500L82 30.800L73 33.200L79 36.400L45.500 37.500V43.500H41V38Q24 39 6 36.500Z',
+    slit: 'M13 32.200l3 2.600-3 2.600-3-2.600zM21.500 32.800l3 2.600-3 2.600-3-2.600zM30 32.800l3 2.600-3 2.600-3-2.600z',
+  },
+  shard: {
+    k: 0.25, x: 128, y: 30,
+    body: 'M82 30.800Q132 28.500 182 21L177 27.500Q130 35 79 36.400L73 33.200Z',
+    slit: 'M0 0z',
+  },
+  longHilt: {                                 // 몸에 꽂힌 일본도
+    k: 0.25, x: 84, y: 34,
+    body: 'M6 30.500Q24 33 41 32V25.500H45.500V31.500L84 30.700V36.300L45.500 37.500V43.500H41V38Q24 39 6 36.500Z',
+    slit: 'M13 32.200l3 2.600-3 2.600-3-2.600zM21.500 32.800l3 2.600-3 2.600-3-2.600zM30 32.800l3 2.600-3 2.600-3-2.600z',
+  },
+  pistol: {                                   // 손에 쥔 권총(글록). 다른 무기와 달리 위에서 내려다본 모습이라, 손잡이는 손 위의 총에 가려 보이지 않습니다.
+                                              // base는 제자리에 있는 총열과 틀이고, 그 위에 얹힌 각진 슬라이드(body)만 쏠 때 뒤로 밀립니다
+    k: 0.15, x: 34, y: 32,
+    base: 'M11 27.500H18V23H98V26H110V38H98V41H18V36.500H11z',
+    body: 'M16 21H107L110 24V40L107 43H16z',
+    slit: 'M20 25.500h2.500v4.500h-2.500zM20 34h2.500v4.500h-2.500zM99 30.700h6v2.600h-6zM28 21h2.500v5h-2.500zM34 21h2.500v5h-2.500zM40 21h2.500v5h-2.500zM28 38h2.500v5h-2.500zM34 38h2.500v5h-2.500zM40 38h2.500v5h-2.500z',   // 가늠자, 가늠쇠, 뒤쪽 양옆의 홈
+    port: 'M58 30H80V43H58z',                 // 탄피가 나오는 구멍. 닫혀 있으면 가는 선이고, 슬라이드가 밀리면 열립니다
+  },
+  laid: {                                     // 바닥에 눕거나 던져져 도는 권총의 옆모습. 빈 총은 슬라이드가 밀린 채입니다
+    k: 0.15, x: 50, y: 36,
+    base: 'M10 32H104V41H76L74 55H47L41 74H11L20 43L10 38zM80 21H111V28H80z',
+    hole: 'M50 43.500H70L69 50H49z',
+    body: 'M12 16H106L110 20V33H12z',
+    slit: 'M18 19h2.500v11h-2.500zM24 19h2.500v11h-2.500zM30 19h2.500v11h-2.500z',
+    port: 'M62 16H82V24H62z',
+  },
 };
-for (const t of Object.values(TOOLS)) { t.body = shapeOf(t.body); t.slit = shapeOf(t.slit); }
+TOOLS.empty = { ...TOOLS.laid, x: 32, y: 48 };   // 손에 쥔 빈 총. 한눈에 알아보도록 옆으로 눕혀 쥡니다
+for (const t of Object.values(TOOLS)) { t.body = shapeOf(t.body); t.slit = shapeOf(t.slit); for (const key of ['base', 'port', 'hole']) if (t[key]) t[key] = shapeOf(t[key]); }
 
-function inHand(g, id) {                      // (0, 0)이 손입니다
+const THIN = 2.4;                               // 총 안쪽의 얇은 선(그림 칸 안에서)
+const SLIDE = 22;                             // 권총의 슬라이드가 밀리는 거리(그림 칸 안에서)
+function inHand(g, id, back = 0) {            // (0, 0)이 손입니다. back은 슬라이드가 뒤로 밀린 정도(0~1)
   const t = TOOLS[id];
   g.save();
   g.scale(t.k, t.k);
   g.translate(-t.x, -t.y);
-  paint(g, t.body, pen.ink, 2.4 / t.k);
+  if (t.base) {                               // 흰 테는 총 전체의 바깥에만 두르고, 총열과 슬라이드 사이는 얇은 선으로 가릅니다
+    g.save();
+    g.translate(-SLIDE * back, 0);
+    paint(g, t.body, pen.ink, 2.4 / t.k);
+    g.restore();
+    paint(g, t.base, pen.ink, 2.4 / t.k);
+    if (t.hole) paint(g, t.hole, pen.paper, 0);
+    g.translate(-SLIDE * back, 0);
+    paint(g, t.body, pen.ink, THIN * 2);
+    g.lineWidth = THIN;
+    g.stroke(t.port);
+    g.save();
+    g.globalAlpha *= back;
+    paint(g, t.port, pen.paper, 0);
+    g.restore();
+  } else paint(g, t.body, pen.ink, 2.4 / t.k);
   paint(g, t.slit, pen.paper, 0);
   g.restore();
 }
 
-/* ───────── 쓰러진 몸 ─────────
-   위에서 본 그림입니다. 몸통은 (-10, 0)에서 (8, 0)까지, 머리는 +x 쪽입니다.
-     arms, legs   왼쪽과 오른쪽 팔다리의 [팔꿈치, 손], [무릎, 발]        head   머리의 자리 */
-const FALLS = [
-  {                                           // 고개가 꺾이고 몸이 돌아감
-    arms: [[[1, -17], [-9, -22]], [[15, 11], [12, 22]]], legs: [[[-16, -13], [-7, -21]], [[-21, 3], [-27, 14]]],
-    head: [14, -9],
-  },
-  {                                           // 비스듬히 베여 무릎부터 무너짐
-    arms: [[[10, -16], [3, -24]], [[14, 13], [24, 9]]], legs: [[[-15, -14], [-25, -8]], [[-16, 13], [-27, 11]]],
-    head: [17, 5],
-  },
-  {                                           // 그 자리에서 뒤로 넘어감
-    arms: [[[11, -17], [19, -23]], [[3, 17], [-5, 23]]], legs: [[[-21, -8], [-31, -11]], [[-18, 9], [-28, 4]]],
-    head: [18, 0],
-  },
+/* ───────── 쓰러지는 몸 ─────────
+   위에서 본 그림이고, +x 쪽으로 고꾸라집니다. 서 있다가(STAND) 무릎이 풀려 주저앉고(KNEEL), 접힌 채 앞으로 무너집니다(SLUMPS).
+     torso  몸통의 두 끝(x)    head  머리의 자리    arms, legs  왼쪽과 오른쪽 팔다리의 [팔꿈치, 손], [무릎, 발] */
+const STAND = { torso: [-1, 1], head: [3, 0], arms: [[[3, -13], [11, -6]], [[3, 13], [11, 6]]], legs: [[[-1, -6], [-3, -8]], [[-1, 6], [-3, 8]]] };
+const KNEEL = { torso: [-5, 1], head: [4, 0], arms: [[[0, -14], [-3, -17]], [[0, 14], [-3, 18]]], legs: [[[6, -8], [-9, -9]], [[7, 8], [-8, 9]]] };
+const SLUMPS = [
+  { torso: [-8, 6], head: [16, 5], arms: [[[12, -13], [18, -20]], [[3, 15], [-7, 17]]], legs: [[[2, -12], [-15, -12]], [[-13, 11], [-21, 3]]] },   // 어깨부터 떨어져 웅크림
+  { torso: [-7, 7], head: [15, -6], arms: [[[8, -17], [18, -18]], [[13, 10], [6, 18]]], legs: [[[-15, -8], [-22, -1]], [[1, 12], [-16, 13]]] },    // 무릎 위로 접힘
+  { torso: [-8, 6], head: [17, 0], arms: [[[1, -15], [-9, -16]], [[2, 15], [-8, 18]]], legs: [[[1, -11], [-16, -10]], [[2, 11], [-15, 12]]] },     // 두 팔을 늘어뜨린 채 이마부터 닿음
 ];
+const LAID = { torso: [-8, 6], head: [16, 0], arms: [[[6, -16], [15, -21]], [[4, 16], [-5, 21]]], legs: [[[-17, -5], [-27, -9]], [[-17, 5], [-26, 6]]] };   // 메쳐져 큰대자로 뻗음
+// 칼에 죽은 몸. 찔리면 배를 감싸고 모로 웅크리고, 던진 칼이나 총에 맞으면 뒤로 벌렁 넘어갑니다
+const CURLED = { torso: [-6, 5], head: [12, -6], arms: [[[8, -15], [-1, -13]], [[14, 4], [5, -9]]], legs: [[[1, -15], [-12, -15]], [[-3, -13], [-15, -7]]] };
+const BACKED = { torso: [-8, 6], head: [17, 0], arms: [[[7, -17], [17, -23]], [[7, 17], [17, 23]]], legs: [[[-17, -7], [-26, -13]], [[-17, 7], [-28, 9]]] };
+// 팔의 동맥이 끊긴 몸. 끊긴 팔(오른쪽)을 다른 손으로 움켜쥐고 버티다가(CLUTCH), 그 팔을 뻗은 채 엎어집니다(BLED)
+const CLUTCH = { torso: [-1, 2], head: [5, -2], arms: [[[7, -13], [15, 2]], [[7, 14], [17, 7]]], legs: [[[-1, -7], [-5, -10]], [[2, 7], [3, 10]]] };
+const BLED = { torso: [-8, 6], head: [15, -5], arms: [[[12, -14], [20, -4]], [[14, 13], [28, 15]]], legs: [[[-15, -8], [-24, -3]], [[-1, 12], [-16, 14]]] };
+const blend = (a, b, k) => typeof a === 'number' ? mix(a, b, k) : Array.isArray(a) ? a.map((v, i) => blend(v, b[i], k)) : Object.fromEntries(Object.keys(a).map(key => [key, blend(a[key], b[key], k)]));
 
-// 누운 몸 하나. open은 서 있던 몸이 넘어가며 길어진 정도(0~1)입니다.
-function sprawl(fall, open) {
-  const limbs = new Path2D(), body = new Path2D('M-10 0H8'), grow = mix(0.55, 1, open);
-  for (const [from, pair] of [[[7, 6], fall.arms], [[-10, 4], fall.legs]]) pair.forEach((points, i) => {
-    limbs.moveTo(from[0], from[1] * (i ? 1 : -1));
-    for (const [x, y] of points) limbs.lineTo(x, y);
+function sprawl({ torso: [back, front], head, arms, legs }) {
+  const limbs = new Path2D(), body = new Path2D(`M${back} 0H${front}`);
+  for (const [x, y, pair] of [[front - 1, 6, arms], [back, 4, legs]]) pair.forEach((points, i) => {
+    limbs.moveTo(x, y * (i ? 1 : -1));
+    for (const point of points) limbs.lineTo(...point);
   });
-  ctx.save();
-  ctx.scale(grow, grow);
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const [edge, color] of [[2.4, pen.paper], [0, pen.ink]]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 6 + edge;
     ctx.stroke(limbs);
-    ctx.lineWidth = 15 + edge;
+    ctx.lineWidth = 14 + edge;
     ctx.stroke(body);
   }
-  paint(ctx, disc(...fall.head, 7.5), pen.ink, 3.4);
-  ctx.restore();
+  if (head) { paint(ctx, disc(...head, 7.5), pen.ink, 3.4); return; }
+  paint(ctx, disc(front + 8, 0, 3.6), pen.ink, 1.6);   // 목이 잘린 몸: 목의 밑동만 남습니다
 }

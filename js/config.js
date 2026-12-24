@@ -20,22 +20,27 @@ function recall(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 
-// 이징 곡선. 빠르게 출발해 부드럽게 멈춥니다
+// 이징 곡선. t는 진행(0~1)입니다. 적의 공격도 모두 이 곡선을 따라 움직입니다
 const Ease = {
+  quadIn: t => t ** 2,
+  cubicIn: t => t ** 3,
   quadOut: t => 1 - (1 - t) ** 2,
   cubicOut: t => 1 - (1 - t) ** 3,
+  backOut: t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2,   // 조금 지나쳤다가 제자리로 옵니다
+  expoOut: t => t >= 1 ? 1 : 1 - 2 ** (-10 * t),
+  cubicInOut: t => t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2,
 };
 
 /* ───────── 색 ─────────
    흑백이 기본이고, 색은 뜻이 있을 때만 씁니다.
-   주황은 나와 때릴 수 있는 틈, 빨강은 위험(날아올 궤도와 주먹, 바닥난 체력)입니다. */
-const DAY = {                                 // 흰 종이에 먹. dead는 쓰러진 사람, grey는 맞은 상대입니다
-  ink: '#2e2e2e', white: '#ffffff', dead: '#b9b9b9', grey: '#8c8c8c',
+   주황은 나, 빨강은 위험(때리려는 주먹과 무기, 바닥난 체력), 파랑은 기회(흘려서 지금 업어칠 수 있는 팔)입니다. */
+const DAY = {                                 // 흰 종이에 먹. dead는 쓰러진 사람, grey는 맞은 상대, limb와 mine은 판정이 없는 적과 나의 몸통과 팔다리입니다
+  ink: '#2e2e2e', white: '#ffffff', dead: '#b9b9b9', grey: '#8c8c8c', limb: '#8f8f8f', mine: '#ff9a1f',
 };
 const NIGHT = {                               // 검은 종이에 분필
-  ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c',
+  ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c', limb: '#8c8c8c', mine: '#d97800',
 };
-const COLOR = { ...DAY, black: '#0b0b0b', orange: '#ff8c00', red: '#f01414' };   // 싸움터를 그릴 때 쓰는 지금의 색
+const COLOR = { ...DAY, black: '#0b0b0b', orange: '#ff8c00', red: '#f01414', blue: '#1e78ff' };   // 싸움터를 그릴 때 쓰는 지금의 색
 const mood = { night: false, k: 0 };   // 뒤집기를 켰는지, 뒤집힌 정도(0~1)
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 function dye(k) {                             // 흑백만 DAY와 NIGHT 사이로 옮깁니다. 색은 그대로입니다

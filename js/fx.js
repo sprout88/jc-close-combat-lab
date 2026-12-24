@@ -1,0 +1,83 @@
+// 효과: 불꽃과 먹물. 화면을 흔들거나 시간을 늦추지 않습니다
+
+const fx = { sparks: [], drops: [], stains: [], trails: [], shells: [] };   // shells는 재장전하며 떨어진 빈 탄피, trails는 총알이 지나간 자국, drops는 튀는 먹물, stains는 바닥에 떨어진 자국
+function clearFx() { Object.assign(fx, { sparks: [], drops: [], stains: [], trails: [], shells: [] }); }
+const TRAIL = 0.13;                           // 자국이 남는 시간
+function trailAt(a, b, color) { fx.trails.push({ a, b, color, age: 0 }); }
+
+function sparkAt(at, angle, n, color) {
+  if (calm.matches) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) {
+    const to = polar(at, angle + (Math.random() - 0.5) * 2.2, 24 + Math.random() * 60);
+    fx.sparks.push({ a: at, b: to, r: 2 + Math.random() * 3, color, age: 0, life: 0.2 + Math.random() * 0.25 });
+  }
+}
+
+// 먹물이 angle 쪽으로 길게 튀었다가 바닥에 자국으로 남습니다
+function splashAt(at, angle, n) {
+  if (calm.matches) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) {
+    const wide = (Math.random() + Math.random() - 1) * 0.75, far = (22 + 118 * Math.random() ** 1.6) * (1 - Math.abs(wide) * 0.5);
+    fx.drops.push({ a: at, b: polar(at, angle + wide, far), r: 0.8 + Math.random() ** 3 * 2.2, age: 0, life: 0.16 + far / 700 });
+  }
+}
+function shellAt(at, angle) {                 // 빈 탄피 하나가 튕겨 나와 구르다 멈춥니다. 바닥에 남지만 아무 역할도 없습니다
+  fx.shells.push({ a: at, b: polar(at, angle + (Math.random() - 0.5) * 1.6, 22 + Math.random() * 34), turn: Math.random() * TAU, spin: (Math.random() - 0.5) * 22, age: 0, life: 0.4 + Math.random() * 0.25, rang: false });
+  if (fx.shells.length > 120) fx.shells.shift();
+}
+const SHELL = { long: 9, wide: 4.2 };
+function drawShells() {                       // 떨어지며 한 번 튀어 오릅니다. 떠 있을 때는 조금 크게 보입니다
+  for (const { a, b, turn, spin, age, life } of fx.shells) {
+    const t = Math.min(1, age / life), p = Ease.quadOut(t), up = 1 + (t < 0.55 ? 0.7 * (1 - (t / 0.55) ** 2) : 0.25 * Math.sin(Math.PI * (t - 0.55) / 0.45));
+    ctx.save();
+    ctx.translate(mix(a.x, b.x, p), mix(a.y, b.y, p));
+    ctx.rotate(turn + spin * p);
+    ctx.scale(up, up);
+    ctx.fillStyle = COLOR.grey;
+    ctx.fillRect(-SHELL.long / 2, -SHELL.wide / 2, SHELL.long, SHELL.wide);
+    ctx.fillRect(-SHELL.long / 2 - 1.8, -SHELL.wide / 2 - 0.7, 1.2, SHELL.wide + 1.4);   // 뒤쪽 테
+    ctx.restore();
+  }
+}
+function runFx(dt) {
+  for (const o of fx.shells) { o.age += dt; if (!o.rang && o.age > o.life * 0.55) { o.rang = true; sound.shell(); } }
+  for (const o of fx.trails) o.age += dt;
+  fx.trails = fx.trails.filter(o => o.age < TRAIL);
+  for (const o of fx.drops) if ((o.age += dt) >= o.life) fx.stains.push({ x: o.b.x, y: o.b.y, r: o.r, angle: aimAt(o.a, o.b) });
+  fx.drops = fx.drops.filter(o => o.age < o.life);
+  if (fx.stains.length > 300) fx.stains.splice(0, fx.stains.length - 300);
+  for (const o of fx.sparks) o.age += dt;
+  fx.sparks = fx.sparks.filter(o => o.age < o.life);
+}
+function drawStains() {                       // 바닥의 자국은 튄 방향으로 조금 길쭉합니다
+  ctx.fillStyle = COLOR.dead;
+  for (const { x, y, r, angle } of fx.stains) { ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r, angle, 0, TAU); ctx.fill(); }
+}
+function drawFx() {
+  ctx.lineCap = 'round';
+  for (const { a, b, color, age } of fx.trails) {   // 총구에서 맞은 곳까지 한 번에 그어지고, 가늘어지며 사라집니다
+    const k = 1 - age / TRAIL;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.9 * k;
+    ctx.lineWidth = 1 + 5 * k;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = COLOR.ink;
+  for (const { a, b, r, age, life } of fx.drops) {   // 날아가는 동안은 꼬리가 깁니다
+    const at = t => { const p = Ease.quadOut(clamp(t, 0, 1)); return vec(mix(a.x, b.x, p), mix(a.y, b.y, p)); }, head = at(age / life), tail = at(age / life - 0.16);
+    ctx.lineWidth = r * 1.7;
+    ctx.beginPath();
+    ctx.moveTo(tail.x, tail.y);
+    ctx.lineTo(head.x + 0.01, head.y);
+    ctx.stroke();
+  }
+  for (const { a, b, r, color, age, life } of fx.sparks) {
+    const t = age / life, p = Ease.cubicOut(t), s = r * (1 - t);
+    ctx.fillStyle = color;
+    ctx.fillRect(mix(a.x, b.x, p) - s, mix(a.y, b.y, p) - s, s * 2, s * 2);
+  }
+}

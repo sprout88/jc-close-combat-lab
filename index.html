@@ -14,21 +14,25 @@
 
 <header id="top">
   <h1>JC Close Combat Lab</h1>
-  <button data-act="retry">처음부터</button>
+  <button data-act="panel">적 조절</button>
+  <button data-act="retry">적 다시 부르기</button>
+  <button data-act="knife">칼 들기</button>
+  <button data-act="katana">일본도 들기</button>
+  <button data-act="pistol">권총 들기</button>
   <button data-act="night">흑백 뒤집기</button>
   <button data-act="sound">소리 켜짐</button>
 </header>
 
 <main id="center">
   <div id="tools">
-    <span class="step" id="duelSpeed">상대 빠르기 <button aria-label="느리게">◀</button><b></b><button aria-label="빠르게">▶</button></span>
-    <span class="step" id="duelZoom">확대 <button aria-label="작게">◀</button><b></b><button aria-label="크게">▶</button></span>
-    <span class="keys by-key">마우스로 기울여 피하기 · 틈이 나면 클릭</span>
-    <span class="keys by-touch">왼손으로 기울여 피하기 · 틈이 나면 오른쪽을 톡</span>
+    <span class="step" id="gameSpeed">게임 빠르기 <button aria-label="느리게">◀</button><b></b><button aria-label="빠르게">▶</button></span>
+    <span class="step" id="zoom">확대 <button aria-label="작게">◀</button><b></b><button aria-label="크게">▶</button></span>
+    <span class="keys by-key">WASD 이동 · 마우스로 방향 · R 다시 · 나머지 조작은 아래에 그때그때 나옵니다</span>
+    <span class="keys by-touch">왼손 이동 · 오른손 톡 때리기 · 밀면 회피(잠깐 무적)</span>
   </div>
 
   <div id="stage">
-    <canvas id="arena" aria-label="위에서 내려다본 싸움터. 마우스로 몸을 기울여 피하고, 틈이 나면 클릭해서 때립니다."></canvas>
+    <canvas id="arena" aria-label="위에서 내려다본 싸움터. WASD로 움직이고, 마우스가 있는 쪽을 보며, 클릭해서 때립니다."></canvas>
     <p id="hold" role="status" hidden></p>
   </div>
 
@@ -36,19 +40,38 @@
     <div class="bars">
       <span>체력</span><div class="gauge" id="hpBar"><i></i><i></i></div><output id="hp"></output>
     </div>
+    <div id="moves" class="by-key" aria-label="지금 쓸 수 있는 조작"></div>
     <dl>
-      <div><dt>맞은 횟수</dt><dd id="beaten"></dd></div>
-      <div class="big"><dt>상대</dt><dd id="bout"></dd></div>
+      <div hidden><dt>총탄</dt><dd id="ammo"></dd></div>
+      <div><dt>맞은 횟수</dt><dd id="hurt"></dd></div>
+      <div class="big"><dt>남은 적</dt><dd id="left"></dd></div>
     </dl>
   </footer>
 </main>
+
+<aside id="panel" aria-label="적 조절" hidden>
+  <h2>나올 적</h2>
+  <div id="countKnobs"></div>
+  <button id="callFoes" class="call">적 다시 부르기</button>
+  <h2>적마다의 값</h2>
+  <div id="foeTabs"></div>
+  <div id="foeKnobs"></div>
+  <h2>전체</h2>
+  <div id="ruleKnobs"></div>
+  <label class="check"><input type="checkbox" id="immortal" autocomplete="off">나는 무적</label>
+  <label class="check"><input type="checkbox" id="endless" autocomplete="off">내 총알 무한</label>
+  <div class="foot"><button id="resetFoe">이 적만 되돌리기</button><button id="resetAll">전부 되돌리기</button><button id="copyTune">지금 값 복사</button></div>
+</aside>
 
 <!-- 모듈이 아닌 일반 스크립트라서 파일을 더블클릭해 열어도 동작합니다. 순서대로 불러오며, 맨 위 선언을 서로 공유합니다. -->
 <script src="js/config.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/input.js"></script>
-<script src="js/duel.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/fight.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/panel.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

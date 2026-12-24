@@ -1,25 +1,47 @@
-// 입력: 마우스와 터치, 그리고 키보드. 여기서 적어 둔 상태를 게임이 읽어 갑니다
+// 입력: 키보드와 마우스, 그리고 터치. 여기서 적어 둔 상태를 게임이 읽어 갑니다
 
-const trigger = { held: false, tap: false };  // tap은 한 걸음보다 짧게 눌렀다 떼도 한 대는 나가게 합니다
+const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
+  KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
+  ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
+};
+const held = new Set();                       // 누르고 있는 이동 키
+const trigger = { tap: false, dodge: false, kick: false, hand: false };   // 때리기, 회피, 발차기, 무기 뺏기와 던지기
 const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false };   // 마우스의 자리(확대하지 않은 게임 단위)
-const stick = { x: 0, y: 0 };                 // 터치: 몸을 기울이는 방향(길이 1까지)
-const thumbs = { lean: null, hit: null };     // 터치: 왼쪽 절반에 댄 손가락은 기울이기, 오른쪽 절반은 때리기
+const stick = { x: 0, y: 0 };                 // 터치: 걷는 방향(길이 1까지)
+const thumbs = { walk: null, hit: null };     // 터치: 왼쪽 절반은 걷기, 오른쪽 절반은 톡 치면 때리기, 밀면 회피
 
+function walking() {                          // 지금 걷는 방향. 길이는 1을 넘지 않습니다
+  let { x, y } = stick;
+  for (const code of held) { x += MOVE_KEYS[code][0]; y += MOVE_KEYS[code][1]; }
+  const far = Math.hypot(x, y);
+  return far > 1 ? { x: x / far, y: y / far } : { x, y };
+}
 function release() {
-  trigger.held = trigger.tap = false;
+  held.clear();
+  trigger.tap = false;
+  trigger.dodge = trigger.kick = trigger.hand = false;
   stick.x = stick.y = 0;
-  thumbs.lean = thumbs.hit = null;
+  thumbs.walk = thumbs.hit = null;
 }
 
 /* ───────── 키보드 ───────── */
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'Space' && !e.target.matches?.('button')) {   // 스페이스는 클릭과 같습니다
-    if (!e.repeat) trigger.tap = true;
+  if (e.code.startsWith('Arrow') && e.target.type === 'range') return;   // 슬라이더에 있을 때의 화살표는 슬라이더의 것입니다
+  if (e.code in MOVE_KEYS) { held.add(e.code); e.preventDefault(); return; }
+  if (e.code === 'Space' && !e.target.matches?.('button, input')) {
+    if (!e.repeat) trigger.dodge = true;
     e.preventDefault();
   } else if (e.repeat) return;
+  else if (e.code === 'KeyQ') trigger.kick = true;
+  else if (e.code === 'KeyE') trigger.hand = true;
+  else if (e.code === 'KeyR') callFoes();
   else if (e.code === 'KeyM') ACTS.sound();
   else if (e.code === 'KeyI') ACTS.night();
+});
+addEventListener('keyup', e => {
+  if (e.key === 'Meta') held.clear();         // 맥에서는 Cmd를 누른 동안 뗀 키의 소식이 오지 않습니다
+  held.delete(e.code);
 });
 
 /* ───────── 마우스 ───────── */
@@ -33,38 +55,35 @@ canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') { touchDown(e); return; }
   if (e.button) return;
   Object.assign(pointer, { at: spot(e), seen: true, inside: true, touch: false });
-  trigger.held = trigger.tap = true;
-  canvas.setPointerCapture(e.pointerId);      // 누른 채 밖으로 나가도 계속 따라갑니다
+  trigger.tap = true;
 });
-$('stage').addEventListener('pointermove', e => {
+addEventListener('pointermove', e => {        // 싸움터 밖에서도 그쪽을 봅니다
   if (e.pointerType === 'touch') { touchMove(e); return; }
   Object.assign(pointer, { at: spot(e), seen: true, inside: e.target === canvas, touch: false });
 });
-$('stage').addEventListener('pointerleave', () => { pointer.inside = false; });
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
-  if (e.pointerType === 'touch') touchUp(e); else if (!e.button) trigger.held = false;
-});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerType === 'touch') touchUp(e); });
 
 /* ───────── 터치 ───────── */
 function touchDown(e) {
-  const at = spot(e), side = at.x < world.w / 2 ? 'lean' : 'hit';
+  const at = spot(e), side = at.x < world.w / 2 ? 'walk' : 'hit';
   pointer.touch = true;
-  if (thumbs[side]) return;
-  thumbs[side] = { id: e.pointerId, x0: at.x, y0: at.y, x: at.x, y: at.y };
-  if (side === 'hit') trigger.held = trigger.tap = true;
+  if (!thumbs[side]) thumbs[side] = { id: e.pointerId, x0: at.x, y0: at.y, x: at.x, y: at.y, flung: false };
 }
 function touchMove(e) {
   for (const [side, t] of Object.entries(thumbs)) {
     if (t?.id !== e.pointerId) continue;
     Object.assign(t, spot(e));
-    if (side === 'hit') continue;
     const dx = t.x - t.x0, dy = t.y - t.y0, far = Math.hypot(dx, dy), k = far > 6 ? Math.min(1, far / 50) / far : 0;
-    Object.assign(stick, { x: dx * k, y: dy * k });
+    if (side === 'walk') Object.assign(stick, { x: dx * k, y: dy * k });
+    else if (far > 30 && !t.flung) { t.flung = true; trigger.dodge = true; }
   }
 }
 function touchUp(e) {
-  if (thumbs.lean?.id === e.pointerId) { thumbs.lean = null; stick.x = stick.y = 0; }
-  if (thumbs.hit?.id === e.pointerId) { thumbs.hit = null; trigger.held = false; }
+  if (thumbs.walk?.id === e.pointerId) { thumbs.walk = null; stick.x = stick.y = 0; }
+  if (thumbs.hit?.id === e.pointerId) {
+    if (!thumbs.hit.flung && e.type === 'pointerup') trigger.tap = true;
+    thumbs.hit = null;
+  }
 }
 
 addEventListener('blur', release);

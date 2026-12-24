@@ -8,7 +8,11 @@ function setNight(on) {
   for (const b of document.querySelectorAll('[data-act=night]')) b.ariaPressed = String(on);
 }
 const ACTS = {
-  retry: startOver,
+  retry: callFoes,
+  knife: () => takeTool('dagger'),
+  katana: () => takeTool('katana'),
+  pistol: () => takeTool('pistol'),
+  panel: () => setPanel($('panel').hidden),
   night: () => setNight(!mood.night),
   sound: () => setMuted(!muted),
 };
@@ -28,7 +32,7 @@ function resize() {
   const scale = Math.min(width, height) / SHORT_SIDE, dpr = Math.min(2, devicePixelRatio || 1);
   const kx = width / scale / world.w, ky = height / scale / world.h;
   Object.assign(world, { w: width / scale, h: height / scale, scale, dpr });
-  if (duel.me) for (const o of [duel.me, ...duel.foes, ...duel.fallen]) { o.x *= kx; o.y *= ky; }
+  if (fight.me) for (const o of [fight.me, ...fight.foes, ...fight.bodies, ...fight.knives]) { o.x *= kx; o.y *= ky; }
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
 }
@@ -36,7 +40,7 @@ function draw(dt = 0) {
   const step = calm.matches ? 1 : dt / 0.3;   // 흑백은 0.3초에 걸쳐 뒤집힙니다
   mood.k = clamp(mood.k + (mood.night ? step : -step), 0, 1);
   dye(mood.k);
-  withPen({ ink: COLOR.ink, paper: COLOR.white }, drawDuel);
+  withPen({ ink: COLOR.ink, paper: COLOR.white }, drawFight);
 }
 
 let before = 0;
@@ -44,16 +48,16 @@ function frame(now) {
   requestAnimationFrame(frame);               // 먼저 예약해 두면, 이번 장면에서 무슨 일이 생겨도 다음 장면이 이어집니다
   const real = clamp((now - before) / 1000, 0, 0.05);
   before = now;
-  for (let rest = real; rest > 1e-6; rest -= 1 / 60) tickDuel(Math.min(rest, 1 / 60));
+  for (let rest = real * fight.speed; rest > 1e-6; rest -= 1 / 60) tickFight(Math.min(rest, 1 / 60));
   draw(real);
-  duelHud();
+  hud();
 }
 
 setMuted(muted);
 setNight(recall(NIGHT_KEY) === '1');
 mood.k = mood.night ? 1 : 0;
 resize();
-duelTools();
-startOver();
+showTools();
+callFoes();
 new ResizeObserver(() => { resize(); draw(); }).observe($('stage'));
 requestAnimationFrame(frame);
