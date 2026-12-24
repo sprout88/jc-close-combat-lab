@@ -1471,7 +1471,7 @@ function snapNeck(dt) {
 /* 팔 꺾기(맨손 Q): 맨손이나 몽둥이인 적의 파란 팔을 한 손만 뻗어 잡고, 손목을 바깥으로 비틀어 붙듭니다(lock). 적은 휘두른 기세 그대로 내 앞 비스듬한 쪽으로 쏠린 채 옴짝달싹 못하고, 비틀린 팔을 부들부들 떨며 끌려옵니다. 오른팔을 휘둘렀으면 그 팔이 지나가던 내 왼쪽 앞으로 쏠리고, 비틀린 팔은 내 옆구리께까지 뻗어 있습니다. 몽둥이는 떨어뜨립니다.
    다시 Q를 누르면 코테가에시(小手返し)로 끝냅니다. 두 손으로 손목을 감싸 바깥으로 뒤집으면(wind) 우드득 꺾이며, 적이 제 팔을 넘어 공중제비를 돌아(flip) 등으로 떨어집니다. 손목은 떨어진 뒤에도 잠깐(hold) 쥐고 있습니다. 넘기는 동안은 업어치기처럼 무적입니다. E로 던지고 Space로 놓는 것은 방패와 같습니다. */
 const KOTE = { wind: 0.2, flip: 0.34, hold: 0.2, far: 84, way: 1.75, turn: 0.55 };   // way는 내가 보던 쪽에서 적이 넘어가는 쪽까지, turn은 넘기며 내 몸이 도는 각도
-const LOCKED = [122, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로)
+const LOCKED = [111, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로)
 const lockOf = foe => { const s = fight.me.shield; return s?.lock && s.foe === foe ? s : null; };
 function lockHand({ foe, lock, t, snap = 0 }) {   // 비틀린 손의 자리. 부들부들 떨다가, 뒤집을 때 바깥으로 돌아갑니다
   const { side, from } = lock, chest = chestOf(foe), a = Ease.cubicIn(Math.min(1, snap / KOTE.wind)), shake = mix(1.6, 3, a);
