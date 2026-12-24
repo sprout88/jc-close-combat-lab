@@ -17,7 +17,7 @@ const FOES = {
 };
 // 패널에서 고치는 값
 const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0 };   // 나올 적의 수
-const RULES = { rush: 2, beat: 0.4, lead: 1, dodge: 0.55, slow: 0.6, lie: 0.9, hold: 30, immortal: false, endless: false };   // 동시에 덤비는 수, 다음 공격까지의 간격(초), 내가 걷는 앞을 내다보고 노리는 정도, 회피하는 동안 맞지 않는 시간(초), 베여서 피 흘리는 적의 빠르기(배), 넘어져 누워 있는 시간(초), 붙잡힌 적이 버티다 빠져나가는 시간(초), 나는 무적, 내 총알 무한
+const RULES = { rush: 2, beat: 0.4, lead: 1, dodge: 0.55, slow: 0.6, lie: 0.9, hold: 30, immortal: false, endless: false };   // 동시에 덤비는 수, 다음 공격까지의 간격(초), 내가 걷는 앞을 내다보고 노리는 정도, 회피하는 동안 맞지 않는 시간(초), 베여서 피 흘리는 적의 빠르기(배), 넘어져 누워 있는 시간(초), 붙잡힌 적이 버티다 빠져나가는 시간(초), 나는 무적, 내구도 무한(내 총탄이 줄지 않고 일본도가 부러지지 않음)
 
 const fight = {
   zoom: 0.9, speed: 1,                        // 도구에서 고치는 값: 확대, 게임의 빠르기(나와 적의 시간에 모두 곱함)
@@ -711,7 +711,7 @@ const steelAngle = p => fight.me.angle - (fight.me.tool === 'katana' ? 0.16 : 0.
 function stuckKnife() {
   const me = fight.me;
   if (me.shield || fight.lost || holding() || !me.tool && fight.foes.some(f => f.open && armed(f) && dist(me, f) < 170)) return null;
-  return [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && !['bat', 'stump', 'shard'].includes(o.tool))].filter(o => dist(me, o) < STEEL.pull && !(me.tool && o.rounds === 0)).sort((a, b) => (a.rounds === 0) - (b.rounds === 0) || dist(me, a) - dist(me, b))[0] ?? null;
+  return [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && !['bat', 'stump', 'shard'].includes(o.tool))].filter(o => dist(me, o) < STEEL.pull && !(me.tool && o.rounds === 0 && !RULES.endless)).sort((a, b) => (a.rounds === 0) - (b.rounds === 0) || dist(me, a) - dist(me, b))[0] ?? null;
 }
 function pull(body) {
   if (body.pulled) return;
@@ -1251,10 +1251,10 @@ const SWING = {                               // back 뒤로 다 빼는 때, hit
   whirl: { back: 0.18, hit: 0.4, end: 0.95, curve: 'cubicInOut', arc: 3.05, near: 50, far: 60, twist: 2.7, lean: 14, hurt: 99, stun: 0.5, push: 60 },    // 일본도의 Q: 한 바퀴 돌며 둘레를 모두 벱니다. 오래 드러납니다
 };
 /* 일본도는 FOES.katana.ammo명을 베면 부러집니다. 부러지는 순간 날이 튀어 날아가고, 하던 동작을 마치면 자루를 버리고 맨손이 됩니다. 던져서 꽂은 것은 세지 않습니다. */
-const broken = () => fight.me.tool === 'katana' && fight.me.rounds <= 0;
+const broken = () => !RULES.endless && fight.me.tool === 'katana' && fight.me.rounds <= 0;
 function wear() {
   const { me } = fight;
-  if (me.tool !== 'katana' || --me.rounds > 0) return;
+  if (me.tool !== 'katana' || RULES.endless || --me.rounds > 0) return;
   const { at, angle } = me.swing ? swingPose(me.swing) : runPose(me.shield.snap), from = polar(at, angle, 66), to = polar(from, angle + (Math.random() - 0.5) * 1.6, 110 + Math.random() * 50);
   fence(to);
   layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, hop: 0.5, turn: angle, tool: 'shard', rounds: 0 });

@@ -530,7 +530,7 @@ function drawFight() {
     ctx.lineWidth = 3;
     if (me.tool === 'pistol' && !loaded()) ctx.strokeStyle = COLOR.grey;
     ctx.stroke(disc(pointer.at.x, pointer.at.y, 7));
-    if (me.tool === 'katana' || me.tool === 'pistol' && !RULES.endless) for (let i = 0; i < me.rounds; i++) {   // 남은 총탄이나 벨 수 있는 수. 열 발마다 줄을 바꿉니다
+    if ((me.tool === 'katana' || me.tool === 'pistol') && !RULES.endless) for (let i = 0; i < me.rounds; i++) {   // 남은 총탄이나 벨 수 있는 수. 열 발마다 줄을 바꿉니다
       const row = Math.floor(i / 10), n = Math.min(10, me.rounds - row * 10);
       paint(ctx, disc(pointer.at.x + (i % 10 - (n - 1) / 2) * 9, pointer.at.y + 20 + row * 10, 3), COLOR.orange, 2);
     }
@@ -573,7 +573,7 @@ function hud() {
   const sword = me.tool === 'katana';
   $('ammo').parentElement.hidden = me.tool !== 'pistol' && !sword;
   put($('ammo').previousElementSibling, sword ? '남은 베기' : '총탄');
-  put($('ammo'), RULES.endless && !sword ? '∞' : me.rounds);
+  put($('ammo'), RULES.endless ? '∞' : me.rounds);
   put($('hurt'), fight.hurt);
   put($('left'), fight.foes.length);
   const why = fight.lost ? '쓰러졌습니다. 클릭하거나 R을 누르면 다시 합니다'
