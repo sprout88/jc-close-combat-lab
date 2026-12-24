@@ -1510,10 +1510,6 @@ function pummel(dt) {
 const WAVE = { end: 0.52, again: 0.4, far: 270, wide: 1.5, fear: 1.1, back: 170 };   // 다시 휘두를 수 있는 때, 겁먹는 거리와 양쪽 각도, 물러나는 시간과 빠르기
 const wavePose = ({ t, dir }) => {             // 두 번 오가며 휘두르고 제자리로 옵니다
   const { foe } = fight.me.shield;
-  if (side) {
-    const k = clamp(t / WAVE.end, 0, 1), out = Ease.cubicInOut(Math.min(1, k / 0.3, (1 - k) / 0.2)), start = me.angle + side * TAU / 4, sweep = dir * Math.sin(k * TAU), turn = start + side * ((round > JAB.most ? round - TAU : round) - TAU / 4) * out + 0.95 * sweep * out;
-    return { at: polar(chestOf(me), turn, mix(36, 58, out)), angle: turnTo(restSlant(), turn - dir * 0.35 * Math.cos(k * TAU), out) };
-  }
   const k = clamp(t / WAVE.end, 0, 1), turn = foe.angle + dir * 1.05 * Math.sin(k * TAU) * (k < 0.9 ? 1 : (1 - k) / 0.1), far = mix(34, 62, Math.sin(Math.PI * Math.min(1, k * 1.05)));
   return { at: polar(foe, turn, far), angle: turn - dir * 0.35 * Math.cos(k * TAU) };
 };
