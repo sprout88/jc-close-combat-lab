@@ -130,6 +130,7 @@ const sound = {
   shot() { air(0.05, 5200, 1, { to: 1800, kind: 'highpass' }); air(0.16, 2400, 1, { to: 240 }); thump(120, 0.1, 1); thump(62, 0.2, 0.9); air(0.4, 700, 0.3, { to: 140, delay: 0.05, rise: 0.02 }); },   // 탕
   heave() { air(0.22, 420, 1, { to: 1500, kind: 'bandpass', q: 0.9, rise: 0.07 }); air(0.16, 180, 0.8, { to: 420, rise: 0.06 }); },   // 온몸으로 크게 휘두름
   whip() { knock(METAL, 820, 0.09, 0.45); thump(78, 0.2, 1); knock(WOOD, 260, 0.07, 0.7); air(0.06, 1500, 1, { to: 350 }); },   // 쇳덩이로 머리를 후려침
+  clang(k = 1) { knock(METAL, 1180 * k, 0.22, 0.6); knock(METAL, 1870 * k, 0.07, 0.35); thump(92, 0.12, 1); air(0.035, 3400, 0.9, { to: 900, kind: 'bandpass', q: 0.8 }); },   // 쥔 총으로 머리를 깡 때림. k는 높이
   crack() { knock(WOOD, 620, 0.05, 0.9); knock(WOOD, 410, 0.07, 1, 0.022); knock(WOOD, 880, 0.03, 0.6, 0.05); air(0.05, 2600, 0.9, { to: 700, kind: 'bandpass', q: 0.8 }); thump(95, 0.12, 0.8, 0.02); },   // 우두둑, 목이 꺾임
   rack() { air(0.07, 1800, 0.8, { to: 3400, kind: 'bandpass', q: 2, rise: 0.03 }); latch(900, 0.6, 0.05); },   // 차: 슬라이드를 당김
   snap() { latch(620, 1); knock(METAL, 1250, 0.06, 0.35); latch(1500, 0.8, 0.045); thump(170, 0.05, 0.5, 0.045); },   // 카닥: 놓은 슬라이드가 닫힘

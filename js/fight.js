@@ -980,9 +980,9 @@ function cutOn(dt) {
   me.cut = null;
   next();
 }
-/* 총으로 때리기: 총을 쥐고 손이 닿는 파란 팔을 때리면, 쏘지 않고 빈손으로 그 팔을 잡아당기며(pull) 총으로 머리를 후려칩니다(hit).
+/* 총으로 때리기: 총을 쥐고 손이 닿는 파란 팔을 때리면, 쏘지 않고 빈손으로 그 팔을 잡아당기며(pull) 총으로 머리를 좌우로 깡(one), 깡(two) 때립니다. 온몸으로 한 번 크게 돌리는 Q와 달리, 팔만으로 짧게 오갑니다.
    버티는 수와 상관없이 끝나고, 총탄은 줄지 않습니다. 업어치기처럼 그동안 무적입니다. */
-const WHIP = { pull: 0.14, hit: 0.21, swing: 0.3, end: 0.48, near: 98, at: 0.42 };   // 팔을 당기며 총을 치켜드는 때, 맞는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 휘두르는 길에서 맞는 자리
+const WHIP = { pull: 0.12, one: 0.17, over: 0.28, two: 0.34, swing: 0.43, end: 0.57, near: 98, wide: 1.05, touch: 0.3, twist: 0.28 };   // 팔을 당기며 총을 빼 드는 때, 처음 맞는 때, 반대쪽으로 다 넘어간 때, 되돌아와 맞는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 양쪽으로 벌어지는 각도, 머리에 닿는 각도, 어깨가 틀어지는 각도
 function canWhip() {                          // 지금 손을 뻗으면 처음 닿는 것이 파란 팔의 적인지. 때리면서 숙이는 만큼은 더 닿습니다
   const { me } = fight, { hand } = me;
   if (fight.foes.some(f => f.open && dist(me, f) < 145 && Math.abs(bend(me.angle, aimAt(me, f))) < 0.35)) return true;
@@ -1000,31 +1000,35 @@ function whip(foe) {
   const me = fight.me, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], side = foe.openHand;   // side는 총을 휘두르는 손. 잡은 팔의 반대쪽입니다
   for (const o of fight.foes) o.open = 0;     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, act: null, swept: null, turn: false, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  Object.assign(me, { blow: null, shot: null, queued: false, hand: 1, vx: 0, vy: 0, whip: { t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), WHIP.near)), turn, side, done: false } });
+  const near = Math.min(dist(me, foe), WHIP.near);
+  Object.assign(me, { blow: null, shot: null, queued: false, hand: 1, vx: 0, vy: 0, whip: { t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, near), far: near - 40, turn, side, look: foe.angle, spun: 0, done: false } });   // far는 총 쥔 손이 도는 거리. 총이 머리에 닿을 만큼입니다
   sound.land();
 }
-function whipPose({ t, from, turn, side }) {  // 총을 쥔 손(at)과 총의 방향, 잡은 손목(hold)
-  const { me } = fight, chest = chestOf(me), q = Ease.cubicOut(Math.min(1, t / WHIP.pull)), back = Ease.cubicInOut(clamp((t - WHIP.swing) / (WHIP.end - WHIP.swing), 0, 1));
-  const p = t < WHIP.hit ? WHIP.at * Ease.quadIn(clamp((t - WHIP.pull) / (WHIP.hit - WHIP.pull), 0, 1)) : mix(WHIP.at, 1, Ease.cubicOut(Math.min(1, (t - WHIP.hit) / (WHIP.swing - WHIP.hit))));
-  const swing = polar(chest, turn + side * mix(1.5, -0.9, p), mix(54, 66, Math.sin(Math.PI * p))), rest = polar(chest, me.angle, GUN.hold), ready = 1 - Math.min(q, 1 - back), wrist = polar(polar(chest, turn, 30), turn - side * TAU / 4, 34);
-  return { at: vec(mix(swing.x, rest.x, ready), mix(swing.y, rest.y, ready)), angle: turnTo(turn + side * mix(2.1, -1.5, p), me.angle, ready), hold: vec(mix(from.x, wrist.x, q), mix(from.y, wrist.y, q)), back, q };
+function whipPose({ t, from, far, turn, side }) {   // 총을 쥔 손(at)과 총의 방향, 잡은 손목(hold), 총이 가 있는 쪽(s가 +면 쥔 손의 바깥쪽)
+  const { pull, one, over, two, swing, end, wide, touch } = WHIP, k = (a, b) => clamp((t - a) / (b - a), 0, 1), chest = chestOf(fight.me), q = Ease.cubicOut(k(0, pull)), back = Ease.cubicInOut(k(swing, end)), out = Math.min(q, 1 - back);
+  const s = t < one ? mix(wide, touch, Ease.quadIn(k(pull, one))) : t < over ? mix(touch, -wide, Ease.cubicOut(k(one, over))) : t < two ? mix(-wide, -touch, Ease.quadIn(k(over, two))) : mix(-touch, wide, Ease.cubicOut(k(two, swing)));
+  const swung = polar(chest, turn + side * s, far), rest = polar(chest, turn, GUN.hold), wrist = polar(polar(chest, turn, 16), turn - side * TAU / 4, 40);
+  return { at: vec(mix(rest.x, swung.x, out), mix(rest.y, swung.y, out)), angle: turn + side * s * 1.5 * out, hold: vec(mix(from.x, wrist.x, q), mix(from.y, wrist.y, q)), back, q, s: s * out };
 }
 function whipOn(dt) {
-  const me = fight.me, w = me.whip, { foe, turn, side, start, to } = w;
+  const me = fight.me, w = me.whip, { foe, turn, side, start, to } = w, was = w.t;
   w.t += dt;
-  me.angle = turn;
-  if (!w.done) {
-    const { hold, q } = whipPose(w);
-    Object.assign(foe, { held: hold, open: 1, x: mix(start.x, to.x, q), y: mix(start.y, to.y, q) });
-  }
-  if (!w.done && w.t >= WHIP.hit) {
-    w.done = true;
-    const head = headOf(foe), way = turn - side * TAU / 4;   // 총을 휘두른 쪽
-    drop(foe);
-    Object.assign(fight.bodies.at(-1), { angle: way + side * 0.5 });   // 맞은 쪽으로 고꾸라집니다
-    sparkAt(head, way, 12, COLOR.ink);
-    splashAt(head, way, 12);
-    sound.whip();
+  const { hold, q, s } = whipPose(w), last = w.t >= WHIP.two;
+  me.angle = turn + side * WHIP.twist * s;
+  if (!w.done) Object.assign(foe, { held: hold, open: 1, angle: turnTo(foe.angle, w.look + side * w.spun, easeTo(dt, 30)), x: mix(start.x, to.x, q), y: mix(start.y, to.y, q) });
+  if (!w.done && (last || was < WHIP.one && w.t >= WHIP.one)) {
+    const head = foeHead(foe), way = turn + (last ? side : -side) * TAU / 4, at = polar(head, way + Math.PI, HEAD_R * foe.size);   // way는 총이 지나가는 쪽, at은 맞은 자리
+    sparkAt(at, way, 10, COLOR.orange);
+    splashAt(head, way, last ? 14 : 7);
+    sound.clang(last ? 0.9 : 1.1);
+    if (last) {
+      w.done = true;
+      drop(foe);
+      Object.assign(fight.bodies.at(-1), { angle: way - side * 0.5 });   // 마지막에 맞은 쪽으로 고꾸라집니다
+    } else {                                  // 고개가 홱 돌아가고, 몸도 따라 틀어집니다
+      w.spun = 0.55;
+      Object.assign(foe, { flash: 0.1, lean: polar(foe.lean, way, 20) });
+    }
   }
   if (w.t < WHIP.end) return;
   me.whip = me.raise = null;
