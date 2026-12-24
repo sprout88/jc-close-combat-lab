@@ -545,13 +545,14 @@ function moveMe(dt) {
   if (me.stagger) staggerOn(dt);
   if (me.parry) parryOn(dt);
   if (me.pitch) pitchOn(dt);
+  if (me.trip && (me.trip.t += dt) >= TRIP.end) me.trip = null;
   if (me.hurl && (me.hurl.t += dt) >= HURL.end) { me.hurl = null; next(); }
   if (!holding() && !me.shield?.lock && ![me.kick, me.swing, me.pitch, !me.blow?.done && me.blow].some(w => w && !w.off)) {   // 지르는 동안은 방향이 정해져 있고, 거둘 때나 회피로 끊겼을 때부터 다시 마우스를 봅니다
     if (pointer.touch) { const foe = nearest(); if (foe) me.angle = turnTo(me.angle, aimAt(me, foe), easeTo(dt, 16)); }
     else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.shield ? 10 : me.hurl?.from ? 6 : 30));   // 적을 붙잡고는, 또 마무리하고 손을 거둘 때는 천천히 돕니다
   }
   // 때리는 동안에도 조금은 걷습니다
-  const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * (holding() ? 0 : me.kick || me.swing ? 0.35 : me.blow || me.hurl || me.pitch ? 0.35 : me.shield ? (me.shield.snap === undefined && !me.shield.spin ? 0.5 : 0) : 1);
+  const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * (holding() ? 0 : me.kick || me.swing ? 0.35 : me.blow || me.hurl || me.pitch ? 0.35 : me.shield ? (me.shield.snap === undefined && !me.shield.spin && !me.trip ? 0.5 : 0) : 1);
   me.vx = mix(me.vx, x * speed, k);
   me.vy = mix(me.vy, y * speed, k);
   me.x += me.vx * dt;
@@ -561,7 +562,9 @@ function moveMe(dt) {
   fence(me);
   if (me.shield) carry(dt);
   me.moved = me.stagger ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 떠밀리는 것은 걸음으로 치지 않습니다
+  const bow = vec(me.lean.x, me.lean.y);
   if (!me.grab) leanTo(me, me.duel ? DUEL[me.duel.kind].lean : me.stagger ? (me.stagger.t < RULES.shaken - 0.15 ? -24 : 8) : me.shield ? (me.shield.lock ? (me.shield.how === slugOn ? SLUG.lean : me.shield.spin ? -12 : me.shield.jab && !me.shield.jab.own && !me.tool ? mix(8, 28, jabOut(me.shield.jab)) : 8) : -6) : me.hurl ? (me.hurl.from ? (me.hurl.t < 0.12 ? me.hurl.lean : 8) : 24) : me.pitch ? pitchLean(me.pitch) : me.kick ? mix(8, -46, kickBack(me.kick)) : me.gut ? 28 : me.blow || me.cut || me.whip ? 22 : me.swing ? (me.swing.t < SWING[me.swing.tool].back && SWING[me.swing.tool].lean > 8 ? 4 : SWING[me.swing.tool].lean) : 8, dt, me.kick || me.swing || me.pitch ? 45 : 18, me.pitch?.angle ?? (me.shield?.snap === undefined && !me.tool && !me.shield?.jab?.own ? me.shield?.jab?.way : undefined));   // 찰 때는 몸을 뒤로 젖힙니다.   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
+  if (me.hurl?.still) { me.x -= me.lean.x - bow.x; me.y -= me.lean.y - bow.y; fence(me); }   // 자세가 바뀌는 만큼 몸이 물러나, 머리는 제자리에 있습니다
   runSlip(dt);
   stride(me, was, dt);
 }
@@ -621,7 +624,7 @@ function letLoose() {                         // 스웨이 공격은 끊긴 공�
   if (me.kick?.off || me.kick?.done) me.kick = null;
   if (me.swing?.off || me.swing?.p >= 1) me.swing = null;
   if (me.pitch?.off) me.pitch = null;
-  me.hurl = null;
+  me.hurl = me.trip = null;
 }
 function swayStrike(foe) {                          // 파란 팔에 손을 뻗습니다. 닿으면 land가 무기에 맞는 끝내기를 고릅니다. 뻗는 동안에는 회피가 이어져 맞지 않습니다
   const { me } = fight;
@@ -1010,7 +1013,7 @@ function useHand() {
   const me = fight.me;
   if (fight.lost || holding()) return;
   fight.on = true;
-  if (me.shield) { if (me.shield.snap === undefined && !me.shield.spin) me.shield.lock ? whirl() : me.shield.thrown = true; return; }   // 붙잡은 적을 던집니다
+  if (me.shield) { if (me.shield.snap === undefined && !me.shield.spin) me.shield.lock ? whirl() : me.shield.thrown = true; return; }   // 팔을 꺾어 붙든 적은 휘돌려 던지고, 끌어안은 적은 다리를 걸어 넘어뜨립니다
   if (waitBlue('hand')) return;
   const blue = blueNear();
   if (blue) letLoose();
@@ -1807,23 +1810,37 @@ function carry(dt) {                          // 내가 움직인 뒤에 붙잡�
   if (s.jab) jabOn(dt);
   if (s.sock) sockOn(dt);
   if (s.snap !== undefined) { if (p === 1) s.how(dt); }
-  else if (s.thrown && p === 1) hurl();
+  else if (s.thrown && p === 1) tripOn(foe);
   else if (s.t >= RULES.hold) letGo();
   if (s.lock && me.shield === s) { Object.assign(foe, { open: foe.dead ? 0 : 1, held: lockHand(s) }); s.grip = reachOf(me)[-s.lock.side]; }   // 꺾을 팔은 파랗습니다
 }
 function letGo() {                            // 놓친 적은 조금 떨어져 잠깐 비틀거리고, 시체는 그 자리에 쓰러집니다
   const { me } = fight, { foe } = me.shield;
-  me.shield = null;
+  me.shield = me.trip = null;
   Object.assign(foe, { caught: false, open: 0, held: null, stun: 0.5, rest: 0.4, push: polar(vec(0, 0), me.angle, 45) });
   if (foe.dead || foe.hp <= 0) drop(foe);
   sound.slip();
 }
-function hurl() {
-  const { me } = fight, { foe } = me.shield, turn = me.angle;
-  Object.assign(me, { shield: null, hurl: { t: 0 } });
-  Object.assign(foe, { caught: false, held: null });
-  launch(foe, turn);
+/* 다리 걸기(끌어안은 채 E): 한 다리를 적의 발 옆 바깥으로 내밀었다가(hook) 안으로 훑어 두 발을 걷어 내고, 안은 팔로는 상체를 반대쪽으로 눕힙니다.
+   적은 멀리 날아가지 않고 바로 옆에 등부터 떨어집니다. 넘어지는 쪽은 오른쪽이고, 그쪽이 벽이면 왼쪽입니다. 걸기 전에는 Space로 놓을 수 있습니다. */
+const TRIP = { hook: 0.12, free: 0.18, sweep: 0.24, end: 0.44, fall: 1.35, push: 45 };   // 발을 내민 때, 적을 놓는 때, 다 훑은 때, 발을 거둔 때, 넘어지는 쪽의 각도, 밀리는 빠르기
+function tripFoot({ t, side }) {              // 거는 발의 자리
+  const { me } = fight, home = footOf(me, side), out = offBody(me, [66, side * 40]), swept = offBody(me, [74, side * -20]);
+  if (t < TRIP.hook) return blend(home, out, Ease.cubicOut(t / TRIP.hook));
+  if (t < TRIP.sweep) return blend(out, swept, Ease.cubicInOut((t - TRIP.hook) / (TRIP.sweep - TRIP.hook)));
+  return blend(swept, home, Ease.cubicInOut(Math.min(1, (t - TRIP.sweep) / (TRIP.end - TRIP.sweep))));
+}
+function tripOn(foe) {
+  const { me } = fight;
+  if (!me.trip) { me.trip = { t: 0, side: wallAt(foe, me.angle + TRIP.fall) > 110 ? 1 : -1 }; sound.drag(); }
+  const { t, side } = me.trip, turn = me.angle + side * TRIP.fall, reach = reachOf(me);
+  foe.lean = polar(foe.lean, turn, 14 * Ease.quadIn(Math.min(1, t / TRIP.free)));   // 발이 걸리면서 상체가 먼저 넘어갑니다
+  if (t < TRIP.free) return;
+  Object.assign(me, { shield: null, hurl: { t: 0, lean: 8, still: true, from: reach } });
+  Object.assign(foe, { caught: false, held: null, rest: 0.4, flung: true, push: polar(vec(0, 0), turn, TRIP.push) });
+  topple(foe, turn);
   sound.heave();
+  if (foe.dead) { drop(foe); fight.bodies.at(-1).fling = TRIP.push; }
 }
 function launch(foe, turn) {                  // 적을 turn 쪽으로 날립니다. 등부터 떨어지고, 길에 닿은 적도 넘어집니다(flyOn)
   topple(foe, turn);
@@ -2240,7 +2257,7 @@ function takeHit(angle) {
   loseGrip();
   Object.assign(me, { blow: null, kick: null, swing: null, twist: null, gut: null, cut: null, whip: null, stagger: null, parry: null, queued: false });
   if (me.shield) letGo();
-  me.hurl = me.pitch = null;
+  me.hurl = me.pitch = me.trip = null;
   Object.assign(fight, { lost: true, wait: 0 });
   me.down = slumpOf(me.angle);
   return true;

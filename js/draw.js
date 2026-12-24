@@ -194,7 +194,7 @@ function drawTorso(o, alpha = 1) {
   for (const side of [-1, 1]) {
     const foot = o.kick ? polar(polar(o, across, side * 31), o.angle, 2) : footOf(o, side), root = polar(hip, across, side * 9);
     const { shoulder, joint } = arms[side], end = polar(chest, across + twist, side * 22);
-    if (o.kick?.side !== side || o.kick.t >= KICK.end) {              // 차는 다리는 drawKick이 따로 그립니다. 디딤발은 골반 옆 바닥에 붙어 있습니다
+    if ((o.kick?.side !== side || o.kick.t >= KICK.end) && o.trip?.side !== side) {              // 차는 다리는 drawKick이 따로 그립니다. 디딤발은 골반 옆 바닥에 붙어 있습니다
       limbs.moveTo(root.x, root.y);
       limbs.lineTo(foot.x, foot.y);
     }
@@ -347,7 +347,11 @@ function drawFlash(at, angle, color, p) {     // 총구에서 터지는 불꽃. 
   paint(ctx, star, color, 3);
 }
 function drawKick(o) {                        // 차는 다리. 판정이 있어서 몸과 달리 진하게 그립니다. 골반 밑에서 나오고, 굵기는 처음부터 끝까지 같습니다
-  const { angle, side } = o.kick, foot = kickFoot(kickOut(o.kick)), root = polar(polar(o, angle + TAU / 4, side * 6), angle, KICK.hip * kickBack(o.kick));
+  const { angle, side } = o.kick;
+  drawLeg(polar(polar(o, angle + TAU / 4, side * 6), angle, KICK.hip * kickBack(o.kick)), kickFoot(kickOut(o.kick)));
+}
+const drawTrip = o => drawLeg(polar(o, o.angle + TAU / 4, o.trip.side * 9), tripFoot(o.trip));   // 거는 다리도 진하게 그립니다
+function drawLeg(root, foot) {
   ctx.lineCap = 'round';
   for (const [edge, color] of [[5, pen.paper], [0, COLOR.orange]]) {
     ctx.strokeStyle = color;
@@ -551,6 +555,7 @@ function drawFight() {
   const up = !me.down, alpha = slipping() ? 0.5 : 1, mine = draw => { ctx.globalAlpha = alpha; draw(me); ctx.globalAlpha = 1; };
   for (const foe of foes) drawTorso(foe);
   if (up && me.kick?.t < KICK.end) mine(drawKick);          // 적의 몸 위, 내 몸 아래. 내 골반에서 이어져 나옵니다
+  if (up && me.trip) mine(drawTrip);
   if (up) drawTorso(me, alpha);
   for (const foe of [...foes].sort((a, b) => !!hotOf(a) - !!hotOf(b))) drawArms(foe);   // 때리는 주먹이 위로 옵니다
   if (up) foes.forEach(drawTell);
@@ -603,7 +608,7 @@ function movesNow() {
   if (me.shield) {
     const busy = me.shield.snap === undefined && !me.shield.spin ? undefined : 'off';
     const { lock, foe } = me.shield, { dead } = foe, fist = lock ? ['남은 손으로 때리기', busy] : dead ? none : ['옆머리 때리기', busy];
-    return [knife || sword ? [lock ? '한 손으로 찌르기' : '칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : fist, dead ? ['시체 던지기', busy ?? 'hot'] : [knife ? (me.shield.lock ? '목 찢기' : '가슴 찌르기') : sword ? (me.shield.lock ? '목 꿰뚫기' : '꿰뚫기') : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], [me.shield.lock ? '휘돌려 던지기' : '던지기', busy], none, ['놓고 회피', busy]];
+    return [knife || sword ? [lock ? '한 손으로 찌르기' : '칼 휘젓기', busy] : gun ? (loaded() ? ['방패 뒤 쏘기', busy] : ['빈 총', 'off']) : fist, dead ? ['시체 던지기', busy ?? 'hot'] : [knife ? (me.shield.lock ? '목 찢기' : '가슴 찌르기') : sword ? (me.shield.lock ? '목 꿰뚫기' : '꿰뚫기') : gun ? (loaded() ? '머리 쏘기' : '머리 내리치기') : me.shield.lock ? '세게 때리기' : '목 꺾기', busy ?? (me.shield.lock ? 'hot' : undefined)], [lock ? '휘돌려 던지기' : '다리 걸기', busy], none, ['놓고 회피', busy]];
   }
   const blue = fight.foes.filter(f => f.open && dist(me, f) < 170), item = stuckKnife(), target = snatchable(), near = blueNear(), wait = slipping() && !near;   // 회피하는 동안 팔이 파래지기 전에는 아무 공격도 나가지 않습니다
   const hit = gun ? (near ? ['총으로 끝내기', 'hot'] : loaded() ? ['쏘기'] : ['빈 총', 'off'])  : sword ? (near ? [duelKind(near) === 'kote' ? '손목 베기' : '팔 베기', 'hot'] : ['내려치기']) : near ? [knife ? '손목 끊기' : '업어치기', 'hot'] : [knife ? (me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기') : '때리기'];   // 칼은 앞의 적이 이번에 죽으면 찌르기입니다
