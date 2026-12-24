@@ -5,6 +5,7 @@ const canvas = $('arena'), ctx = canvas.getContext('2d');
 const TAU = Math.PI * 2;
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 const mix = (a, b, t) => a + (b - a) * t;
+const span = (t, from, till) => clamp((t - from) / (till - from), 0, 1);   // from에서 till까지 중 어디쯤인지(0~1)
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');   // 움직임을 줄여 달라고 한 사람인지
 const easeTo = (dt, rate) => 1 - Math.exp(-rate * dt);   // 남은 거리를 이 비율만큼 좁힙니다. 프레임 수가 달라도 결과가 같습니다

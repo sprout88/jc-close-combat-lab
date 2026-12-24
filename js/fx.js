@@ -68,7 +68,7 @@ function drawFx() {
   ctx.globalAlpha = 1;
   ctx.strokeStyle = COLOR.ink;
   for (const { a, b, r, age, life } of fx.drops) {   // 날아가는 동안은 꼬리가 깁니다
-    const at = t => { const p = Ease.quadOut(clamp(t, 0, 1)); return vec(mix(a.x, b.x, p), mix(a.y, b.y, p)); }, head = at(age / life), tail = at(age / life - 0.16);
+    const at = t => { const p = Ease.quadOut(clamp(t, 0, 1)); return lerp(a, b, p); }, head = at(age / life), tail = at(age / life - 0.16);
     ctx.lineWidth = r * 1.7;
     ctx.beginPath();
     ctx.moveTo(tail.x, tail.y);
