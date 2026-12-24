@@ -65,7 +65,7 @@ function placeHands(o, chest) {
     }
     if (o.shield) {                           // 왼손은 어깨를 움켜쥐고, 오른팔은 목을 감습니다
       const { t, foe } = o.shield, p = Ease.cubicOut(Math.min(1, t / SHIELD.pull)), at = { [-1]: polar(polar(chestOf(foe), o.angle, -3), o.angle - TAU / 4, 28), 1: o.tool === 'pistol' ? hands[1] : polar(polar(foeHead(foe), o.angle, o.tool ? 25 : 21), o.angle + TAU / 4, o.tool ? 24 : 12) };
-      if (o.shield.lock) { const { side } = o.shield.lock, { joint, hand } = armsOf(foe)[side]; at[-side] = blend(hand, joint, 0.5); at[side] = blend(polar(polar(chest, o.angle, 0), o.angle + TAU / 4, side * 36), hand, Ease.cubicOut(Math.min(1, (o.shield.snap ?? 0) / 0.12))); }   // 한 손만 뻗어 비튼 손목을 쥐고, 다른 손은 내려 두었다가 뒤집을 때 손등을 덮어 누릅니다
+      if (o.shield.lock) { const { side } = o.shield.lock, { joint, hand } = armsOf(foe)[side]; at[-side] = blend(hand, joint, 0.5); at[side] = polar(chest, o.angle + TAU / 4, side * 36); }   // 한 손만 뻗어 비튼 손목을 쥐고, 다른 손은 내려 둡니다
       for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.shield.reach[side]), at[side], p);
     }
     if (o.shield?.how === runThrough) { const { at } = runPose(o.shield.snap), p = Math.min(1, o.shield.snap / 0.08); hands[1] = vec(mix(hands[1].x, at.x, p), mix(hands[1].y, at.y, p)); }
@@ -546,7 +546,7 @@ function drawFight() {
   if (up && club) mine(drawArms);
   if (me.grab && !me.grab.toss.down) {        // 넘어가는 몸은 적들의 위를 지나가고, 메친 뒤에는 바닥에 있습니다
     const { x, y, size } = me.grab;
-    ctx.globalAlpha = 0.18;
+    ctx.globalAlpha = me.grab.toss.kote ? 0 : 0.18;   // 손목을 꺾어 넘어뜨린 몸은 뜨지 않습니다
     paint(ctx, disc(x + (size - 1) * 70, y + (size - 1) * 90, 30), COLOR.ink, 0);   // 떠 있는 만큼 떨어진 그림자
     ctx.globalAlpha = 1;
     drawBody(me.grab, COLOR.grey);
