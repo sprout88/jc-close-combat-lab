@@ -498,9 +498,9 @@ function slip() {                             // 때리거나 칼로 찌르는 �
   if (me.shield && me.shield.snap >= (me.shield.how === shank ? SHANK.start + SHANK_HIT * SHANK.each : me.shield.how === headshot ? HEADSHOT.fire : me.shield.how === runThrough ? RUN.thrust : me.shield.how === pummel ? PUMMEL.start + PUMMEL.hit * PUMMEL.each : NECK.crack)) return;   // 이미 꺾거나 찔렀으면 놓을 때까지 기다립니다
   if (me.shield) letGo();                     // 피하려면 붙잡은 적을 놓아야 합니다
   if (busy) me.queued = false;                // 눌러 둔 다음 공격이 회피를 끊지 않게 합니다
-  if (me.slip && !(busy && me.slip.over)) { me.slip.again = me.slip.over; return; }   // 돌아오는 동안 누르면, 다 돌아오자마자 다시 피합니다
+  if (me.slip) { me.slip.again = me.slip.over; return; }   // 돌아오는 동안 누르면, 고개가 다 돌아오자마자 다시 피합니다. 공격하는 중이어도 같습니다
   fight.on = true;
-  me.slip = { t: 0, k: me.slip?.k ?? 0, from: me.slip?.k ?? 0, top: 0, over: false };   // k는 지금 뺀 정도, from은 시작할 때의 k, top은 돌아오기 시작할 때의 k
+  me.slip = { t: 0, k: 0, top: 0, over: false };   // k는 지금 뺀 정도, top은 돌아오기 시작할 때의 k
   sound.slip();
 }
 const endSlip = s => { if (s && !s.over) Object.assign(s, { over: true, t: 0, top: s.k }); };
@@ -518,7 +518,7 @@ function runSlip(dt) {
   if (s) {
     s.t += dt;
     if (!s.over && s.t >= RULES.dodge) endSlip(s);
-    s.k = s.over ? s.top * (1 - Ease.cubicOut(Math.min(1, s.t / NOD.back))) : mix(s.from, 1, Ease.cubicOut(Math.min(1, s.t / NOD.out)));
+    s.k = s.over ? s.top * (1 - Ease.cubicOut(Math.min(1, s.t / NOD.back))) : Ease.cubicOut(Math.min(1, s.t / NOD.out));
     if (s.over && s.t >= NOD.back) { me.slip = null; if (s.again) slip(); }
   }
   dropStump();
