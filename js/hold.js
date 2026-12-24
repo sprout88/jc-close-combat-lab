@@ -57,7 +57,7 @@ function staggerOn(dt) {
 }
 /* 방패(E로 파란 팔을 잡았을 때): 적을 붙잡아 돌려세우고 앞에 둡니다. 쥐고 있던 무기는 떨어뜨립니다. 내가 맨손이면 칼과 총을, 총을 쥐었으면 총을 빼앗아 쥡니다.
    붙잡고 있는 동안 무기를 든 적은 새로 공격하지 않습니다. 내가 맨손이면 주먹 쥔 적은 그대로 덤비고, 주먹은 막아 주지 않습니다(direct). 이미 뻗은 공격은 그려진 머리와 어깨에 닿으면 그 적이 대신 맞고, 옆과 뒤는 막지 못합니다.
-   걸음과 도는 것이 느려집니다. 한 대라도 맞으면 놓칩니다. RULES.hold가 지나면 몸부림치다 빠져나갑니다. Space를 누르면 놓고 피합니다.
+   걸음과 도는 것이 느려집니다. 한 대라도 맞으면 놓칩니다. RULES.shield가 지나면 몸부림치다 나를 뿌리치고 빠져나가, 나는 떠밀려 잠깐 굳습니다(breakFree). 그 전에 끝내거나 던져야 합니다. 시체는 뿌리치지 않습니다. Space를 누르면 놓고 피합니다.
    Q는 처형입니다. 맨손이면 목을 꺾고, 칼이면 가슴을 여러 번 찌르고, 총이면 머리를 쏘고, 빈 총이면 머리를 세 번 내리칩니다. 클릭은 칼이면 휘저어 앞의 적들을 물러나게 하고, 총이면 어깨 너머로 쏘고, 맨손이면 옆머리를 때립니다. 죽은 뒤에도 쥐고 있다가 Q로 치웁니다. 처형하는 동안에도 앞은 막히지만 발이 묶이고 무적은 아닙니다.
    다시 E를 누르면 보는 쪽으로 던집니다. 날아가는 길에 닿은 적은 모두 함께 넘어집니다. */
 const SHIELD = { near: 44, pull: 0.16 };      // 나와 붙잡은 적의 거리, 끌어당기는 시간
@@ -545,7 +545,7 @@ function carry(dt) {                          // 내가 움직인 뒤에 붙잡�
     fence(me);
   }
   Object.assign(foe, { x: mix(s.from.x, at.x, p), y: mix(s.from.y, at.y, p), angle: turnTo(s.look, me.angle + (s.lock ? Math.PI + 0.15 * s.lock.side : 0), p) });
-  const struggle = foe.dead ? 0 : clamp(1 - (RULES.hold - s.t) / 1, 0, 1);   // 빠져나가기 1초 전부터 점점 세게 몸부림칩니다
+  const struggle = foe.dead ? 0 : clamp(1 - (holdTime(s) - s.t) / 1, 0, 1);   // 빠져나가기 1초 전부터 점점 세게 몸부림칩니다
   foe.lean = beside(vec(0, 0), foe.angle, 1, Math.sin(s.t * 38) * 6 * struggle);
   if (s.lock) foe.lean = lockLean(s, struggle);
   limpen(foe, s, dt);
@@ -557,8 +557,16 @@ function carry(dt) {                          // 내가 움직인 뒤에 붙잡�
   if (s.sock) sockOn(dt);
   if (s.snap !== undefined) { if (p === 1) s.how(dt); }
   else if (s.cast && p === 1) castOn(dt);
-  else if (s.t >= RULES.hold) letGo();
+  else if (s.t >= holdTime(s) && !s.spin) s.lock || foe.dead ? letGo() : breakFree();
   if (s.lock && me.shield === s) { Object.assign(foe, { open: foe.dead ? 0 : 1, held: lockHand(s) }); s.grip = reachOf(me)[-s.lock.side]; }   // 꺾을 팔은 파랗습니다
+}
+const holdTime = ({ lock, foe }) => lock || foe.dead ? RULES.hold : RULES.shield;   // 붙들고 있을 수 있는 시간
+function breakFree() {                        // 방패로 삼은 적이 몸을 홱 틀어 뿌리칩니다. 나는 떠밀려 굳습니다
+  const { me } = fight, { foe } = me.shield, reach = reachOf(me);
+  letGo();
+  foe.stun = 0;                               // 비틀거리지 않고 바로 돌아섭니다
+  shrugOff(foe);
+  me.stagger.reach = reach;                   // 붙들고 있던 두 손이 그 자리에서 튕겨 나갑니다
 }
 function letGo() {                            // 놓친 적은 조금 떨어져 잠깐 비틀거리고, 시체는 그 자리에 쓰러집니다
   const { me } = fight, { foe } = me.shield;

@@ -28,7 +28,8 @@ const RULE_KNOBS = [
   { path: ['dodge'], label: '회피 무적 시간', min: 0.05, max: 4, step: 0.05, unit: '초' },
   { path: ['slow'], label: '베인 적의 빠르기', min: 0.05, max: 1, step: 0.05, unit: '배' },
   { path: ['lie'], label: '넘어져 누워 있는 시간', min: 0, max: 8, step: 0.1, unit: '초' },
-  { path: ['hold'], label: '적을 붙잡고 있는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
+  { path: ['shield'], label: '인간 방패가 버티는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
+  { path: ['hold'], label: '팔을 꺾어 붙드는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
   { path: ['shaken'], label: '뿌리쳐진 내가 굳는 시간', min: 0, max: 3, step: 0.05, unit: '초' },
 ];
 const COUNT_KNOB = type => ({ path: [type], label: `${FOES[type].name}`, min: 0, max: 20, step: 1, unit: '명' });

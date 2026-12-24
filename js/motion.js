@@ -84,6 +84,7 @@ const MOTIONS = {
     ['업어치며 칼 뺏기', 'Space → 클릭', answer(null, 'knife', 'tap')],
     ['업어치며 총 뺏기', 'Space → 클릭', answer(null, 'gun', 'tap')],
     ['붙잡아 방패로', 'Space → E', answer(null, 'fist', 'hand', 50), MIRROR],
+    ['방패가 뿌리치기', 'Space → E', function* () { const [foe] = stage(null, [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hand'); yield* till(() => fight.me.stagger, 600); yield* rest(3); yield* till(idle); }],
     ['목 꺾기', 'Space → E → Q', answer(null, 'fist', 'hand', 32, 'kick', 2), MIRROR],
     ['방패 휘돌려 던지기', 'Space → E → E', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 260]]); yield* evade(foe); yield* push('hand', 32, 'hand', 45); }],
     ['팔 꺾어 붙들기', 'Space → Q', answer(null, 'fist', 'kick', 60), MIRROR],
