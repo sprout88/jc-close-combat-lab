@@ -196,7 +196,7 @@ function fire(foe) {
     return;
   }
   trail(dodged ? far : hit ?? far);
-  if (hit !== null && !dodged) takeHit(angle);   // 총알은 피해도 팔이 파래지지 않습니다. 총은 맨손 Q로 뺏거나, 앞에서 피하며 비틉니다(parry)
+  if (hit !== null && !dodged) takeHit(angle);   // 총알은 피해도 팔이 파래지지 않습니다. 총은 앞에서 피하며 비틀어야 팔이 파래집니다(parry)
   else sparkAt(polar(from, angle, far), angle + Math.PI, 5, COLOR.grey);
 }
 /* 재장전: 적은 clip발을 쏘면 그 자리에 서서, 빈 탄피를 털어 내고, 허리에서 새 탄창을 꺼내 끼우고, 슬라이드를 당깁니다. 그동안 쏘지 못합니다. 때는 모두 reload에 대한 비율입니다. 탄피는 보이기만 합니다 */
@@ -862,7 +862,7 @@ function next() {
    칼을 쥐면 때리기가 긋기와 찌르기로 바뀌고 두 번에 쓰러뜨립니다. 다시 누르면 마우스 쪽으로 던지고, 맞은 적은 한 번에 쓰러집니다.
    쓰러진 적에게 꽂힌 칼과 빗나간 칼, 쓰러진 적이 놓친 칼은 가까이서 F로 집어 다시 씁니다(pickUp).
    총을 쥐면 때리기가 쏘기로 바뀌고, 맞은 적은 한 발에 쓰러집니다. 던진 총은 주먹 한 대만큼만 아픕니다.
-   총을 쥐고도 제압할 적이 앞에 있으면 Q와 E가 맨손과 같습니다. Q는 총 든 적의 총을 뺏고, E는 팔이 파란 적을 붙잡습니다. 상대가 총을 들었으면 쥐던 총은 옆에 버리고 그 총으로 바꿉니다. */
+   총을 쥐고도 제압할 적이 앞에 있으면 Q와 E가 맨손과 같습니다. Q는 총을 비틀어 팔이 파래진 적의 총을 뺏고, E는 팔이 파란 적을 붙잡습니다. 상대가 총을 들었으면 쥐던 총은 옆에 버리고 그 총으로 바꿉니다. */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const TWIST = { bend: 0.15, end: 0.33, near: 108 };   // 손목을 꺾어 칼을 빼내며 밀치는 때, 칼을 고쳐 쥐고 풀려나는 때, 멀리 있던 적을 끌어당긴 거리
 const holding = () => !!(fight.me.grab || fight.me.twist || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.stagger);   // 업어치거나 칼을 뺏거나 칼로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
@@ -982,18 +982,19 @@ function takeTool(tool) {                     // 위쪽 단추로 무기를 꺼�
   Object.assign(me, { rounds: me.tool === 'pistol' ? FOES.gun.ammo : me.tool === 'katana' ? FOES.katana.ammo : 0, shot: null, raise: me.tool === 'pistol' && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
 }
-/* 권총 낚아채기: 맨손으로 총 든 적에게 Q를 누르면, 차는 대신 손목을 꺾어 총을 빼내고 밀쳐 낸 뒤, 슬라이드를 당겼다 놓고(차카닥) 그 적을 겨눕니다.
-   칼과 달리 팔이 파랗지 않아도 됩니다. 손이 닿은 뒤부터 겨눌 때까지 무적입니다. */
+/* 권총 낚아채기: 총을 비틀어 팔이 파래진 적(parry)에게 Q를 누르면, 차는 대신 손목을 꺾어 총을 빼내고 밀쳐 낸 뒤, 슬라이드를 당겼다 놓고(차카닥) 그 적을 겨눕니다.
+   칼처럼 팔이 파랄 때만 됩니다. 아니면 그냥 차거나 후려칩니다. 손이 닿은 뒤부터 겨눌 때까지 무적입니다. */
 const SNATCH = { shove: 0.23, pull: 0.27, back: 0.34, snap: 0.41, aim: 0.58, stun: 1.1, far: 150 };   // 밀치는 때, 가슴 앞으로 가져오는 때, 슬라이드를 다 당긴 때, 놓는 때, 겨누는 때, 적이 비틀거리는 시간, 손이 닿는 거리
 const foesAhead = angle => fight.foes.filter(f => !f.down && Math.abs(bend(angle, aimAt(fight.me, f))) < 0.6).sort((a, b) => dist(fight.me, a) - dist(fight.me, b));   // 그쪽에 서 있는 적들을 가까운 순서로
 function gunAhead(angle) {                    // 그쪽에서 가장 가까운 적이 손 닿는 곳의 총 든 적이면 그 적
   const [foe] = foesAhead(angle);
   return foe?.type === 'gun' && dist(fight.me, foe) < SNATCH.far ? foe : null;
 }
-function snatchable() {                       // Q로 무기를 뺏을 적. 맨손이면 손이 닿는 파란 팔의 칼 든 적이 먼저이고, 그다음이 총 든 적입니다. 총을 쥐었으면 총 든 적만이고, 칼을 쥐었으면 없습니다
+function snatchable() {                       // Q로 무기를 뺏을 적. 팔이 파란 적만입니다. 맨손이면 손이 닿는 칼 든 적이 먼저이고, 그다음이 총 든 적입니다. 총을 쥐었으면 총 든 적만이고, 칼을 쥐었으면 없습니다
   const { me } = fight;
-  if (me.tool) return me.tool === 'pistol' ? gunAhead(me.angle) : null;
-  return foesAhead(me.angle).find(f => f.open && bladed(f.def.tool) && dist(chestOf(me), armsOf(f)[f.openHand].hand) < STEEL.pull + FIST_R) ?? gunAhead(me.angle);
+  const near = gunAhead(me.angle), gunner = near?.open ? near : null;
+  if (me.tool) return me.tool === 'pistol' ? gunner : null;
+  return foesAhead(me.angle).find(f => f.open && bladed(f.def.tool) && dist(chestOf(me), armsOf(f)[f.openHand].hand) < STEEL.pull + FIST_R) ?? gunner;
 }
 function snatchPose({ t, hold, turn }) {      // 빼낸 총을 쥔 손(at), 총의 방향, 슬라이드가 밀린 정도, 왼손(left)
   const { me } = fight, chest = chestOf(me), k = (from, till) => clamp((t - from) / (till - from), 0, 1);
