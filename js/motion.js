@@ -110,12 +110,11 @@ const MOTIONS = {
   '일본도': [
     ['내려치기', '클릭', act('katana', [['fist', 120]], 'tap')],
     ['휘저어 쫓기', 'Q', act('katana', [['fist', 190, -0.7], ['fist', 180, 0], ['fist', 210, 0.8]], 'kick', 45)],
-    ['발도', '클릭', function* () { stage('katana', [['fist', 190], ['fist', 275]]); yield* rest(12); fight.me.sheath = 1; yield* push('tap', 3); yield* till(idle); }],
     ['팔 올려 베기 (맨손)', 'Space → 클릭', answer('katana', 'fist', 'tap'), MIRROR],
     ['팔 올려 베기 (칼)', 'Space → 클릭', answer('katana', 'knife', 'tap')],
     ['손목치기 (몽둥이)', 'Space → 클릭', answer('katana', 'bat', 'tap')],
     ['손목치기 (일본도)', 'Space → 클릭', answer('katana', 'katana', 'tap')],
-    ['총 든 적에게 발도', 'Space → 클릭', answer('katana', 'gun', 'tap')],
+    ['손목치기 (총)', 'Space → 클릭', answer('katana', 'gun', 'tap')],
     ['빈손으로 붙들기', 'Space → Q', answer('katana', 'fist', 'kick', 55), MIRROR],
     ['붙든 채 일본도 휘젓기', 'Space → Q → 클릭', function* () { const [foe] = stage('katana', [['fist', SPAN.fist], ['fist', 165, 2.2]]); yield* evade(foe); yield* push('kick', 28); lookAt(2.2); yield* push('tap', 50); }],
     ['목 꿰뚫어 찢기', 'Space → Q → Q', answer('katana', 'fist', 'kick', 30, 'kick', 2), MIRROR],
