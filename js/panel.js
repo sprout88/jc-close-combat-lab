@@ -88,6 +88,13 @@ function loadTune() {
     if (base?.katana) { delete base.katana.arc; remember(BASE_KEY, JSON.stringify(base)); }
     kept.moved = 4;
   }
+  if (!(kept.moved >= 5)) {                   // 일본도가 조금 더 멀리서 공격하게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    if (kept.katana?.near === 170) kept.katana.near = FOES.katana.near;
+    if (base?.katana?.near === 170) { delete base.katana.near; remember(BASE_KEY, JSON.stringify(base)); }
+    kept.moved = 5;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
