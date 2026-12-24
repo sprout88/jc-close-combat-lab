@@ -363,7 +363,7 @@ const scoopK = ({ t, got }) => got ? Ease.cubicInOut(clamp((t - SCOOP.grab) / (S
 // 차례를 받은 적만 다가와 때리고, 나머지는 서서 기다립니다. 차례는 박자에 맞춰 하나씩 나누어 줍니다.
 function direct(dt) {
   const { rush, beat } = RULES, { foes, me } = fight;
-  if (me.shield) {                            // 같은 편이 붙잡혀 있으면 아무도 공격하지 못합니다. 당기던 공격도 거두고, 총 든 적은 겨누기만 합니다
+  if (me.shield && !me.shield.lock) {         // 같은 편을 끌어안아 방패로 삼으면 아무도 공격하지 못합니다. 당기던 공격도 거두고, 총 든 적은 겨누기만 합니다. 팔만 꺾어 붙든 동안은 몸이 가려지지 않아 평소처럼 덤빕니다
     for (const f of foes) if (f.turn && (!f.act || f.act.phase === 'wind')) Object.assign(f, { turn: false, act: null, still: false });
     fight.beat = 0.3;                         // 풀려난 뒤에 다시 덤비기까지의 틈
     return;
@@ -434,7 +434,7 @@ function moveFoe(foe, dt) {
   shoved(foe, dt);
   foe.flash = Math.max(0, foe.flash - dt);
   foe.shrug = Math.max(0, foe.shrug - dt);
-  if (me.shield) foe.level = Math.min(1, foe.level + dt / 0.3);
+  if (me.shield && !me.shield.lock) foe.level = Math.min(1, foe.level + dt / 0.3);
   else if (foe.act?.phase !== 'wind') foe.level = Math.max(0, foe.level - dt / 0.3);   // 대치가 끝나면, 바로 쏘지 않는 적은 총구를 내립니다
   if (foe.open) foe.open = Math.max(foe.act?.missed ? 0.02 : 0, foe.open - dt);   // 흘린 팔은 다 거둘 때까지 파랗습니다
   if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); foe.reload = foe.shrug = 0; }   // 맞으면 재장전도 처음부터 다시 합니다
