@@ -461,8 +461,8 @@ function drawZone(list, r, alpha) {
   flat.setTransform(1, 0, 0, 1, 0, 0);
   flat.clearRect(0, 0, flat.canvas.width, flat.canvas.height);
 }
-function drawFan(foe, full, alpha) {           // 몽둥이나 일본도가 쓸고 갈 부채꼴. 몽둥이는 안쪽이 비어 있어서 파고들면 삽니다. 몽둥이는 휘두르는 쪽으로, 내려치는 일본도는 앞으로 차오릅니다
-  const { act, def, hand, angle } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, hub = polar(foot, angle, 8), chop = def.tool === 'katana', inner = BAT_HAND + BITE[def.tool], outer = mix(inner, BAT_HAND + longOf(def) + def.r, chop ? full : 1), edge = def.arc + (chop ? def.r / 110 : 0.05);
+function drawFan(foe, full, alpha) {           // 몽둥이나 일본도가 쓸고 갈 부채꼴. 둘 다 안쪽이 비어 있어서 파고들면 삽니다. 몽둥이는 휘두르는 쪽으로, 내려치는 일본도는 앞으로 차오릅니다
+  const { act, def, hand, angle } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, hub = polar(foot, angle, 8), chop = def.tool === 'katana', grip = def.hold ?? BAT_HAND, inner = grip + biteOf(def), outer = mix(inner, grip + longOf(def) + def.r, chop ? full : 1), edge = def.arc + (chop ? def.r / 110 : 0.05);
   const from = angle + hand * edge, to = angle + hand * mix(edge, -edge, chop ? 1 : full), zone = new Path2D();
   zone.arc(hub.x, hub.y, outer, from, to, hand > 0);
   zone.arc(hub.x, hub.y, inner, to, from, hand < 0);
