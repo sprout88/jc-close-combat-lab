@@ -1486,7 +1486,7 @@ function drop(foe, how, angle) {              // how는 칼이나 총에 죽은 
   fight.foes = fight.foes.filter(o => o !== foe);
   fight.bodies.push({ ...slumpOf(foe.angle), x: foe.x, y: foe.y, size: foe.size, tool: armed(foe) ? null : foe.def.tool,
     ...(how === 'stab' && { how, angle: angle + Math.PI }), ...((how === 'thrown' || how === 'shot') && { how, angle, side: 1 }), ...(how === 'sever' && { how, angle, side: foe.openHand, t: -CUT.stand }) });   // 찔리면 내 쪽으로 접히고, 던진 칼이나 총에 맞으면 날아온 쪽으로 넘어갑니다
-  if (foe.down) Object.assign(fight.bodies.at(-1), { how: 'shot', angle: foe.down.angle, side: 1, t: DROP_TIME * Math.min(1, foe.down.t / KNOCK.fall) });   // 누운 채로 끝납니다
+  if (foe.down) Object.assign(fight.bodies.at(-1), { how: how === 'thrown' ? how : 'shot', angle: foe.down.angle, side: 1, t: DROP_TIME * Math.min(1, foe.down.t / KNOCK.fall) });   // 누운 채로 끝납니다. 던져서 맞힌 칼은 꽂힌 채 남습니다
   if (fight.bodies.length > 24) fight.bodies.shift();
   if (!armed(foe)) return;
   const lay = foe.angle + 1.1, from = polar(foe, lay, 34), to = polar(from, lay + TAU / 4, foe.hand * 46);   // 들고 있던 무기는 손에서 놓쳐 옆에 떨어집니다
