@@ -96,6 +96,16 @@ function loadTune() {
     if (base?.katana?.near === 170) { delete base.katana.near; remember(BASE_KEY, JSON.stringify(base)); }
     kept.moved = 5;
   }
+  if (!(kept.moved >= 6)) {                   // 일본도와 권총이 한 번에 쓰러뜨리지 않게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    for (const id of ['katana', 'gun']) {
+      if (kept[id]?.hurt === 4) kept[id].hurt = FOES[id].hurt;
+      if (base?.[id]?.hurt === 4) delete base[id].hurt;
+    }
+    if (base) remember(BASE_KEY, JSON.stringify(base));
+    kept.moved = 6;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
@@ -141,7 +151,7 @@ function knob(shelf, spec, changed) {
   return row;
 }
 const shelfOf = id => SHELVES.find(s => s.id === id);
-function heal(type) { for (const foe of fight.foes) if (foe.type === type) foe.hp = foe.full = foe.def.hp; if (type === 'fist' && fight.me && !fight.lost) fight.me.hp = ME.hp; }   // 서 있는 적과, 주먹 쥔 적과 체력이 같은 나에게도 곧바로 적용합니다
+function heal(type) { for (const foe of fight.foes) if (foe.type === type) foe.hp = foe.full = foe.def.hp; }   // 서 있는 적에게도 곧바로 적용합니다
 function showFoe(type) {
   picked = type;
   for (const b of $('foeTabs').children) b.ariaPressed = String(b.dataset.foe === type);
