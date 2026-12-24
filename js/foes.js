@@ -71,9 +71,9 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
   for (let i = 1; i <= n; i++) {
     const k = i / n, w = weaponOf({ ...foe, x: mix(was.x, foe.x, k), y: mix(was.y, foe.y, k), act: { phase: 'out' } }, mix(v0, v1, k));
     if (i === n && !(w.short < 0.5)) fight.ghosts.push({ a: w.bite ?? w.a, b: w.b, r: def.r, age: 0 });
-    const hits = (at, r = HEAD_R, part = def.bite) => part === 'tip' && w.short < 0.95 ? false : def.tool ? touchesTool(at, part ?? def.tool, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
+    const hits = (at, r = HEAD_R, part = def.bite) => part === 'tip' && w.short < 0.95 ? false : def.tool ? touchesTool(at, part, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
     if (foe.act.done || guarded()) continue;               // 공격 하나는 한 번만 맞고, 한번 흘렸으면 다시 맞지 않습니다
-    if (def.tool && coverOf().some(c => hits(c.at, c.r, def.tool))) { foe.act.done = true; coverHit(foe.angle); continue; }   // 앞에 세운 적이 무기를 대신 맞습니다. 주먹은 그 너머로 나를 때립니다. 몽둥이는 손잡이까지 걸립니다
+    if (def.tool && coverOf().some(c => hits(c.at, c.r, heldAs(foe)))) { foe.act.done = true; coverHit(foe.angle); continue; }   // 앞에 세운 적이 무기를 대신 맞습니다. 주먹은 그 너머로 나를 때립니다. 몽둥이는 손잡이까지 걸립니다
     if (slipping()) { if (hits(head) || hits(uprightHead())) { foe.act.done = true; openUp(foe); } }
     else if (hits(head)) { foe.act.done = true; if (takeHit(foe.angle) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
   }

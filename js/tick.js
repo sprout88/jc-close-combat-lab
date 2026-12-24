@@ -36,7 +36,7 @@ function drop(foe, how, angle) {              // how는 칼이나 총에 죽은 
   fight.bodies.push({ ...slumpOf(foe.angle), x: foe.x, y: foe.y, size: foe.size,
     ...(how === 'stab' && { how, angle: angle + Math.PI }), ...((how === 'thrown' || how === 'shot') && { how, angle, side: 1 }), ...(how === 'sever' && { how, angle, side: foe.openHand, t: -CUT.stand }) });   // 찔리면 내 쪽으로 접히고, 던진 칼이나 총에 맞으면 날아온 쪽으로 넘어갑니다
   if (foe.down) Object.assign(fight.bodies.at(-1), { how: how === 'thrown' ? how : 'shot', angle: foe.down.angle, side: 1, t: DROP_TIME * Math.min(1, foe.down.t / KNOCK.fall) });   // 누운 채로 끝납니다. 던져서 맞힌 칼은 꽂힌 채 남습니다
-  if (fight.bodies.length > 24) fight.bodies.shift();
+  if (fight.bodies.length > 24) fight.bodies.splice(Math.max(0, fight.bodies.findIndex((o, i, all) => i < all.length - 1 && (o.how !== 'thrown' || o.pulled || o.stuck === 'splinter'))), 1);   // 오래된 몸부터 치우되, 뽑을 수 있는 무기가 꽂힌 몸은 남깁니다
   if (!foe.def.tool) return null;
   const lay = foe.angle + 1.1, from = polar(foe, lay, 34), to = polar(from, lay + TAU / 4, foe.hand * 46), item = { x: from.x, y: from.y, angle: lay, from, to, t: 0, tool: foe.def.tool, rounds: foe.rounds };   // 들고 있던 무기는 손에서 놓쳐 옆에 떨어집니다
   fence(to);
@@ -86,17 +86,19 @@ const NO_RETURN = new Map([[snapNeck, NECK.crack], [shank, SHANK.start + SHANK_H
 /* ───────── 한 걸음 ───────── */
 const stopped = () => fight.away || fight.tuning || !fight.on;
 function tickFight(dt) {
-  const { tap, dodge, kick: foot, hand, pick } = trigger;
+  const { tap, dodge, kick: foot, hand, pick } = trigger, paused = (fight.away || fight.tuning) && !fight.lost;   // 패널을 만지느라 멈춘 동안 누른 키는 버립니다
   trigger.tap = false;
   trigger.dodge = trigger.kick = trigger.hand = trigger.pick = false;
-  if (dodge) slip();
-  if (tap) strike();
-  if (foot) kick();
-  if (hand) useHand();
-  if (pick) pickUp();
+  if (!paused) {
+    if (dodge) slip();
+    if (tap) strike();
+    if (foot) kick();
+    if (hand) useHand();
+    if (pick) pickUp();
+  }
   const { x, y } = walking();
   if (!x && !y) fight.rested = true;          // 누르고 있던 키로는 새 대치가 깨지지 않습니다
-  else if (fight.rested && !fight.lost) fight.on = true;
+  else if (fight.rested && !fight.lost && !paused) fight.on = true;
   if (!fight.on && !fight.away && !fight.tuning) faceOff(dt);
   if (stopped()) return;
   runFx(dt);

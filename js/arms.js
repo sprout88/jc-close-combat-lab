@@ -399,6 +399,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     const body = fight.bodies.at(-1), sword = s.tool === 'katana';
     Object.assign(body, { stuck: s.tool, rounds: s.rounds });
     if (sword && !foe.down) impale(body, s, at);
+    else if (spent(s) && body.t >= DROP_TIME) snapInside(body);   // 이미 누워 있던 적은 넘어지는 충격이 없어 꽂히는 순간 부러집니다
     splashAt(wound, s.angle, sword ? 26 : 18);   // 꿰뚫은 쪽으로 튀고, 박힌 쪽으로도 조금 튑니다
     splashAt(wound, s.angle + Math.PI, 6);
     sword ? sound.gut() : sound.stab();

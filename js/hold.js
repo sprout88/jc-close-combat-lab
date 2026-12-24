@@ -447,6 +447,7 @@ function hitHeld(way = fight.me.angle) {
 }
 function killHeld() {                         // 붙든 채로 죽으면 바로 쓰러지지 않고 내 손에 늘어집니다. 방패 노릇은 그대로 하지만 끝낼 것이 없어 Q는 옆으로 치우기가 되고, 놓으면 그 자리에 쓰러집니다
   const { foe } = fight.me.shield;
+  if (foe.dead) return;                       // 뻗던 손이 시체에 닿아도, 늘어진 몸이 처음부터 다시 늘어지지 않습니다
   Object.assign(foe, { hp: 0, dead: true, open: 0, limp: 0, toes: { [-1]: footOf(foe, -1), 1: footOf(foe, 1) } });
 }
 function limpen(foe, s, dt) {                 // 맞은 머리가 튀었다 돌아오고, 죽은 머리는 앞으로 축 늘어집니다

@@ -401,7 +401,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
     ctx.translate(at.x, at.y);
     ctx.rotate(o.down.angle + 0.5);
     ctx.scale(HELD_SCALE, HELD_SCALE);
-    inHand(ctx, o.def.tool === 'pistol' ? 'laid' : o.def.tool);
+    inHand(ctx, o.def.tool === 'pistol' ? 'laid' : heldAs(o));
     ctx.restore();
     return;
   }
@@ -410,7 +410,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
     if (o.open) drawOpenArm(o);
     const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? COLOR.blue : hot && side === o.hand ? COLOR.red : fillOf(o)); };
     const loot = o === fight.me && o.loot, jab = o === fight.me && o.shield?.jab;
-    if (jab?.swing && !(jab.done && jab.t > JAB.swing.hit + 0.14)) drawPunchTrail(jab, chestOf(o));
+    if (jab?.swing && jab.tool !== 'bat' && !(jab.done && jab.t > JAB.swing.hit + 0.14)) drawPunchTrail(jab, chestOf(o));
     if (gun) { if (loot) drawLoot(loot); fists(); }   // 위에서 보면 총이 쥔 손을 덮습니다
     if (tool) drawTheirs(o, hands, hot);
     if (o === fight.me && (o.tool || o.pitch)) drawMine(o, hands);
@@ -497,7 +497,7 @@ function drawBody(o, ink) {
   const size = BODY_K * (o.size ?? 1);
   ctx.rotate(o.angle);
   ctx.scale(size, size * (o.side ?? 1));
-  const stuck = o.how === 'thrown' && !o.pulled && o.stuck, sword = stuck && stuck !== 'dagger', mine = { ink: stuck && stuckKnife() === o ? COLOR.blue : COLOR.orange };   // 가슴에 꽂힌 내 칼. 손이 닿는 거리면 파래집니다
+  const stuck = o.how === 'thrown' && !o.pulled && o.stuck, sword = stuck && stuck !== 'dagger', mine = { ink: stuck && pickable === o ? COLOR.blue : COLOR.orange };   // 가슴에 꽂힌 내 칼. 손이 닿는 거리면 파래집니다
   const blade = id => {                       // 꽂힌 일본도. 몸 밑에 칼 전체를 그려 등 뒤로 나온 칼끝을 보이고, 몸통 위에 자루 쪽을 덧그립니다
     const { back, aside, turn } = skewered(o);
     ctx.save();
@@ -621,7 +621,7 @@ function drawItem(o) {                        // 바닥에 떨어진 칼과 총.
   ctx.rotate(o.angle);
   const up = HELD_SCALE * (1 + (o.hop ? 0.4 * Math.sin(Math.PI * Math.min(1, o.t / o.hop)) : 0));   // 튀어 오르면 커 보입니다
   ctx.scale(up, up);
-  withPen({ ink: stuckKnife() === o ? COLOR.blue : o.mine ? COLOR.orange : o.rounds === 0 ? COLOR.dead : COLOR.grey }, () => inHand(ctx, lying(o), o.rounds === 0 ? 1 : 0));
+  withPen({ ink: pickable === o ? COLOR.blue : o.mine ? COLOR.orange : o.rounds === 0 ? COLOR.dead : COLOR.grey }, () => inHand(ctx, lying(o), o.rounds === 0 ? 1 : 0));
   ctx.restore();
 }
 function drawWalls() {                        // 뒤집어도 둘레의 띠와 같은 먹색이라, 싸움터만 눈에 들어옵니다
@@ -641,7 +641,9 @@ function drawThumbs() {
   }
 }
 
+let pickable = null;                          // 지금 F로 집을 수 있는 무기. 한 장면에 한 번만 찾습니다
 function drawFight() {
+  pickable = stuckKnife();
   const k = world.scale * world.dpr, { me, foes } = fight;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.fillStyle = COLOR.white;
@@ -683,7 +685,7 @@ function drawFight() {
     ctx.translate(mix(from.x, to.x, k), mix(from.y, to.y, k));
     ctx.rotate(turnTo(aimAt(chestOf(me), from) - grip * 0.9, angle, k));
     ctx.scale(HELD_SCALE, HELD_SCALE);
-    withPen({ ink: toss.t < TOSS.pull ? COLOR.ink : COLOR.orange }, () => inHand(ctx, tool));
+    withPen({ ink: toss.t < TOSS.pull ? COLOR.ink : COLOR.orange }, () => inHand(ctx, spent(toss.prize) ? 'stump' : tool));
     ctx.restore();
   }
   if (up) mine(drawHead);
