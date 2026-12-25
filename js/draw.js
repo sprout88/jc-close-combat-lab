@@ -657,9 +657,9 @@ function drawThumbs() {
 }
 
 /* 반격 판정 보기: 나를 두른 원은 반격할 수 있는 거리(RULES.chase)입니다. 적마다 머리의 가운데까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
-   머리 위 막대는 시간이고, 세로줄이 지금입니다. 당기기(회색), 뻗기(빨강), 거두기(연한 회색), 그 위에 팔이 실제로 열려 있는 시간(파랑)을 덮어 칠합니다.
+   머리 위 막대는 시간이고, 세로줄이 지금입니다. 당기기(회색), 뻗기(빨강), 거두기(노랑), 그 위에 팔이 실제로 열려 있는 시간(파랑)을 덮어 칠합니다.
    거둔 뒤에도 열릴 수 있으면(RULES.linger) 그만큼 빈 칸이 붙고, 늦게 열리기 시작하면(RULES.ripe) 그때에 파란 금이 섭니다. */
-const JUDGE = { sec: 90, tall: 9 };           // 1초의 길이, 막대의 높이
+const JUDGE = { sec: 90, tall: 9, back: '#ffc800' };   // 1초의 길이, 막대의 높이, 거두는 때의 색
 function drawJudge() {
   const { foes } = fight, mine = uprightHead(), line = (a, b, color, width, dash = []) => { ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); };
   const say = (text, x, y, color) => { ctx.strokeStyle = COLOR.white; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y); };
@@ -681,8 +681,8 @@ function drawJudge() {
     box(-0.03, end + 0.03, COLOR.white, 3);
     box(0, wind, COLOR.grey);
     box(wind, hit, COLOR.red);
-    box(hit, hit + back, COLOR.dead);
-    if (RULES.auto && till > back) { ctx.strokeStyle = COLOR.dead; ctx.lineWidth = 2; ctx.strokeRect(at(hit + back), y + 1, (till - back) * JUDGE.sec, JUDGE.tall - 2); }
+    box(hit, hit + back, JUDGE.back);
+    if (RULES.auto && till > back) { ctx.strokeStyle = JUDGE.back; ctx.lineWidth = 2; ctx.strokeRect(at(hit + back), y + 1, (till - back) * JUDGE.sec, JUDGE.tall - 2); }
     box(...blue, COLOR.blue);
     if (RULES.auto && from > 0) box(hit + from - 0.01, hit + from + 0.01, COLOR.blue, 3);
     const now = act?.phase === 'wind' ? act.t : act?.phase === 'out' ? wind + act.t : after && hit + after.t <= end ? hit + after.t : null;
