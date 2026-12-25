@@ -207,7 +207,7 @@ function gutOn(dt) {
   next();
 }
 /* 손목 찢기: 칼을 쥐고 파란 팔에 Q를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
-   버티는 것을 부들부들 끌다가(bite), 확 찢어 끊고 놓아줍니다(slash). 적은 그 팔을 영영 못 쓰고 피를 흘립니다(hurtArm).
+   버티는 것을 부들부들 끌다가(bite), 확 찢어 끊고 놓아줍니다(slash). 칼에 베인 것과 같이 깎이고 피를 흘리며(wound), 그 팔은 영영 못 씁니다(hurtArm).
    업어치기와 달리 다른 적의 파란 팔은 꺼지지 않아 이어서 그을 수 있습니다. */
 const CUT = { pull: 0.13, bite: 0.31, slash: 0.38, end: 0.52, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 버티던 것이 터지는 때, 다 찢는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
 function bladeOnArm(at, angle, foe) {
@@ -250,7 +250,9 @@ function cutOn(dt) {
   }
   if (!w.done && w.t >= CUT.slash) {
     w.done = true;
-    hurtArm(foe, side, turn, true);           // 손목을 찢고 놓아줍니다. 그 팔은 영영 못 씁니다
+    wound(foe);                               // 칼에 베인 것과 같이 즉발로 하나 깎고 피를 흘리게 합니다
+    if (--foe.hp <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); }
+    else hurtArm(foe, side, turn, true);      // 손목을 찢고 놓아줍니다. 그 팔은 영영 못 씁니다
   }
   if (w.t < CUT.end) return;
   me.cut = null;
