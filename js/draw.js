@@ -757,9 +757,9 @@ function drawJudge() {
   Object.assign(ctx, { font: "15px 'Do Hyeon', sans-serif", textAlign: 'center', textBaseline: 'middle', lineCap: 'butt' });
   ctx.strokeStyle = COLOR.blue;
   ctx.lineWidth = 2;
-  ctx.stroke(disc(mine.x, mine.y, reachR()));
   for (const foe of foes) {
-    const fist = fistOf(foe), near = gapTo(foe) < reachR();
+    const fist = fistOf(foe), near = gapTo(foe) < 0;
+    ctx.stroke(disc(fist.x, fist.y, counterR(foe)));   // 그 적의 반격 원. 내 가슴이 안에 들어야 합니다
     line(mine, fist, near ? COLOR.blue : COLOR.grey, 2);
     paint(ctx, disc(fist.x, fist.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
@@ -778,11 +778,11 @@ function drawJudge() {
   }
   ctx.restore();
 }
-/* 반격 원: 공격을 다 뻗은 적의 주먹 둘레에 원이 생깁니다. 반격할 수 있는 동안(RULES.gape)만 있고, 내 가슴(작은 점)이 그 안에 들어가면 팔이 파래져 반격할 수 있습니다.
+/* 반격 원: 공격을 다 뻗은 적의 주먹 둘레에, 주먹에서 그 적의 머리까지를 반지름으로 원이 생깁니다. 반격할 수 있는 동안(RULES.gape)만 있고, 내 가슴(작은 점)이 그 안에 들어가면 팔이 파래져 반격할 수 있습니다.
    원 밖으로 멀어지거나 시간이 지나면 꺼집니다. 그 공격에 내가 맞았으면 생기지 않습니다. 총 든 적은 늘 겨누고 있어서, 가까이 가면 총 쥔 손 둘레에 늘 있습니다 */
 function counterZone(foe) {                   // [원의 가운데, 반지름, 지금 반격할 수 있는지]. 원이 없으면 null
   if (foe.caught || foe.fly || foe.down || foe.stun) return null;
-  const at = fistOf(foe), r = reachR() + handR(foe), open = foe.open > 0;
+  const at = fistOf(foe), r = counterR(foe), open = foe.open > 0;   // 반지름은 그 적의 주먹에서 머리까지입니다
   if (foe.type === 'gun') return foe.act?.phase === 'out' || dist(chestOf(fight.me), at) > r * 1.6 ? null : [at, r, open];
   return open || (reaching(foe) && foe.act?.phase === 'back') ? [at, r, open] : null;
 }

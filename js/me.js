@@ -122,10 +122,11 @@ const acting = () => { const { me } = fight; return !!(me.blow || me.hurl || me.
    옆으로 비키면 주먹이 곁에 남아 있지만, 뒤로 물러나면 거두는 주먹이 곧 멀어집니다. */
 const fistOf = foe => armsOf(foe)[foe.open ? foe.openHand : foe.after?.hand ?? foe.hand].hand;
 const reachR = () => RULES.arm + FIST_R;
-const gapTo = foe => dist(chestOf(fight.me), fistOf(foe)) - handR(foe);
+const counterR = foe => dist(fistOf(foe), foeHead(foe));   // 반격 원의 반지름: 그 적의 주먹에서 머리까지
+const gapTo = foe => dist(chestOf(fight.me), fistOf(foe)) - counterR(foe);   // 내 가슴이 반격 원 밖으로 벗어난 거리. 0보다 작으면 원 안입니다
 function blueNear(fits = () => true) {
   const head = headOf(fight.me), off = foe => dist(head, fistOf(foe)) - handR(foe);   // 마우스가 어디에 있든, 내 머리에서 가장 가까운 파란 손입니다
-  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && gapTo(f) < reachR() && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
+  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && gapTo(f) < 0 && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
 }
 function letLoose() {                         // 반격은 다 뻗은 손발을 거두는 것을 기다리지 않습니다
   const { me } = fight;
@@ -180,7 +181,7 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
   if (foe.type === 'gun') {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
     if (act?.phase === 'out') return [false, '쏘는 중'];
     if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
-    if (far >= reachR()) return [false, `멀음 (${Math.floor(far - reachR()) + 1} 더 가까이)`];
+    if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
     return [true, '겨눈 팔'];
   }
   if (act?.phase === 'wind') return [false, '당기는 중'];
@@ -192,7 +193,7 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
     if (after.opened !== undefined || after.t >= RULES.gape) return [false, '반격 시간 지남'];
   }
   if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
-  if (far >= reachR()) return [false, `멀음 (${Math.floor(far - reachR()) + 1} 더 가까이)`];
+  if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
   return [true, '반격 가능'];
 }
 function ripen(foe, dt) {
@@ -203,7 +204,7 @@ function ripen(foe, dt) {
     if (after.opened !== undefined && foe.open) after.shut = after.t;
   }
   if (foe.left && foe.left !== now) foe.left = null;   // 다음 공격이나 재장전에서는 다시 열립니다
-  if (foe.open && now && gapTo(foe) >= reachR() && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
+  if (foe.open && now && gapTo(foe) >= 0 && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
   if (!ripeness(foe)[0]) return;
   if (load || foe.type === 'gun') { if (!foe.open) openUp(foe); Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }   // 총 든 적은 닿아 있는 동안 계속 파랗고, 벗어나면 곧 꺼집니다
   openUp(foe);
