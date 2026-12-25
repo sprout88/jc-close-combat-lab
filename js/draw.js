@@ -299,12 +299,13 @@ function lameInk(o, side) {                   // 못 쓰는 팔은 옅은 노란
   const glow = 0.5 - 0.5 * Math.cos((LAME.pain - o.pain) * TAU * PAIN_INK.beat), fade = Math.min(1, o.pain / 0.25);   // 끝날 때는 늘 켜진 색으로 스며듭니다
   return `color-mix(in srgb, ${PAIN_INK.glow} ${Math.round(mix(1, 0.45 + 0.55 * glow, fade) * 100)}%, ${COLOR.dead})`;
 }
-function drawLodged(at, angle, tool) {        // 몸에 꽂힌 내 단검이나 일본도. 자루만 보입니다
+function drawLodged(at, angle, tool, rounds) { // 몸에 꽂힌 내 단검이나 일본도. 단검은 자루만, 일본도는 칼 전체가 몸을 꿰뚫어 보이고, 부러진 일본도는 남은 토막이 보입니다
+  const id = tool !== 'katana' ? 'hilt' : rounds === 0 ? BREAK.katana.stub : 'katana';
   ctx.save();
   ctx.translate(at.x, at.y);
-  ctx.rotate(angle + 0.3);
+  ctx.rotate(angle + (tool === 'katana' ? 0 : 0.3));
   ctx.scale(HELD_SCALE, HELD_SCALE);
-  withPen({ ink: COLOR.orange }, () => inHand(ctx, tool === 'katana' ? 'longHilt' : 'hilt'));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, id));
   ctx.restore();
 }
 function drawLameArm(o, side) {
@@ -451,7 +452,7 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
 }
 function drawArms(o) {                        // 판정이 있는 맨주먹과 무기
   if (o.down) {                               // 넘어져도 무기는 쥐고 있던 손에 있습니다. 뒤로 누우면 좌우가 뒤집힙니다
-    if (o.lodged) drawLodged(beside(o, o.down.angle, 12 * BODY_K, 0), o.lodged.angle, o.lodged.tool);   // 누운 몸통에 꽂힌 칼
+    if (o.lodged) drawLodged(beside(o, o.down.angle, 12 * BODY_K, 0), o.lodged.angle, o.lodged.tool, o.lodged.rounds);   // 누운 몸통에 꽂힌 칼
     if (!o.def.tool) return;
     const side = o.hand * (Math.cos(o.down.angle - o.angle) < 0 ? -1 : 1), [x, y] = downPose(o.down).arms[side > 0 ? 1 : 0][1], at = beside(o, o.down.angle, x * BODY_K, y * BODY_K);
     ctx.save();
@@ -465,7 +466,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   const hands = handsOf(o, chestOf(o)), hot = hotOf(o), tool = o.def?.tool;
   sized(ctx, o, () => {
     for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
-    if (o.lodged) drawLodged(hiltAt(o), o.lodged.angle, o.lodged.tool);
+    if (o.lodged) drawLodged(hiltAt(o), o.lodged.angle, o.lodged.tool, o.lodged.rounds);
     if (o.open) drawOpenArm(o);
     const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : plainFill(o)); };
     const jab = o === fight.me && o.shield?.jab;
@@ -564,7 +565,7 @@ function drawBody(o, ink) {
   const size = BODY_K * (o.size ?? 1);
   ctx.rotate(o.angle);
   ctx.scale(size, size * (o.side ?? 1));
-  const stuck = o.how === 'thrown' && !o.pulled && o.stuck, sword = stuck && stuck !== 'dagger', mine = { ink: stuck && pickable === o ? COLOR.blue : COLOR.orange };   // 가슴에 꽂힌 내 칼. 손이 닿는 거리면 파래집니다
+  const stuck = o.how === 'thrown' && !o.pulled && o.stuck, stump = stuck === 'katana' && o.rounds === 0, sword = stuck && stuck !== 'dagger' && !stump, mine = { ink: stuck && pickable === o ? COLOR.blue : COLOR.orange };   // 가슴에 꽂힌 내 칼. 손이 닿는 거리면 파래집니다
   const blade = id => {                       // 꽂힌 일본도. 몸 밑에 칼 전체를 그려 등 뒤로 나온 칼끝을 보이고, 몸통 위에 자루 쪽을 덧그립니다
     const { back, aside, turn } = skewered(o);
     ctx.save();
@@ -578,10 +579,10 @@ function drawBody(o, ink) {
   if (sword && o.impale && o.t < DROP_TIME) blade('katana');
   const pose = o.maim ? maimed(o, poseOf(o)) : poseOf(o);
   withPen({ ink }, () => sprawl(pose, () => { if (o.slash) drawSlash(pose.torso, o.slash); if (o.nick) drawNick(pose.arms[1]); if (sword) blade(stuck === 'katana' ? 'longHilt' : stuck); }));
-  if (stuck === 'dagger') {
-    ctx.rotate(0.3);
+  if (stuck === 'dagger' || stump) {         // 단검은 자루만, 부러진 일본도는 남은 토막이 보입니다
+    ctx.rotate(stump ? 0 : 0.3);
     ctx.scale(HELD_SCALE / size, HELD_SCALE / size);
-    withPen(mine, () => inHand(ctx, 'hilt'));
+    withPen(mine, () => inHand(ctx, stump ? BREAK.katana.stub : 'hilt'));
   }
   ctx.restore();
 }
