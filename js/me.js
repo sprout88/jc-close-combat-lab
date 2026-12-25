@@ -124,7 +124,7 @@ const armSide = foe => foe.open ? foe.openHand : foe.after?.hand ?? foe.hand;   
 const fistOf = foe => armsOf(foe)[armSide(foe)].hand;
 /* 반격 띠: 빗나간 팔의 어깨에서 주먹까지를 따라, 양끝이 둥근 띠(폭 BAND의 두 배)가 깔립니다. 내 가슴이 그 띠 안에 있으면 그 팔을 잡을 수 있습니다.
    팔 옆에 붙어 있으면 주먹 쪽이든 팔꿈치 쪽이든 되고, 팔에서 멀거나 주먹 앞 허공이면 안 됩니다. 길게 뻗는 무기일수록 띠도 깁니다 */
-const BAND = 42;
+const BAND = 60;
 const armLine = foe => { const arm = armsOf(foe)[armSide(foe)]; return [arm.shoulder, arm.hand]; };
 const reachR = () => RULES.arm + FIST_R;
 const gapTo = foe => { const [a, b] = armLine(foe); return offLine(chestOf(fight.me), a, b) - BAND; };   // 내 가슴이 반격 띠 밖으로 벗어난 거리. 0보다 작으면 띠 안입니다
