@@ -387,7 +387,7 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   ctx.rotate(mySlant(o));
   ctx.scale(up * tip, up);
   if (stuck) ctx.translate(6, 0);             // 박힌 동안은 자루만 보입니다
-  withPen({ ink: COLOR.orange, left: leftOf(o) }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0));
   ctx.restore();
   if (o.tool === 'katana' && !o.swing && !o.pitch && encased(o) > 0) drawSheath(o);
   if (o.shot?.t < 0.08 && !o.kick) { const { angle } = gripOf(o); drawFlash(polar(grip, angle, MUZZLE), angle, COLOR.orange, o.shot.t / 0.08); }
@@ -606,17 +606,13 @@ function drawGhost({ a, b, r, age }) {        // 지나온 자리에만 남는 �
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
-const leftOf = ({ tool, rounds }) => {         // 무기에 남은 총탄이나 내구도의 비율. 부러진 일본도는 더 닳지 않아 꽉 찬 색입니다
-  if (!counted(tool) || RULES.endless || rounds === undefined || tool === 'katana' && rounds <= 0) return 1;
-  return clamp(rounds / FOES[TYPE_OF[tool]].ammo, 0, 1);
-};
 const lying = o => o.tool === 'pistol' ? 'laid' : spent(o) ? 'stump' : o.tool;   // 손을 떠난 총은 옆으로 눕습니다
 function drawShot(s) {
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(s.angle + (s.spin ?? 0));
   ctx.scale(HELD_SCALE, HELD_SCALE);
-  withPen({ ink: COLOR.orange, left: leftOf(s) }, () => inHand(ctx, s.rounds < 0 ? 'stump' : s.tool === 'katana' ? 'katana' : lying(s), s.rounds === 0 ? 1 : 0));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, s.rounds < 0 ? 'stump' : s.tool === 'katana' ? 'katana' : lying(s), s.rounds === 0 ? 1 : 0));
   ctx.restore();
 }
 
@@ -626,7 +622,7 @@ function drawItem(o) {                        // 바닥에 떨어진 칼과 총.
   ctx.rotate(o.angle);
   const up = HELD_SCALE * (1 + (o.hop ? 0.4 * Math.sin(Math.PI * Math.min(1, o.t / o.hop)) : 0));   // 튀어 오르면 커 보입니다
   ctx.scale(up, up);
-  withPen({ ink: pickable === o ? COLOR.blue : o.mine ? COLOR.orange : o.rounds === 0 ? COLOR.dead : COLOR.grey, left: leftOf(o) }, () => inHand(ctx, lying(o), o.rounds === 0 ? 1 : 0));
+  withPen({ ink: pickable === o ? COLOR.blue : o.mine ? COLOR.orange : o.rounds === 0 ? COLOR.dead : COLOR.grey }, () => inHand(ctx, lying(o), o.rounds === 0 ? 1 : 0));
   ctx.restore();
 }
 function drawWalls() {                        // 뒤집어도 둘레의 띠와 같은 먹색이라, 싸움터만 눈에 들어옵니다
