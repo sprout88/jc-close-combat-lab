@@ -80,6 +80,16 @@ function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 �
 
 /* ───────── 한 걸음 ───────── */
 const stopped = () => fight.away || fight.tuning || !fight.on;
+const WOUND = { time: 0.7, fade: 0.3 };       // 깎인 칸이 켜져 있는 시간과, 그 끝에 꺼지는 시간
+function runWounds(dt) {                      // 이어서 맞으면 그동안 깎인 칸이 모두 켜져 있습니다
+  for (const foe of fight.foes) {
+    if (foe.hp < (foe.last ?? foe.full)) foe.sore = WOUND.time;
+    else foe.sore = Math.max(0, (foe.sore ?? 0) - dt);
+    foe.last = foe.hp;
+    if (!foe.sore || foe.hp > foe.shown) foe.shown = foe.hp;
+    else foe.shown ??= foe.full;
+  }
+}
 function tickFight(dt) {
   const { tap, kick: foot, hand, pick } = trigger, paused = (fight.away || fight.tuning) && !fight.lost;   // 패널을 만지느라 멈춘 동안 누른 키는 버립니다
   trigger.tap = false;
@@ -110,6 +120,7 @@ function tickFight(dt) {
   swingHit();
   runShots(dt);
   runBodies(dt);
+  runWounds(dt);
 }
 addEventListener('blur', () => { fight.away = true; });
 addEventListener('focus', () => { fight.away = false; });

@@ -445,14 +445,34 @@ function drawFist({ x, y }, fill) {          // 테는 바깥쪽에만 또렷하
   ctx.lineWidth = 2.2;
   ctx.stroke(disc(x, y, FIST_R + 1.1));
 }
-const FADE = [0.68, 0.42, 0.2, 0.08, 0];     // 앞으로 버티는 수(1, 2, 3, 4, 5 이상)에 따라 머리의 먹이 옅어지는 정도. 옅을수록 곧 쓰러집니다
+/* 적의 체력: 머리 안의 원이 버티는 수만큼 칸으로 나뉘어 있고, 깎이면 시계 방향의 끝에서부터 한 칸씩 사라집니다. 방금 깎인 칸은 옅은 빨강으로 켜졌다가(WOUND) 꺼집니다. 다 찬 때의 칸은 흐리게 남겨 둡니다. */
+const LIFE = { r: 13.5, gap: 1.6, empty: 0.16, sore: '#ff7a7a' };   // 원의 반지름, 칸 사이의 틈, 빈 칸의 짙기, 방금 깎인 칸의 색
+function drawLife(o, { x, y }) {
+  const { hp, full, shown = hp, sore = 0 } = o, step = TAU / full, gap = full > 1 ? Math.min(LIFE.gap, LIFE.r * step * 0.25) : 0;
+  const cells = (from, till, color, alpha) => {
+    if (till <= from) return;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = from; i < till; i++) {       // 틈의 너비가 안팎으로 같도록, 칸의 꼭짓점을 가운데에서 조금 밀어 냅니다
+      const a = i * step - TAU / 4, mid = a + step / 2, tip = full > 1 ? polar(vec(x, y), mid, Math.min(gap / 2 / Math.sin(Math.min(step, Math.PI) / 2), LIFE.r * 0.4)) : vec(x, y), trim = gap / 2 / LIFE.r;
+      ctx.moveTo(tip.x, tip.y);
+      ctx.arc(x, y, LIFE.r, a + trim, a + step - trim);
+      ctx.closePath();
+    }
+    ctx.fill();
+  };
+  const left = Math.max(0, hp);
+  cells(left, full, pen.paper, LIFE.empty);
+  cells(0, left, pen.paper, 1);
+  cells(left, Math.min(full, shown), LIFE.sore, Math.min(1, sore / WOUND.fade));
+  ctx.globalAlpha = 1;
+}
 function drawHead(o) {
   const head = headOf(o);
   sized(ctx, o, () => paint(ctx, disc(head.x, head.y, HEAD_R), o === fight.me ? (o.flash ? COLOR.red : COLOR.orange) : o.flash || o.dead ? COLOR.dead : COLOR.ink, 6.5));
   if (o === fight.me) return;
-  ctx.globalAlpha = FADE[Math.min(o.hp, FADE.length) - 1] ?? 0;
-  paint(ctx, disc(head.x, head.y, HEAD_R), pen.paper, 0);
-  ctx.globalAlpha = 1;
+  if (!o.dead) sized(ctx, o, () => drawLife(o, head));
 }
 
 function drawSlash([back, front], way) {      // 등이나 가슴에 비스듬히 그어진 상처. 몸이 갈라져 보이지 않게 몸통 가장자리까지는 닿지 않고, 양 끝이 뾰족합니다
