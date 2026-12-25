@@ -119,7 +119,7 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   foe.hp = cut ? 0 : foe.hp - 1;
   foe.flash = 0.12;
   if (foe.act?.phase !== 'out') {
-    foe.push = polar(vec(0, 0), angle, 20);
+    foe.push = polar(vec(0, 0), angle, 40);   // PUSH_K를 곱하면 20만큼 밀립니다
     Object.assign(foe, { stun: foe.def.daze, act: null, turn: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0 });
   }
   sparkAt(at, angle, 5, COLOR.ink);
