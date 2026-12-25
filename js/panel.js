@@ -123,6 +123,13 @@ function loadTune() {
     if (base) remember(BASE_KEY, JSON.stringify(base));
     kept.moved = 12;
   }
+  if (!(kept.moved >= 13)) {                  // 내 팔 길이의 처음 값을 75로 줄이면서, 손대지 않은 예전 처음 값(맨손인 적의 팔 길이)만 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    for (const own of [kept, base]) if (own?.lab && [104, own.fist?.reach].includes(own.lab.arm)) own.lab.arm = RULES.arm;
+    if (base) remember(BASE_KEY, JSON.stringify(base));
+    kept.moved = 13;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
