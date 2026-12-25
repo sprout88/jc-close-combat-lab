@@ -80,8 +80,8 @@ function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 �
 
 /* ───────── 한 걸음 ───────── */
 const stopped = () => fight.away || fight.tuning || !fight.on;
-const WOUND = { time: 0.7, fade: 0.3 };       // 깎인 칸이 켜져 있는 시간과, 그 끝에 꺼지는 시간
-function runWounds(dt) {                      // 이어서 맞으면 그동안 깎인 칸이 모두 켜져 있습니다
+const WOUND = { time: 0.7, fade: 0.3 };       // 깎인 겹이 켜져 있는 시간과, 그 끝에 꺼지는 시간
+function runWounds(dt) {                      // 이어서 맞으면 그동안 깎인 겹이 모두 켜져 있습니다
   for (const foe of fight.foes) {
     if (foe.hp < (foe.last ?? foe.full)) foe.sore = WOUND.time;
     else foe.sore = Math.max(0, (foe.sore ?? 0) - dt);
