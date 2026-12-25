@@ -59,12 +59,12 @@ const BREAK = {                               // tip과 stub은 날아가는 끝
 const SCRAP = [BREAK.katana.tip, BREAK.bat.tip, BREAK.bat.stub];            // 부러져 나온 조각. 집을 수 없습니다
 const STUBBY = 0.62;                          // 부러진 칼을 휘두를 때 손이 나가는 거리의 비율. 날이 짧은 만큼 몸 가까이에서 휘두릅니다
 const edgeId = () => broken() ? 'nub' : 'edge';
-const spent = ({ tool, rounds }) => tool in BREAK && rounds <= 0 && !RULES.endless;   // 다 써서 부러질(부러진) 무기
+const spent = ({ tool, rounds }) => tool in BREAK && rounds <= 0 && !cheating('endless');   // 다 써서 부러질(부러진) 무기
 const broken = () => fight.me.tool === 'katana' && spent(fight.me);
 const splintered = () => fight.me.tool === 'bat' && spent(fight.me);
 function wear() {
   const { me } = fight;
-  if (!(me.tool in BREAK) || RULES.endless || me.rounds <= 0 || --me.rounds > 0) return;
+  if (!(me.tool in BREAK) || cheating('endless') || me.rounds <= 0 || --me.rounds > 0) return;
   snapOff(me.tool, myGrip(me, handsOf(me, chestOf(me))), mySlant(me));
 }
 function snapOff(tool, grip, angle) {

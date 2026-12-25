@@ -9,12 +9,9 @@ function setNight(on) {
 }
 const ACTS = {
   retry: callFoes,
-  knife: () => takeTool('dagger'),
-  katana: () => takeTool('katana'),
-  bat: () => takeTool('bat'),
-  pistol: () => takeTool('pistol'),
+  next: goOn,
   lab: () => setLab(!lab.on),
-  panel: () => setPanel($('panel').hidden),
+  panel: () => setPanel(!panelOpen),
   night: () => setNight(!mood.night),
   sound: () => setMuted(!muted),
 };
@@ -60,6 +57,7 @@ setNight(recall(NIGHT_KEY) === '1');
 mood.k = mood.night ? 1 : 0;
 resize();
 showTools();
-callFoes();
+for (const b of $('arms').children) b.addEventListener('click', () => askTool(b.dataset.tool || null));
+setMode(['rooms', 'endless'].find(mode => mode === recall(MODE_KEY)) ?? 'lab');
 new ResizeObserver(() => { resize(); draw(); }).observe($('stage'));
 requestAnimationFrame(frame);

@@ -16,7 +16,7 @@ const melee = () => !!fight.me.tool && fight.me.tool !== 'pistol';   // 칼이�
 const counted = tool => tool === 'pistol' || tool in BREAK;   // 쓸 수 있는 수가 정해진 무기
 const armed = foe => !!foe.def.tool;          // 뺏을 무기를 든 적
 const steelAngle = (p, tool = fight.me.tool) => fight.me.angle - (tool === 'katana' ? 0.16 : tool === 'bat' ? 0.4 : 0.5) * (1 - p);   // 쥔 칼이나 몽둥이의 방향. 겨눌 때는 안쪽을 보고, 찌르면 곧아집니다
-const worth = (tool, rounds = 0) => tool !== fight.me.tool || !RULES.endless && rounds > fight.me.rounds;   // 쥔 것과 바꿀 만한 무기인지. 같은 무기는 더 오래 쓸 수 있을 때만입니다
+const worth = (tool, rounds = 0) => tool !== fight.me.tool || !cheating('endless') && rounds > fight.me.rounds;   // 쥔 것과 바꿀 만한 무기인지. 같은 무기는 더 오래 쓸 수 있을 때만입니다
 // 지금 F로 집을 수 있는 무기. 쓰러진 적에게 꽂혔거나 바닥에 떨어진 것입니다. 파랗게 보입니다. 빈 총은 맨 나중이고, 무기를 쥐고 있으면 바꿀 것 없는 같은 무기는 빼고 봅니다
 function stuckKnife() {
   const me = fight.me;
@@ -124,7 +124,7 @@ function pitchOn(dt) {
   me.angle = w.angle + twist * pitchPose(w).twist;
   if (t < out && w.t >= out) {
     const chest = chestOf(me), from = polar(chest, w.angle, 70);   // 날아가는 길은 가슴에서부터 살펴서, 바짝 붙은 적도 맞습니다
-    fight.shots.push({ mine: true, tool: w.tool, rounds: counted(w.tool) ? me.rounds - (w.tool !== 'pistol' && !RULES.endless ? 1 : 0) : undefined, from, to: polar(from, w.angle, STEEL.far), angle: w.angle, t: 0, time: fly, x: chest.x, y: chest.y });
+    fight.shots.push({ mine: true, tool: w.tool, rounds: counted(w.tool) ? me.rounds - (w.tool !== 'pistol' && !cheating('endless') ? 1 : 0) : undefined, from, to: polar(from, w.angle, STEEL.far), angle: w.angle, t: 0, time: fly, x: chest.x, y: chest.y });
     me.tool = null;
     w.tool === 'katana' ? sound.slash() : sound.swing();
   }
@@ -132,10 +132,19 @@ function pitchOn(dt) {
   Object.assign(me, { angle: w.angle, pitch: null });
   next();
 }
-function takeTool(tool) {                     // 위쪽 단추로 무기를 꺼내 쥐고, 같은 것을 쥐고 있으면 넣습니다. 꺼낸 권총은 가득 차 있습니다. 때리거나 메치는 도중에는 바꾸지 않습니다
-  const me = fight.me;
-  if (fight.lost || holding() || me.shield || acting()) return;
-  me.tool = me.tool === tool ? null : tool;
+/* 실험실에서 고른 무기를 쥡니다. 꺼낸 무기는 가득 차 있습니다. 때리거나 메치는 도중에 골랐으면 손이 비는 대로 바꾸고(play.want), 쓰러져 있으면 그 무기로 다시 시작합니다. */
+function askTool(tool) {
+  play.picked = tool;
+  if (fight.lost) { callFoes(); return; }
+  play.want = { tool };
+  takeTool();
+}
+function takeTool() {
+  const { me } = fight, { want } = play;
+  if (!want || fight.lost || holding() || me.shield || acting()) return;
+  play.want = null;
+  if (me.tool === want.tool) return;
+  me.tool = want.tool;
   Object.assign(me, { rounds: FOES[TYPE_OF[me.tool]]?.ammo ?? 0, shot: null, raise: me.tool === 'pistol' && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
 }

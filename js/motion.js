@@ -285,8 +285,7 @@ function showLab() {
 function setLab(on) {
   if (on === lab.on) return;
   if (on) {
-    lab.kept = { rules: { ...RULES }, zoom: fight.zoom, tool: fight.me.tool, rounds: fight.me.rounds, panel: !$('panel').hidden };
-    $('panel').hidden = true;                 // 연 것을 기억하는 setPanel은 쓰지 않습니다
+    lab.kept = { rules: { ...RULES }, zoom: fight.zoom, tool: fight.me.tool, rounds: fight.me.rounds };
     $('hold').hidden = true;
     Object.assign(RULES, { rush: 0, immortal: false, endless: false });
     fight.zoom = lab.zoom;
@@ -294,11 +293,11 @@ function setLab(on) {
   lab.on = on;
   document.body.classList.toggle('lab', on);
   $('lab').hidden = $('labBar').hidden = !on;
-  for (const b of document.querySelectorAll('[data-act=lab]')) { b.ariaPressed = String(on); b.textContent = on ? '게임으로' : '모션 랩'; }
+  showSides();
+  for (const b of document.querySelectorAll('[data-act=lab]')) { b.ariaPressed = String(on); b.textContent = on ? '실험실로' : '모션 랩'; }
   if (on) { resize(); labPick(lab.i); return; }
   Object.assign(RULES, lab.kept.rules);       // 게임은 쥐고 있던 무기 그대로 처음부터 다시 대치합니다
   fight.zoom = lab.kept.zoom;
-  $('panel').hidden = !lab.kept.panel;
   release();
   resize();
   fight.lost = false;

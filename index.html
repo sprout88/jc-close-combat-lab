@@ -14,13 +14,10 @@
 
 <header id="top">
   <h1>JC Close Combat Lab</h1>
+  <nav id="modes" aria-label="놀이 고르기"><button data-mode="lab">실험실</button><button data-mode="rooms">교전 테스트</button><button data-mode="endless">무한 전투</button></nav>
+  <button data-act="panel">조절판</button>
   <button data-act="lab">모션 랩</button>
-  <button data-act="panel">적 조절</button>
-  <button data-act="retry">다시 부르기</button>
-  <button data-act="knife">칼 들기</button>
-  <button data-act="katana">일본도 들기</button>
-  <button data-act="bat">몽둥이 들기</button>
-  <button data-act="pistol">권총 들기</button>
+  <button data-act="retry">다시 하기</button>
   <div id="tools">
     <span class="step" id="gameSpeed">빠르기 <button aria-label="느리게">◀</button><b></b><button aria-label="빠르게">▶</button></span>
     <span class="step" id="zoom">확대 <button aria-label="작게">◀</button><b></b><button aria-label="크게">▶</button></span>
@@ -33,6 +30,12 @@
   <div id="stage">
     <canvas id="arena" aria-label="위에서 내려다본 싸움터. WASD로 움직이고, 마우스가 있는 쪽을 보며, 클릭해서 때립니다."></canvas>
     <p id="hold" role="status" hidden></p>
+    <div id="banner" role="status"><strong id="bannerTitle"></strong><span id="bannerText"></span></div>
+    <section id="card" aria-label="결과" hidden>
+      <strong id="cardTitle"></strong>
+      <p id="cardText"></p>
+      <div><button id="cardNext" data-act="next"></button><button id="cardAgain" data-act="retry"></button></div>
+    </section>
   </div>
 
   <footer id="hud">
@@ -41,6 +44,7 @@
     <dl>
       <div hidden><dt>총탄</dt><dd id="ammo"></dd></div>
       <div><dt>맞은 횟수</dt><dd id="hurt"></dd></div>
+      <div class="big" hidden><dt>방</dt><dd id="goal"></dd></div>
       <div class="big"><dt>남은 적</dt><dd id="left"></dd></div>
     </dl>
   </footer>
@@ -54,30 +58,44 @@
       <span class="choose" id="labZoom"><button aria-label="작게">−</button><b></b><button aria-label="크게">＋</button></span>
       <label class="check"><input type="checkbox" id="labLeft" autocomplete="off">상대가 왼손으로</label>
       <label class="check"><input type="checkbox" id="labChain" autocomplete="off">이어서 다음 동작</label>
-      <span class="tip by-key">Space 재생 · ←→ 한 장면 · ↑↓ 다른 동작 · Esc 게임으로</span>
+      <span class="tip by-key">Space 재생 · ←→ 한 장면 · ↑↓ 다른 동작 · Esc 실험실로</span>
     </div>
   </section>
 </main>
 
 <aside id="lab" aria-label="동작 목록" hidden><div id="labList"></div></aside>
 
-<aside id="panel" aria-label="적 조절" hidden>
+<aside id="mine" class="side" aria-label="나" hidden>
+  <h2>무기</h2>
+  <div id="arms" role="group" aria-label="쥘 무기"><button data-tool="">맨손</button><button data-tool="dagger">칼</button><button data-tool="katana">일본도</button><button data-tool="bat">몽둥이</button><button data-tool="pistol">권총</button></div>
+  <h2>내 몸</h2>
+  <div id="bodyKnobs"></div>
+  <label class="check"><input type="checkbox" id="immortal" autocomplete="off">무적</label>
+  <label class="check"><input type="checkbox" id="endless" autocomplete="off">내구도와 총알 무한</label>
+  <h2>반격과 붙잡기</h2>
+  <div id="gripKnobs"></div>
+  <div class="foot"><button id="resetMine">나만 되돌리기</button></div>
+</aside>
+
+<aside id="panel" class="side" aria-label="적" hidden>
   <h2>나올 적</h2>
   <div id="countKnobs"></div>
   <button id="callFoes" class="call">적 다시 부르기</button>
-  <h2>반격 판정</h2>
-  <label class="check"><input type="checkbox" id="guide" autocomplete="off">공격 예고와 반격 원 보기 (G)</label>
-  <label class="check"><input type="checkbox" id="debug" autocomplete="off">반격 판정 보기 (V)</label>
-  <p class="legend"><i class="wind"></i>당기기 <i class="out"></i>뻗기 <i class="back"></i>거두기 <i class="open"></i>반격 가능</p>
-  <div id="counterKnobs"></div>
   <h2>적마다의 값</h2>
   <div id="foeTabs"></div>
   <div id="foeKnobs"></div>
-  <h2>전체</h2>
+  <h2>적 전체</h2>
   <div id="ruleKnobs"></div>
-  <label class="check"><input type="checkbox" id="immortal" autocomplete="off">나는 무적</label>
-  <label class="check"><input type="checkbox" id="endless" autocomplete="off">내구도 무한 (총알, 일본도, 몽둥이)</label>
+  <h2>보기</h2>
+  <label class="check"><input type="checkbox" id="guide" autocomplete="off">공격 예고와 반격 원 (G)</label>
+  <label class="check"><input type="checkbox" id="debug" autocomplete="off">반격 판정 (V)</label>
+  <p class="legend"><i class="wind"></i>당기기 <i class="out"></i>뻗기 <i class="back"></i>거두기 <i class="open"></i>반격 가능</p>
   <div class="foot"><button id="resetFoe">이 적만 되돌리기</button><button id="resetAll">전부 되돌리기</button><button id="copyTune">지금 값 복사</button></div>
+</aside>
+
+<aside id="rooms" class="side" aria-label="방 고르기" hidden>
+  <h2>방 <span id="roomDone"></span></h2>
+  <div id="roomList"></div>
 </aside>
 
 <!-- 모듈이 아닌 일반 스크립트라서 파일을 더블클릭해 열어도 동작합니다. 순서대로 불러오며, 맨 위 선언을 서로 공유합니다. -->
@@ -98,6 +116,7 @@
 <script src="js/tick.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/panel.js"></script>
+<script src="js/modes.js"></script>
 <script src="js/motion.js"></script>
 <script src="js/main.js"></script>
 </body>

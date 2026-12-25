@@ -149,9 +149,9 @@ function reloadOn(foe, dt, to) {
   if (at(LOAD.home)) sound.shut();
   if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
 }
-const loaded = () => RULES.endless || fight.me.rounds > 0;
+const loaded = () => cheating('endless') || fight.me.rounds > 0;
 function spendShot() {                         // 한 발을 쓰고, 총이 튀기 시작합니다
-  if (!RULES.endless) fight.me.rounds--;
+  if (!cheating('endless')) fight.me.rounds--;
   Object.assign(fight.me, { shot: { t: 0, tilt: tiltNow() }, raise: null });
 }
 function shoot() {
@@ -264,7 +264,7 @@ function scavenge() {                         // 누가 무엇을 주우러 갈�
   const free = foes.filter(f => f.type !== 'gun' && !f.stun && !f.act && !f.open && !f.shrug && !(f.scared > 0) && !f.caught), pairs = [];
   for (const item of arms) {
     const gun = kindOf(item) === 'pistol', mine = dist(me, item);
-    if (gun && !(item.rounds > 0 || RULES.endless)) continue;
+    if (gun && !(item.rounds > 0 || cheating('endless'))) continue;
     for (const foe of free) { const far = dist(foe, item); if (far < mine && (gun || !foe.def.tool)) pairs.push({ foe, item, gun, far }); }
   }
   for (const { foe, item } of pairs.sort((a, b) => b.gun - a.gun || a.far - b.far)) {
@@ -303,7 +303,7 @@ function scoopOn(foe, dt) {
 const scoopK = ({ t, got }) => got ? Ease.cubicInOut(span(t, SCOOP.grab, SCOOP.end)) : 0;   // 쥔 뒤에 평소의 자세로 돌아온 정도
 // 차례를 받은 적만 다가와 때리고, 나머지는 서서 기다립니다. 차례는 박자에 맞춰 하나씩 나누어 줍니다.
 function direct(dt) {
-  const { rush, beat } = RULES, { foes, me } = fight;
+  const { beat } = RULES, rush = rushNow(), { foes, me } = fight;
   const wary = me.shield && !me.shield.lock && !me.shield.foe.dead, dares = f => !wary || !me.tool && f.type === 'fist';   // 내가 맨손이면, 주먹 쥔 적은 붙잡힌 동료를 피해 나를 때릴 수 있어 그대로 덤빕니다
   if (wary) {                                 // 같은 편을 끌어안아 방패로 삼으면 무기를 든 적은 공격하지 못합니다. 당기던 공격도 거두고, 총 든 적은 겨누기만 합니다. 팔만 꺾어 붙든 동안은 몸이 가려지지 않아 평소처럼 덤비고, 시체 앞에서는 아무도 머뭇거리지 않습니다
     for (const f of foes) if (!dares(f) && f.turn && (!f.act || f.act.phase === 'wind')) Object.assign(f, { turn: false, act: null, still: false });

@@ -772,7 +772,7 @@ function drawFight() {
 const SIGHT = { r: 13, wide: 4.5, gap: 2.6, dot: 2.6, empty: 0.25 };   // 고리의 반지름과 두께, 칸 사이의 틈, 가운데 점, 빈 칸의 짙기
 function drawSight({ x, y }) {
   const { me } = fight;
-  if (!counted(me.tool) || RULES.endless || broken()) {
+  if (!counted(me.tool) || cheating('endless') || broken()) {
     ctx.strokeStyle = COLOR.orange;
     ctx.lineWidth = 3;
     ctx.stroke(disc(x, y, 7));
@@ -849,15 +849,16 @@ function showMoves() {
 function hud() {
   const { me } = fight;
   showMoves();
-  for (const [act, tool, name] of [['knife', 'dagger', '칼'], ['katana', 'katana', '일본도'], ['bat', 'bat', '몽둥이'], ['pistol', 'pistol', '권총']]) put(document.querySelector(`[data-act=${act}]`), `${name} ${me.tool === tool ? '넣기' : '들기'}`);
+  showMode();
+  for (const b of $('arms').children) { const on = String(((play.want ?? me).tool ?? '') === b.dataset.tool); if (b.ariaPressed !== on) b.ariaPressed = on; }
   $('ammo').parentElement.hidden = !counted(me.tool);
   put($('ammo').previousElementSibling, broken() ? '부러짐' : me.tool === 'pistol' ? '총탄' : '내구도');
-  put($('ammo'), RULES.endless ? '∞' : me.rounds);
+  put($('ammo'), cheating('endless') ? '∞' : me.rounds);
   put($('hurt'), fight.hurt);
-  put($('left'), fight.foes.filter(f => !f.dead).length);
-  const why = fight.lost ? '쓰러졌습니다. 클릭하거나 R을 누르면 다시 합니다'
+  put($('left'), alive());
+  const why = fight.lost ? play.mode !== 'lab' ? '' : '쓰러졌습니다. 클릭하거나 R을 누르면 다시 합니다'
     : fight.tuning ? '고치는 동안 멈춰 있습니다'
-    : fight.away ? '클릭하면 이어서 합니다' : !fight.on ? (pointer.touch ? '움직이거나 때리면 싸움이 시작됩니다' : '먼저 움직이거나 때리면 싸움이 시작됩니다') : '';
+    : fight.away ? '클릭하면 이어서 합니다' : !fight.on ? play.mode === 'endless' ? '움직이거나 때리면 첫 웨이브가 옵니다' : (pointer.touch ? '움직이거나 때리면 싸움이 시작됩니다' : '먼저 움직이거나 때리면 싸움이 시작됩니다') : '';
   $('hold').hidden = !why;
   put($('hold'), why);
 }

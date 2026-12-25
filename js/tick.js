@@ -60,7 +60,7 @@ function runBodies(dt) {
 function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 무기마다 다릅니다
   const me = fight.me;
   if (guarded() || fight.lost) return false;
-  if (!RULES.immortal) me.hp = Math.max(0, me.hp - hurt);
+  if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
   closeArms();   // 맞으면 기회도 사라집니다
   me.flash = 0.15;                            // 맞은 뒤에 봐주는 시간은 없습니다. 여럿이 한꺼번에 때리면 맞은 만큼 모두 답니다
@@ -122,6 +122,7 @@ function tickFight(dt) {
   runDecor(dt);
   runBodies(dt);
   runWounds(dt);
+  runMode(dt);
   follow(easeTo(dt, CAM_EASE));
 }
 addEventListener('blur', () => { fight.away = true; });

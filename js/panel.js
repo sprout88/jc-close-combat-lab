@@ -1,4 +1,4 @@
-// 적 조절 패널: 나올 적을 고르고, 적마다의 값을 고칩니다. 고친 값은 브라우저에 남고, 언제든 되돌릴 수 있습니다
+// 실험실의 조절판: 왼쪽에서 내 무기와 몸을, 오른쪽에서 나올 적과 적마다의 값을 고칩니다. 고친 값은 브라우저에 남고, 언제든 되돌릴 수 있습니다
 
 const TUNE_KEY = 'jc-close-combat-lab.tune', PANEL_KEY = 'jc-close-combat-lab.panel', BASE_KEY = 'jc-close-combat-lab.base';
 // path는 FOES의 값이 있는 자리, only는 그 값이 있는 적만
@@ -28,13 +28,17 @@ const RULE_KNOBS = [
   { path: ['lead'], label: '내 걸음을 내다보기', min: 0, max: 2, step: 0.05, unit: '배' },
   { path: ['slow'], label: '베인 적의 빠르기', min: 0.05, max: 1, step: 0.05, unit: '배' },
   { path: ['lie'], label: '넘어져 누워 있는 시간', min: 0, max: 8, step: 0.1, unit: '초' },
+];
+const BODY_KNOBS = [                          // 내 몸
+  { path: ['hp'], label: '체력', min: 1, max: 30, step: 1, unit: '대' },
+  { path: ['speed'], label: '걷는 속도', min: 50, max: 600, step: 10 },
+];
+const ARM_KNOB = { path: ['arm'], label: '팔 길이 (잽 = 반격)', min: 40, max: 300, step: 1 };
+const GRIP_KNOBS = [                          // 내 반격과 붙잡기. 모든 적에게 같습니다
+  { path: ['gape'], label: '반격 가능한 시간', min: 0, max: 3, step: 0.01, unit: '초' },
   { path: ['shield'], label: '인간 방패가 버티는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
   { path: ['hold'], label: '팔을 꺾어 붙드는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
-  { path: ['shaken'], label: '뿌리쳐진 내가 굳는 시간', min: 0, max: 3, step: 0.05, unit: '초' },
-];
-const COUNTER_KNOBS = [                       // 잽과 반격이 닿는 거리, 반격할 수 있는 시간. 모든 적에게 같습니다
-  { path: ['gape'], label: '반격 가능한 시간', min: 0, max: 3, step: 0.01, unit: '초' },
-  { path: ['arm'], label: '내 팔 길이 (잽 = 반격)', min: 40, max: 300, step: 1 },
+  { path: ['shaken'], label: '뿌리쳐져 굳는 시간', min: 0, max: 3, step: 0.05, unit: '초' },
 ];
 const COUNT_KNOB = type => ({ path: [type], label: `${FOES[type].name}`, min: 0, max: 20, step: 1, unit: '명' });
 
@@ -42,7 +46,8 @@ const read = (o, path) => path.reduce((v, key) => v[key], o);
 const write = (o, path, v) => { read(o, path.slice(0, -1))[path.at(-1)] = v; };
 const SHELVES = [                             // 저장하고 되돌리는 단위. more는 패널에 슬라이더가 없는 값입니다
   ...Object.keys(FOES).map(id => ({ id, o: FOES[id], knobs: FOE_KNOBS.filter(k => k.only ? k.only.includes(id) : !k.except?.includes(id)) })),
-  { id: 'lab', o: RULES, knobs: [...COUNTER_KNOBS, ...RULE_KNOBS], more: [{ path: ['guide'] }, { path: ['debug'] }, { path: ['immortal'] }, { path: ['endless'] }] },
+  { id: 'lab', o: RULES, knobs: [ARM_KNOB, ...GRIP_KNOBS, ...RULE_KNOBS], more: [{ path: ['guide'] }, { path: ['debug'] }, { path: ['immortal'] }, { path: ['endless'] }] },
+  { id: 'me', o: ME, knobs: BODY_KNOBS },
   { id: 'count', o: LINEUP, knobs: Object.keys(FOES).map(COUNT_KNOB) },
   { id: 'view', o: fight, knobs: [], more: [{ path: ['speed'], min: 0.1, max: 1.6 }, { path: ['zoom'], min: 0.6, max: 1.5 }] },   // 위쪽 도구의 게임 빠르기와 확대
 ];
@@ -136,7 +141,7 @@ function loadTune() {
   }
   saveTune();
 }
-const TUNED = [...Object.keys(FOES), 'lab'];  // 기본값으로 삼는 것: 적마다의 값과 전체의 슬라이더. 나올 적의 수, 무적, 화면 설정은 아닙니다
+const TUNED = [...Object.keys(FOES), 'lab', 'me'];  // 기본값으로 삼는 것: 적마다의 값과 전체의 슬라이더. 나올 적의 수, 무적, 화면 설정은 아닙니다
 const tuned = () => Object.fromEntries(TUNED.map(id => { const { o, knobs } = SHELVES.find(s => s.id === id); return [id, Object.fromEntries(knobs.map(({ path }) => [path.join('.'), read(o, path)]))]; }));
 /* 맞춰 둔 값을 기본값으로 삼습니다. 이 기능이 생긴 뒤 처음 열 때 한 번만, 그때 저장돼 있던 값을 BASE_KEY에 남깁니다. 저장된 값이 없으면 코드의 처음 값이 기본값입니다. */
 function setBase(used) {
@@ -176,6 +181,7 @@ function knob(shelf, spec, changed) {
 }
 const shelfOf = id => SHELVES.find(s => s.id === id);
 function heal(type) { for (const foe of fight.foes) if (foe.type === type) foe.hp = foe.full = foe.def.hp; }   // 서 있는 적에게도 곧바로 적용합니다
+function mend() { const { me } = fight; if (me && !fight.lost && me.full !== ME.hp) Object.assign(me, { hp: ME.hp, full: ME.hp, shown: ME.hp, last: ME.hp, sore: 0 }); }   // 고친 체력을 곧바로 가득 채웁니다
 function showFoe(type) {
   picked = type;
   for (const b of $('foeTabs').children) b.ariaPressed = String(b.dataset.foe === type);
@@ -194,7 +200,8 @@ function buildPanel() {
   showFoe(picked);
   $('guide').checked = RULES.guide;
   $('debug').checked = RULES.debug;
-  $('counterKnobs').replaceChildren(...COUNTER_KNOBS.map(k => knob(shelfOf('lab'), k)));
+  $('bodyKnobs').replaceChildren(...BODY_KNOBS.map(k => knob(shelfOf('me'), k, mend)), knob(shelfOf('lab'), ARM_KNOB));
+  $('gripKnobs').replaceChildren(...GRIP_KNOBS.map(k => knob(shelfOf('lab'), k)));
   $('immortal').checked = RULES.immortal;
   $('endless').checked = RULES.endless;
   $('ruleKnobs').replaceChildren(...RULE_KNOBS.map(k => knob(shelfOf('lab'), k)));
@@ -202,6 +209,7 @@ function buildPanel() {
 }
 function reset(ids) {
   for (const id of ids) { const shelf = shelfOf(id); for (const { path } of specsOf(shelf)) write(shelf.o, path, read(shelf.base, path)); if (FOES[id]) heal(id); }
+  mend();
   saveTune();
   buildPanel();
   showTools();
@@ -209,6 +217,10 @@ function reset(ids) {
 }
 $('resetFoe').addEventListener('click', () => reset([picked]));
 $('resetAll').addEventListener('click', () => reset(SHELVES.map(s => s.id)));
+$('resetMine').addEventListener('click', () => {
+  for (const [id, list] of [['me', BODY_KNOBS], ['lab', [ARM_KNOB, ...GRIP_KNOBS]]]) for (const { path } of list) write(shelfOf(id).o, path, read(shelfOf(id).base, path));
+  reset([]);
+});
 $('callFoes').addEventListener('click', callFoes);
 $('copyTune').addEventListener('click', async () => {   // 코드의 처음 값으로 옮길 수 있게 글로 복사합니다
   const text = JSON.stringify(tuned());
@@ -218,18 +230,23 @@ function setRule(id, on) { RULES[id] = $(id).checked = on; saveTune(); }   // �
 for (const id of ['guide', 'debug', 'immortal', 'endless']) $(id).addEventListener('change', e => { RULES[id] = e.target.checked; saveTune(); });
 
 /* ───────── 열고 닫기, 멈추기 ───────── */
+let panelOpen = (recall(PANEL_KEY) ?? (innerWidth > 820 ? '1' : '0')) === '1';   // 보이는 것은 실험실에서만입니다(showSides)
 function setPanel(on) {
-  $('panel').hidden = !on;
+  panelOpen = on;
   fight.tuning = false;
+  showSides();
   remember(PANEL_KEY, on ? '1' : '0');
   document.querySelector('[data-act=panel]').ariaPressed = String(on);
 }
 // 패널을 만지는 동안에는 싸움이 멈춥니다. 마우스는 올려 두기만 해도, 터치는 패널을 누른 뒤 싸움터를 누를 때까지입니다
-$('panel').addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') fight.tuning = true; });
-$('panel').addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !e.buttons) fight.tuning = false; });
-addEventListener('pointerdown', e => { if (e.pointerType === 'touch') fight.tuning = $('panel').contains(e.target); }, true);
-addEventListener('pointerup', e => { if (e.pointerType !== 'touch') fight.tuning = $('panel').contains(document.elementFromPoint(e.clientX, e.clientY)); });
-for (const type of ['pointerup', 'click']) $('panel').addEventListener(type, e => { if (e.target.matches('input') && (type === 'pointerup' || e.detail)) e.target.blur(); });   // 마우스로 만진 뒤의 키는 게임의 것입니다
+const PANELS = [$('mine'), $('panel')], onPanel = el => PANELS.some(p => p.contains(el));
+for (const p of PANELS) {
+  p.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') fight.tuning = true; });
+  p.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !e.buttons) fight.tuning = false; });
+  for (const type of ['pointerup', 'click']) p.addEventListener(type, e => { if (e.target.matches('input') && (type === 'pointerup' || e.detail)) e.target.blur(); });   // 마우스로 만진 뒤의 키는 게임의 것입니다
+}
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') fight.tuning = onPanel(e.target); }, true);
+addEventListener('pointerup', e => { if (e.pointerType !== 'touch') fight.tuning = onPanel(document.elementFromPoint(e.clientX, e.clientY)); });
 
 buildPanel();
-setPanel((recall(PANEL_KEY) ?? (innerWidth > 820 ? '1' : '0')) === '1');
+document.querySelector('[data-act=panel]').ariaPressed = String(panelOpen);
