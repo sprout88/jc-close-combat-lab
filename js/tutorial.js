@@ -39,7 +39,7 @@ const LESSONS = [
   { id: 'trade', part: '무기', title: '꺾은 채 맞바꾸기', text: '무기를 쥐고 E로 팔을 꺾은 뒤 F를 누르면, 내 무기와 적의 무기를 맞바꿉니다. 바꾼 무기로 나머지를 상대하고, Q로 붙든 적을 끝내세요.', tool: 'bat', foes: { knife: 1, katana: 1 },
     goals: [goal('F', '꺾인 손의 무기와 맞바꾸기', () => !!clasp()?.trade?.mine?.tool), goal('Q', '붙든 적 마무리', () => locked() && ending())] },
 
-  { id: 'gun', part: '권총', title: '총 뺏기', text: '총구가 따라오다가 멈추면 곧 쏩니다. 멈춘 순간 옆으로 벗어나세요. 총 든 적은 늘 팔을 뻗어 겨누고 있어서, 가까이 붙으면 쏘는 순간 말고는 재장전할 때도 언제든 파란 팔에 F를 누르면 총을 뺏습니다.', foes: { gun: 1 },
+  { id: 'gun', part: '권총', title: '총 뺏기', text: '총구가 따라오다가 멈추면 곧 쏩니다. 멈춘 순간 옆으로 벗어나세요. 총 든 적은 늘 팔을 뻗어 겨누고 있어서, 가까이 붙으면 총 쥔 팔이 청록색이 됩니다. 쏘는 순간 말고는 재장전할 때도 언제든 그 팔에 F를 누르면 총을 뺏습니다.', foes: { gun: 1 },
     goals: [goal('WASD', '총알 피하기', missed), goal('F', '총 뺏기', () => flowing('snatch')), goal('클릭', '쏘기', shooting)] },
   { id: 'disarm', part: '권총', title: '던져서 총 떨구기', text: '멀리 있는 총 든 적에게는 E로 무기를 던지세요. 맞으면 총을 놓치고, 그 총이 내 쪽으로 튀어 옵니다. 적이 줍기 전에 F로 주워 쏘세요.', tool: 'bat', foes: { gun: 1 }, fetch: true,
     goals: [goal('E', '던져서 총 떨구기', () => fight.knives.some(o => o.hop && o.tool === 'pistol')), goal('F', '떨어진 총 줍기', () => picking('pistol')), goal('클릭', '쏘기', shooting)] },

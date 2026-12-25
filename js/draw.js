@@ -279,11 +279,12 @@ function aimNow() {
   if (fight.lost || me.shield || holding()) return null;
   return blow?.foe && !blow.done ? blow.foe : blueNear();
 }
-const openInk = foe => foe === aimedAt || inHands(foe) ? COLOR.blue : `color-mix(in srgb, ${COLOR.blue} ${PALE}%, ${COLOR.white})`;
+const openBase = foe => foe.type === 'gun' ? COLOR.teal : COLOR.blue;   // 빗나간 팔(반격)은 파랑, 늘 겨누고 있는 총을 뺏을 수 있는 팔은 청록입니다
+const openInk = foe => foe === aimedAt || inHands(foe) ? openBase(foe) : `color-mix(in srgb, ${openBase(foe)} ${PALE}%, ${COLOR.white})`;
 function drawAim(foe) {
   const at = armsOf(foe)[foe.openHand].hand;
   paint(ctx, disc(at.x, at.y, 8), pen.paper, 0);
-  paint(ctx, disc(at.x, at.y, 5.5), COLOR.blue, 0);
+  paint(ctx, disc(at.x, at.y, 5.5), openBase(foe), 0);
 }
 function drawOpenArm(o) {                     // 빗나간 팔. 파란 동안 반격이 닿습니다
   const { shoulder, joint, hand } = armsOf(o)[o.openHand];
@@ -783,7 +784,7 @@ function drawJudge() {
 function counterZone(foe) {                   // [어깨, 주먹, 지금 반격할 수 있는지]. 띠가 없으면 null
   if (foe.caught || foe.fly || foe.down || foe.stun) return null;
   const [a, b] = armLine(foe), open = foe.open > 0;
-  return open ? [a, b, open] : null;   // 반격할 수 있을 때만 그립니다
+  return open ? [a, b, open, foe] : null;   // 반격할 수 있을 때만 그립니다
 }
 function band(a, b, r) {                      // 두 점을 잇는, 양끝이 둥근 띠
   const way = aimAt(a, b), path = new Path2D();
@@ -797,10 +798,10 @@ function drawReach() {
   if (!zones.length) return;
   ctx.save();
   ctx.lineWidth = 2;
-  for (const [a, b, open] of zones) {
+  for (const [a, b, open, foe] of zones) {
     const path = band(a, b, BAND);
     ctx.globalAlpha = open ? 0.12 : 0.05;
-    ctx.fillStyle = COLOR.blue;
+    ctx.fillStyle = openBase(foe);
     ctx.fill(path);                           // 테두리 없이 옅게 칠하기만 합니다
   }
   ctx.globalAlpha = 0.8;
