@@ -514,7 +514,7 @@ function moveFoe(foe, dt) {
   }
   for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(foe, was, o, apart(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다
   keepHead(foe, vec(was.x + foe.lean.x * foe.size, was.y + foe.lean.y * foe.size), foeHead(foe), headOf(me), headRoom(foe));   // 몸은 나를 통과하고 머리만 막힙니다
-  if (!foe.act && !inHands(foe) && !crippled(foe) && !foe.down && !foe.lodged) {   // 가까이 있는 다른 적에게서 슬슬 떨어져, 서로 넓게 퍼집니다
+  if (!foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down && !foe.lodged) {   // 가까이 있는 다른 적에게서 슬슬 떨어져, 서로 넓게 퍼집니다. 맞아 비틀거리는 동안은 제자리입니다
     let x = 0, y = 0;
     for (const o of fight.foes) {
       if (o === foe || o.caught || o.fly) continue;
@@ -524,7 +524,8 @@ function moveFoe(foe, dt) {
     if (x || y) { const n = Math.min(1, Math.hypot(x, y)); Object.assign(foe, polar(foe, Math.atan2(y, x), SPREAD.speed * n * dt)); fence(foe); }
   }
   { const gap = def.near - BACKOFF.near - dist(foe, me);   // 자기 무기 끝이 닿는 거리보다 가까우면 뒷걸음질로 그 거리까지 물러납니다. 공격 중이거나 내 손에 붙들렸거나 두 팔을 다친 적은 빼고
-    if (gap > 0 && !foe.act && !inHands(foe) && !crippled(foe) && !foe.down) { Object.assign(foe, polar(foe, aimAt(me, foe), BACKOFF.speed * Math.min(1, gap / 30) * dt)); fence(foe); } }
+    if (gap > 0 && !foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down) {   // 맞아 비틀거리는 동안은 물러나지 않습니다
+      Object.assign(foe, polar(foe, aimAt(me, foe), BACKOFF.speed * Math.min(1, gap / 30) * dt)); fence(foe); } }
   fence(foe);
   if (foe.down) { runDown(foe, dt); return; }
   leanTo(foe, foeLean(foe), dt);
