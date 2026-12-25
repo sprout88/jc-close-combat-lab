@@ -111,7 +111,7 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
 /* 맞은 적은 걷거나 쉬거나 당기거나 거두던 중이거나 모두 비틀거리고, 그동안 또 맞으면 더 비틀거립니다. 이미 뻗은 공격만 끊기지 않습니다.
    한 명을 계속 때려 묶어 둘 수 있지만, 그동안 다른 적은 막지 못합니다. */
 function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 것('stab', 'thrown', 'shot'). 던진 칼과 총은 버티는 수와 상관없이 끝내고, 찌르기는 이번에 죽을 적만 끝냅니다
-  const me = fight.me, at = headOf(foe);
+  const me = fight.me, at = headOf(foe), reach = blueReach(foe);
   fumble(foe);                                // 줍던 무기는 놓칩니다
   if (cut === 'stab') { gash(foe, angle, SWING.slice.push); return; }   // 칼은 찌르지 않고 긋습니다
   if (cut === 'stab' && foe.down) { cut = 'shot'; splashAt(at, angle, 14); sound.stab(); }   // 누운 적은 그 자리에서 찔러 끝냅니다
@@ -124,7 +124,7 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   }
   sparkAt(at, angle, 5, COLOR.ink);
   sound.land();
-  if (foe.hp > 0) { stayOpen(foe); return; }
+  if (foe.hp > 0) { stayOpen(foe, reach); return; }
   drop(foe, cut, angle);
 }
 /* 파란 팔에 F: 상대가 든 것으로 정해집니다. 맨손인 적은 업어치고(toss, 즉사), 칼, 몽둥이, 일본도를 든 적은 손목을 꺾어 뺏고(wrench), 총 든 적은 총을 뺏습니다(snatch). 뺏기는 적을 깎지 않습니다.
