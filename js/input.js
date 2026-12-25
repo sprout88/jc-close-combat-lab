@@ -38,7 +38,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') callFoes();
   else if (e.code === 'Space') { if (goOn()) e.preventDefault(); }
   else if (e.code === 'KeyG') setRule('guide', !RULES.guide);
-  else if (e.code === 'KeyV') setRule('debug', !RULES.debug);
+  else if (e.code === 'KeyV' && play.dev) setRule('debug', !RULES.debug);
   else if (e.code === 'KeyM') ACTS.sound();
   else if (e.code === 'KeyI') ACTS.night();
 });

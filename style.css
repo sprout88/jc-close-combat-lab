@@ -49,6 +49,7 @@ canvas{display:block}
 #hud dl div{display:flex;align-items:center;gap:7px}
 #hud dt{font-size:15px;line-height:1;color:var(--soft)}
 #hud dd{font-size:24px;line-height:1;font-variant-numeric:tabular-nums}
+.dev{flex:none;gap:6px;font-size:15px;white-space:nowrap;color:var(--soft)}.dev input{width:16px;height:16px}.dev:hover{color:var(--orange)}
 #hud .big dd{font:900 30px/1 var(--display)}
 
 /* 웨이브 알림과 결과 창. 내가 있는 가운데를 가리지 않게 위쪽에 둡니다 */
@@ -98,11 +99,11 @@ canvas{display:block}
 .knob.changed .undo{visibility:visible}
 .knob .undo:hover{color:var(--orange)}
 .knob input{grid-column:1/-1;width:100%;height:20px;margin:0;accent-color:var(--orange);cursor:ew-resize}
-.check{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
-.check input{width:20px;height:20px;margin:0;accent-color:var(--orange)}
+:where(.check){display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+:where(.check input){width:20px;height:20px;margin:0;accent-color:var(--orange)}
 .side .foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 
-/* ───────── 모션 랩 ───────── */
+/* ───────── 동작 보기 ───────── */
 .lab #hud,.lab #banner,.lab #card,.lab #top [data-act=retry]{display:none}
 .lab #arena{cursor:pointer}
 #lab{grid-area:panel;width:250px;overflow:auto;padding:4px 10px 14px;background:var(--black);scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
@@ -134,8 +135,8 @@ canvas{display:block}
 @media (max-width:1180px){#top{overflow-x:auto;scrollbar-width:none}#top>button{flex:none}}   /* 단추가 다 들어갈 자리를 냅니다. 그래도 모자라면 옆으로 밀어 봅니다 */
 @media (max-width:820px){body{grid-template:"top" auto "center" minmax(0,1fr) "mine" auto "panel" auto/minmax(0,1fr)}.side,#mine{width:auto;max-height:28dvh}#lab{width:auto;max-height:30dvh}#labBar .tip{display:none}#labBar{padding:8px 12px}#labMarks span{padding:3px 3px 1px;font-size:12px}#top>button{padding:0 8px;font-size:15px}#tools{gap:12px;font-size:15px}#hold{font-size:15px;padding-inline:10px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
-@container (min-width:1240px){#hud .keys{display:inline}}
-@container (max-width:960px){#hud{flex-wrap:wrap;height:auto;gap:6px 18px;padding-block:7px}#moves{flex:1 0 100%;grid-template-columns:repeat(3,3fr) 5fr}}
+@container (min-width:1420px){#hud .keys{display:inline}}
+@container (max-width:1110px){#hud{flex-wrap:wrap;height:auto;gap:6px 18px;padding-block:7px}#moves{flex:1 0 100%;grid-template-columns:repeat(3,3fr) 5fr}}
 /* 반격 판정 보기의 막대 색 */
 .legend{margin:6px 0 10px;font-size:15px}.legend i{display:inline-block;width:14px;height:9px;margin:0 3px 0 8px}.legend i:first-child{margin-left:0}
 .legend .wind{background:#8c8c8c}.legend .out{background:#f01414}.legend .back{background:#ffc800}.legend .open{background:#1e78ff}

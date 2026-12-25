@@ -1,9 +1,12 @@
-// 메뉴: 실험실, 교전 테스트, 무한 전투, 모션 랩
+// 메뉴: 밸런스 조절, 교전 테스트, 무한 전투, 동작 보기
 
-/* 실험실은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한, 빠르기와 확대는 여기서만 통합니다(cheating, applyView).
+/* 밸런스 조절은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한, 빠르기와 확대는 여기서만 통합니다(cheating, applyView).
    교전 테스트는 적의 조합이 정해진 방(ROOMS)을 골라 모두 해치우는 것이고, 방마다 가장 빠른 기록이 남습니다.
    무한 전투는 한 웨이브를 다 해치우면 더 센 웨이브가 화면 밖에서 걸어 들어옵니다. 어디까지 갔는지가 기록입니다.
-   실험실에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. 모션 랩은 motion.js에 있습니다. */
+   밸런스 조절에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. 동작 보기는 motion.js에 있습니다. */
+/* 개발자 모드: 화면 맨 아래에서 켜고 끕니다. 끄면 밸런스 조절과 동작 보기가 메뉴에서 사라지고, 거기 있었으면 교전 테스트로 갑니다. 반격 판정 보기(V)도 함께 꺼집니다. 고쳐 둔 값은 그대로 쓰입니다.
+   처음 온 사람에게는 꺼져 있고, 전에 쓰던 사람에게는 켜져 있습니다. */
+const DEV_KEY = 'jc-close-combat-lab.dev', DEV_MODES = ['lab', 'motion'];
 const MODE_KEY = 'jc-close-combat-lab.mode', ROOMS_KEY = 'jc-close-combat-lab.rooms', BEST_KEY = 'jc-close-combat-lab.best';
 // id는 기록이 저장된 이름이니 바꾸지 않습니다. tool은 들고 시작하는 무기이고, 없으면 맨손입니다
 const ROOMS = [
@@ -104,7 +107,19 @@ function goOn() {                             // 스페이스: 비운 방에서�
 }
 
 /* ───────── 화면 ───────── */
+function setDev(on) {
+  play.dev = on;
+  remember(DEV_KEY, on ? '1' : '0');
+  for (const box of document.querySelectorAll('.dev input')) box.checked = on;
+  for (const b of $('modes').children) b.hidden = !on && DEV_MODES.includes(b.dataset.mode);
+}
+for (const box of document.querySelectorAll('.dev input')) box.addEventListener('change', () => {
+  box.blur();                                 // 스페이스는 게임의 것입니다
+  setDev(box.checked);
+  if (!play.dev && DEV_MODES.includes(play.mode)) setMode('rooms');
+});
 function setMode(mode) {
+  if (!play.dev && DEV_MODES.includes(mode)) mode = 'rooms';
   if (lab.on) setLab(false);
   Object.assign(play, { mode, fresh: true });
   fight.tuning = false;

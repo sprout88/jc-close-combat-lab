@@ -14,7 +14,7 @@
 
 <header id="top">
   <h1>JC Close Combat Lab</h1>
-  <nav id="modes" aria-label="놀이 고르기"><button data-mode="lab">실험실</button><button data-mode="rooms">교전 테스트</button><button data-mode="endless">무한 전투</button><button data-mode="motion">모션 랩</button></nav>
+  <nav id="modes" aria-label="놀이 고르기"><button data-mode="lab">밸런스 조절</button><button data-mode="rooms">교전 테스트</button><button data-mode="endless">무한 전투</button><button data-mode="motion">동작 보기</button></nav>
   <button data-act="panel">조절판</button>
   <button data-act="retry">다시 하기</button>
   <div id="tools">
@@ -46,6 +46,7 @@
       <div class="big" hidden><dt>방</dt><dd id="goal"></dd></div>
       <div class="big"><dt>남은 적</dt><dd id="left"></dd></div>
     </dl>
+    <label class="check dev"><input type="checkbox" autocomplete="off">개발자 모드</label>
   </footer>
 
   <section id="labBar" aria-label="동작 재생" hidden>
@@ -57,7 +58,8 @@
       <span class="choose" id="labZoom"><button aria-label="작게">−</button><b></b><button aria-label="크게">＋</button></span>
       <label class="check"><input type="checkbox" id="labLeft" autocomplete="off">상대가 왼손으로</label>
       <label class="check"><input type="checkbox" id="labChain" autocomplete="off">이어서 다음 동작</label>
-      <span class="tip by-key">Space 재생 · ←→ 한 장면 · ↑↓ 다른 동작 · Esc 실험실로</span>
+      <span class="tip by-key">Space 재생 · ←→ 한 장면 · ↑↓ 다른 동작 · Esc 밸런스 조절로</span>
+      <label class="check dev"><input type="checkbox" autocomplete="off">개발자 모드</label>
     </div>
   </section>
 </main>

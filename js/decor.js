@@ -8,7 +8,7 @@ const anyOf = (a, b) => mix(a, b, Math.random());
 const some = (a, b) => Math.floor(anyOf(a, b + 1));   // a개에서 b개까지
 function placeDecor() {
   decor = [];
-  if (!DECOR.on || lab.on) return;                         // 모션 랩은 빈 방입니다
+  if (!DECOR.on || lab.on) return;                         // 동작 보기는 빈 방입니다
   const { w, h } = HALL, spots = [], edge = WALL + 90;
   for (let i = 0; i < 2000 && spots.length < DECOR.piles; i++) {
     const p = vec(anyOf(edge, w - edge), anyOf(edge, h - edge));

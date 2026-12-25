@@ -57,6 +57,7 @@ mood.k = mood.night ? 1 : 0;
 resize();
 showTools();
 for (const b of $('arms').children) b.addEventListener('click', () => askTool(b.dataset.tool || null));
+setDev((recall(DEV_KEY) ?? (used ? '1' : '0')) === '1');   // used는 저장된 값이 있던 사람인지(panel.js)
 setMode(['rooms', 'endless', 'motion'].find(mode => mode === recall(MODE_KEY)) ?? 'lab');
 new ResizeObserver(() => { resize(); draw(); }).observe($('stage'));
 requestAnimationFrame(frame);

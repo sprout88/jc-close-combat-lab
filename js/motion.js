@@ -1,4 +1,4 @@
-// 모션 랩: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 봅니다
+// 동작 보기: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 봅니다
 /* 따로 만든 그림이 아니라 게임을 그대로 돌립니다. 동작마다 상대를 세우고 정해진 때에 키를 대신 눌러 주는 각본(play)이 있을 뿐이라, 게임의 동작을 고치면 여기서도 함께 바뀝니다.
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
 const lab = { on: false, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, seed: 1, stand: [], look: null, missed: false, kept: null };
@@ -282,7 +282,7 @@ function showLab() {
   for (const b of $('labSpeed').children) b.ariaPressed = String(+b.dataset.v === lab.speed);
   put($('labZoom').querySelector('b'), `${lab.zoom.toFixed(1)}배`);
 }
-function setLab(on) {                         // 모션 랩을 켜고 끕니다. 메뉴(setMode)가 부르고, 끈 뒤의 판도 거기서 새로 시작합니다
+function setLab(on) {                         // 동작 보기를 켜고 끕니다. 메뉴(setMode)가 부르고, 끈 뒤의 판도 거기서 새로 시작합니다
   if (on === lab.on) return;
   if (on) {
     lab.kept = { ...RULES };

@@ -762,7 +762,7 @@ function drawFight() {
   if (up) drawHead(me);
   if (up && me.pitch) drawArms(me);
   drawWalls();
-  if (RULES.debug) drawJudge();
+  if (RULES.debug && play.dev) drawJudge();
   ctx.restore();
   foes.forEach(drawAway);
   if (pointer.inside && !pointer.touch) drawSight(pointer.at);
@@ -854,6 +854,7 @@ function hud() {
   $('ammo').parentElement.hidden = !counted(me.tool);
   put($('ammo').previousElementSibling, broken() ? '부러짐' : me.tool === 'pistol' ? '총탄' : '내구도');
   put($('ammo'), cheating('endless') ? '∞' : me.rounds);
+  $('hurt').parentElement.hidden = play.mode !== 'lab';   // 방에서는 결과 창에 나옵니다
   put($('hurt'), fight.hurt);
   put($('left'), alive());
   const why = fight.lost ? play.mode !== 'lab' ? '' : '쓰러졌습니다. 클릭하거나 R을 누르면 다시 합니다'

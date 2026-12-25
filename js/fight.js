@@ -41,17 +41,17 @@ const RULES = {
 };
 
 const fight = {
-  zoom: 0.8, speed: 1,                        // 지금의 확대와 게임의 빠르기(나와 적의 시간에 모두 곱함). 실험실에서는 view를 따르고, 나머지에서는 늘 이 처음 값입니다
+  zoom: 0.8, speed: 1,                        // 지금의 확대와 게임의 빠르기(나와 적의 시간에 모두 곱함). 밸런스 조절에서는 view를 따르고, 나머지에서는 늘 이 처음 값입니다
   me: null, foes: [], shots: [], bodies: [], knives: [], ghosts: [],   // knives는 바닥에 떨어진 칼과 총. 내 것(mine)과 적이 놓친 것입니다. tool은 무엇인지, rounds는 남은 총탄이나 내구도, ghosts는 탄이 지나온 자리의 잔상
   beat: 0, lost: false, wait: 0, on: false, rested: false, away: false, tuning: false, hurt: 0,   // on은 싸움이 시작됐는지, rested는 대치를 시작한 뒤 걷는 키를 다 뗀 적이 있는지
 };
-const VIEW = { zoom: fight.zoom, speed: fight.speed }, view = { ...VIEW };   // 처음 값과, 실험실의 도구에서 고친 값
+const VIEW = { zoom: fight.zoom, speed: fight.speed }, view = { ...VIEW };   // 처음 값과, 밸런스 조절의 도구에서 고친 값
 const applyView = () => Object.assign(fight, play.mode === 'lab' ? view : VIEW);
 const play = {                                // 지금 하는 놀이(modes.js)
-  mode: 'lab', room: 0, picked: null, want: null, fresh: false,   // 'lab' 실험실, 'rooms' 교전 테스트, 'endless' 무한 전투, 'motion' 모션 랩. room은 고른 방, picked는 실험실에서 고른 무기, want는 손이 비면 바꿔 쥘 무기, fresh는 놀이를 막 바꿨는지
+  dev: false, mode: 'lab', room: 0, picked: null, want: null, fresh: false,   // dev는 개발자 모드인지. 'lab' 밸런스 조절, 'rooms' 교전 테스트, 'endless' 무한 전투, 'motion' 동작 보기. room은 고른 방, picked는 밸런스 조절에서 고른 무기, want는 손이 비면 바꿔 쥘 무기, fresh는 놀이를 막 바꿨는지
   wave: 0, foes: {}, sent: 0, time: 0, calm: 0, banner: 0, over: false, won: false, record: false,   // foes는 이번 웨이브의 적, sent는 지금까지 나온 적의 수, calm은 적이 하나도 없던 시간
 };
-const cheating = id => RULES[id] && play.mode === 'lab';   // 무적과 내구도 무한은 실험실에서만 통합니다
+const cheating = id => RULES[id] && play.mode === 'lab';   // 무적과 내구도 무한은 밸런스 조절에서만 통합니다
 const vec = (x, y) => ({ x, y });
 const polar = (o, angle, r) => vec(o.x + Math.cos(angle) * r, o.y + Math.sin(angle) * r);
 // lean은 몸을 숙인 만큼입니다
@@ -88,7 +88,7 @@ const stander = (x, y, angle) => ({ x, y, angle, vx: 0, vy: 0, moved: vec(0, 0),
 /* 대치: 시작할 때 나는 가운데에서 두 손을 들고 있고, 적들은 화면에 보이는 곳 아무 데나 흩어져 서서 나를 겨눕니다. 내가 걷거나 때리면 그때 싸움이 시작됩니다(fight.on).
    대치하는 동안에는 고개만 돌릴 수 있습니다. 적의 수를 고치면 언제나 이 장면으로 돌아옵니다. */
 const LOWER = 0.16;                           // 든 손을 내리는 시간
-function callFoes() {                         // 고른 적과 처음부터 다시 대치합니다. 실험실에서는 쥐고 있던 무기 그대로이고, 쓰러졌었으면 골라 둔 무기를 새로 쥡니다
+function callFoes() {                         // 고른 적과 처음부터 다시 대치합니다. 밸런스 조절에서는 쥐고 있던 무기 그대로이고, 쓰러졌었으면 골라 둔 무기를 새로 쥡니다
   const { w, h } = HALL, kept = play.mode === 'lab' && !play.fresh && fight.me && !fight.lost ? fight.me : null, tool = kept ? kept.tool : startTool();
   clearFx();
   fight.me = {

@@ -1,4 +1,4 @@
-// 실험실의 조절판: 왼쪽에서 내 무기와 몸을, 오른쪽에서 나올 적과 적마다의 값을 고칩니다. 고친 값은 브라우저에 남고, 언제든 되돌릴 수 있습니다
+// 밸런스 조절의 조절판: 왼쪽에서 내 무기와 몸을, 오른쪽에서 나올 적과 적마다의 값을 고칩니다. 고친 값은 브라우저에 남고, 언제든 되돌릴 수 있습니다
 
 const TUNE_KEY = 'jc-close-combat-lab.tune', PANEL_KEY = 'jc-close-combat-lab.panel', BASE_KEY = 'jc-close-combat-lab.base';
 // path는 FOES의 값이 있는 자리, only는 그 값이 있는 적만
@@ -231,7 +231,7 @@ function setRule(id, on) { RULES[id] = $(id).checked = on; saveTune(); }   // �
 for (const id of ['guide', 'debug', 'immortal', 'endless']) $(id).addEventListener('change', e => { RULES[id] = e.target.checked; saveTune(); });
 
 /* ───────── 열고 닫기, 멈추기 ───────── */
-let panelOpen = (recall(PANEL_KEY) ?? (innerWidth > 820 ? '1' : '0')) === '1';   // 보이는 것은 실험실에서만입니다(showSides)
+let panelOpen = (recall(PANEL_KEY) ?? (innerWidth > 820 ? '1' : '0')) === '1';   // 보이는 것은 밸런스 조절에서만입니다(showSides)
 function setPanel(on) {
   panelOpen = on;
   fight.tuning = false;

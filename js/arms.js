@@ -132,7 +132,7 @@ function pitchOn(dt) {
   Object.assign(me, { angle: w.angle, pitch: null });
   next();
 }
-/* 실험실에서 고른 무기를 쥡니다. 꺼낸 무기는 가득 차 있습니다. 때리거나 메치는 도중에 골랐으면 손이 비는 대로 바꾸고(play.want), 쓰러져 있으면 그 무기로 다시 시작합니다. */
+/* 밸런스 조절에서 고른 무기를 쥡니다. 꺼낸 무기는 가득 차 있습니다. 때리거나 메치는 도중에 골랐으면 손이 비는 대로 바꾸고(play.want), 쓰러져 있으면 그 무기로 다시 시작합니다. */
 function askTool(tool) {
   play.picked = tool;
   if (fight.lost) { callFoes(); return; }
