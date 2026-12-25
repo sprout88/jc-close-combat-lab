@@ -728,17 +728,35 @@ function drawFight() {
   if (RULES.debug) drawJudge();
   ctx.restore();
   drawWalls();
-  if (pointer.inside && !pointer.touch) {
+  if (pointer.inside && !pointer.touch) drawSight(pointer.at);
+  drawThumbs();
+}
+/* 마우스 자리. 권총과 일본도를 쥐면 남은 총탄이나 내구도만큼 칸이 이어진 고리가 되고, 쓸 때마다 위에서부터 시계 방향으로 한 칸씩 비워집니다. */
+const SIGHT = { r: 13, wide: 4.5, gap: 2.6, dot: 2.6, empty: 0.25 };   // 고리의 반지름과 두께, 칸 사이의 틈, 가운데 점, 빈 칸의 짙기
+function drawSight({ x, y }) {
+  const { me } = fight;
+  if (!counted(me.tool) || RULES.endless || broken()) {
     ctx.strokeStyle = COLOR.orange;
     ctx.lineWidth = 3;
-    if (me.tool === 'pistol' && !loaded()) ctx.strokeStyle = COLOR.grey;
-    ctx.stroke(disc(pointer.at.x, pointer.at.y, 7));
-    if ((me.tool === 'katana' || me.tool === 'pistol') && !RULES.endless) for (let i = 0; i < me.rounds; i++) {   // 남은 총탄이나 내구도. 열 발마다 줄을 바꿉니다
-      const row = Math.floor(i / 10), n = Math.min(10, me.rounds - row * 10);
-      paint(ctx, disc(pointer.at.x + (i % 10 - (n - 1) / 2) * 9, pointer.at.y + 20 + row * 10, 3), COLOR.orange, 2);
-    }
+    ctx.stroke(disc(x, y, 7));
+    return;
   }
-  drawThumbs();
+  const { r, wide, gap, dot, empty } = SIGHT, full = Math.max(me.rounds, FOES[TYPE_OF[me.tool]].ammo), step = TAU / full, trim = full > 1 ? Math.min(gap / r, step * 0.4) / 2 : 0;
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = COLOR.white;              // 적 위에서도 보이도록 바탕에 흰 고리를 깝니다
+  ctx.lineWidth = wide + 3;
+  ctx.stroke(disc(x, y, r));
+  ctx.strokeStyle = loaded() ? COLOR.orange : COLOR.grey;
+  ctx.lineWidth = wide;
+  for (let i = 0; i < full; i++) {
+    const a = i * step - TAU / 4;
+    ctx.globalAlpha = i < full - me.rounds ? empty : 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r, a + trim, a + step - trim);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  paint(ctx, disc(x, y, dot), loaded() ? COLOR.orange : COLOR.grey, 2);
 }
 /* ───────── 상태 띠와 도구 ───────── */
 /* 지금 쓸 수 있는 조작. 쥔 무기와 붙잡은 적, 가까운 기회에 따라 바뀝니다. [이름, 상태]에서 상태는 'hot'이면 지금만 되는 기회(파랑), 'off'면 지금은 안 되는 것(흐림) */
