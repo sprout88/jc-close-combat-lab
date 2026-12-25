@@ -445,7 +445,7 @@ function moveFoe(foe, dt) {
   const pace = paceOf(foe);
   if (foe.bleed || foe.wound) bleed(foe, dt);
   if (woundOn(foe, dt)) return;
-  if (foe.lodged && (foe.lodged.t += dt) >= LODGE.pull && !foe.down) pullOut(foe);
+  if (foe.lodged && (foe.lodged.t += dt) >= LODGE.pull && !foe.down && !(foe.wound && foe.hp <= foe.wound.left)) pullOut(foe);   // 출혈로 곧 죽을 적은 뽑지 못하고, 칼은 시체에 꽂힌 채 남습니다
   if (foe.pain) foe.pain = foe.stun ? Math.max(0, foe.pain - dt) : 0;   // 다시 맞아 비틀거림이 끝나도 아파하기는 끝납니다
   const me = fight.me, { def } = foe, far = dist(foe, me), to = aimAt(foe, me), was = vec(foe.x, foe.y);
   shoved(foe, dt);
