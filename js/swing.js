@@ -60,13 +60,12 @@ function wear() {
   const { at, angle } = me.duel ? duelPose(me.duel) : me.swing ? swingPose(me.swing) : me.shield.how === slitOn ? slitPose(me.shield) : me.shield.jab ? jabPose(me.shield.jab) : runPose(me.shield.snap);
   shatter(at, angle);
 }
-/* 몽둥이도 내구도(FOES.bat.ammo)가 있습니다. 적을 맞힌 동작마다, 그리고 던질 때마다 하나씩 답니다. 한 번에 여럿을 맞혀도 하나만 닳습니다(move.worn).
-   다하면 맞히는 순간 부러져 굵은 끝이 날아가고, 하던 동작을 마치면 남은 손잡이를 버려 맨손이 됩니다(dropStub). */
+/* 몽둥이도 내구도(FOES.bat.ammo)가 있습니다. 한 명을 맞힐 때마다, 그리고 던질 때마다 하나씩 답니다. 한 번에 셋을 맞히면 셋이 닳습니다.
+   다하면 맞히는 순간 부러져 굵은 끝이 날아가고(그 뒤로 지나가는 적은 맞지 않습니다), 하던 동작을 마치면 남은 손잡이를 버려 맨손이 됩니다(dropStub). */
 const splintered = () => !RULES.endless && fight.me.tool === 'bat' && fight.me.rounds <= 0;
-function chip(move = {}) {
+function chip() {
   const { me } = fight;
-  if (me.tool !== 'bat' || RULES.endless || move.worn || me.rounds <= 0) return;
-  move.worn = true;
+  if (me.tool !== 'bat' || RULES.endless || me.rounds <= 0) return;
   if (--me.rounds <= 0) splinter(myGrip(me, handsOf(me, chestOf(me))), mySlant(me));
 }
 function splinter(at, angle) {                // at은 쥔 자리
@@ -269,7 +268,7 @@ function slay(foe, way) {                   // 일본도에 베인 적: 그 자�
 }
 function swingHit() {                         // 지나온 길을 잘게 나누어 봅니다
   const w = fight.me.swing, n = 14;
-  if (!w || w.p === w.was) return;
+  if (!w || w.p === w.was || splintered()) return;
   const { hurt, push, one } = SWING[w.tool], only = one ? clubbed(w) : null;
   if (one && !only) return;
   for (let i = 1; i <= n; i++) {
@@ -280,7 +279,8 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
       if (hurt > 9) { slay(foe, way); continue; }
       if (w.tool === 'slice') { foe.open ? sever(foe) : fatal(foe) ? foe.down ? land(foe, w.angle, 'stab') : gut(foe, w.angle) : gash(foe, way, push); return; }
       clout(foe, way, SWING[w.tool]);
-      chip(w);
+      chip();
+      if (splintered()) return;
     }
   }
 }

@@ -356,7 +356,7 @@ function jabHit() {                           // 모두 움직인 뒤에, 주먹
     for (let i = 1; i <= n; i++) {
       const p = mix(before, j.p, i / n), { at, angle } = jabPose(j, p);
       if (p < SWAT.cock) continue;
-      for (const foe of [...fight.foes]) if (!inHands(foe) && !j.hit.includes(foe) && touchesTool(foeHead(foe), 'bat', at, angle, HELD_SCALE)) { j.hit.push(foe); clout(foe, j.swing ? angle + j.side * (j.round < TAU / 4 ? -1 : 1) * TAU / 4 : j.way, SWING.bat); chip(j); }
+      for (const foe of [...fight.foes]) if (!splintered() && !inHands(foe) && !j.hit.includes(foe) && touchesTool(foeHead(foe), 'bat', at, angle, HELD_SCALE)) { j.hit.push(foe); clout(foe, j.swing ? angle + j.side * (j.round < TAU / 4 ? -1 : 1) * TAU / 4 : j.way, SWING.bat); chip(); }
     }
     j.was = j.p;
     if (j.p >= 1) j.done = true;
