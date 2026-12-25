@@ -73,7 +73,11 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
     if (i === n && !(w.short < 0.5)) fight.ghosts.push({ a: w.bite ?? w.a, b: w.b, r: def.r, age: 0 });
     const hits = (at, r = HEAD_R, part = def.bite) => part === 'tip' && w.short < 0.95 ? false : def.tool ? touchesTool(at, part, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
     if (foe.act.done || guarded()) continue;               // 공격 하나는 한 번만 맞습니다
-    if (def.tool && coverOf().some(c => hits(c.at, c.r, heldAs(foe)))) { foe.act.done = true; coverHit(foe.angle); continue; }   // 앞에 세운 적이 무기를 대신 맞습니다. 주먹은 그 너머로 나를 때립니다. 몽둥이는 손잡이까지 걸립니다
+    if (!foe.act.pierced && coverOf().some(c => hits(c.at, c.r, heldAs(foe)))) {   // 붙든 적(방패든 팔 꺾기든)이 대신 맞습니다. 몽둥이는 손잡이까지 걸립니다
+      coverHit(foe.angle, def.hurt);
+      if (!def.tool) { foe.act.done = true; continue; }   // 주먹은 붙든 적에게서 멈춥니다
+      foe.act.pierced = true;                             // 칼, 몽둥이, 일본도는 붙든 적을 꿰뚫고 나까지 닿습니다. 총은 fire에서 막힙니다
+    }
     if (hits(head)) { foe.act.done = true; if ((foe.act.struck = takeHit(foe.angle, def.hurt)) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
   }
 }
@@ -304,8 +308,8 @@ const scoopK = ({ t, got }) => got ? Ease.cubicInOut(span(t, SCOOP.grab, SCOOP.e
 // 차례를 받은 적만 다가와 때리고, 나머지는 서서 기다립니다. 차례는 박자에 맞춰 하나씩 나누어 줍니다.
 function direct(dt) {
   const { beat } = RULES, rush = rushNow(), { foes, me } = fight;
-  const wary = me.shield && !me.shield.lock && !me.shield.foe.dead, dares = f => !wary || !me.tool && f.type === 'fist';   // 내가 맨손이면, 주먹 쥔 적은 붙잡힌 동료를 피해 나를 때릴 수 있어 그대로 덤빕니다
-  if (wary) {                                 // 같은 편을 끌어안아 방패로 삼으면 무기를 든 적은 공격하지 못합니다. 당기던 공격도 거두고, 총 든 적은 겨누기만 합니다. 팔만 꺾어 붙든 동안은 몸이 가려지지 않아 평소처럼 덤비고, 시체 앞에서는 아무도 머뭇거리지 않습니다
+  const wary = me.shield && !me.shield.lock && !me.shield.foe.dead, dares = f => !wary || f.type !== 'gun';   // 방패 앞에서 머뭇거리는 것은 총 든 적뿐입니다. 주먹은 방패에 막히고 칼, 몽둥이, 일본도는 방패를 꿰뚫으니 그대로 덤빕니다
+  if (wary) {                                 // 같은 편을 끌어안아 방패로 삼으면 총 든 적은 쏘지 못하고 겨누기만 합니다. 팔만 꺾어 붙든 동안은 몸이 가려지지 않아 평소처럼 덤비고, 시체 앞에서는 아무도 머뭇거리지 않습니다
     for (const f of foes) if (!dares(f) && f.turn && (!f.act || f.act.phase === 'wind')) Object.assign(f, { turn: false, act: null, still: false });
     if (!foes.some(f => !f.caught && dares(f))) { fight.beat = 0.3; return; }   // 풀려난 뒤에 다시 덤비기까지의 틈
   }

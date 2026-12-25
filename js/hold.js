@@ -18,7 +18,7 @@ function staggerOn(dt) {
   Object.assign(me, { stagger: null, queued: false });
 }
 /* 방패(E로 팔을 꺾어 붙든 채 E): 꺾어 붙든 적을 돌려세워 앞에 둡니다(toShield). 쥐고 있던 무기는 떨어뜨립니다. 내가 맨손이면 칼과 총을, 총을 쥐었으면 총을 빼앗아 쥡니다.
-   붙잡고 있는 동안 무기를 든 적은 새로 공격하지 않습니다. 내가 맨손이면 주먹 쥔 적은 그대로 덤비고, 주먹은 막아 주지 않습니다(direct). 이미 뻗은 공격은 그려진 머리와 어깨에 닿으면 그 적이 대신 맞고, 옆과 뒤는 막지 못합니다.
+   붙잡고 있는 동안 총 든 적은 쏘지 못하고, 나머지는 그대로 덤빕니다(direct). 공격이 그려진 머리와 어깨에 닿으면 그 적이 대신 맞습니다(coverHit). 주먹과 총알은 거기서 막히고, 칼과 몽둥이와 일본도는 꿰뚫고 나까지 닿습니다. 옆과 뒤는 막지 못합니다. 팔을 꺾어 붙든 적도 같이 막아 줍니다.
    걸음과 도는 것이 느려집니다. 한 대라도 맞으면 놓칩니다. RULES.shield가 지나면 몸부림치다 나를 뿌리치고 빠져나가, 나는 떠밀려 잠깐 굳습니다(breakFree). 그 전에 끝내거나 던져야 합니다. 시체는 뿌리치지 않습니다.
    Q는 처형입니다. 맨손이면 목을 꺾고, 칼이면 가슴을 여러 번 찌르고, 총이면 머리를 쏘고, 빈 총이면 머리를 세 번 내리칩니다. 클릭은 칼이면 휘저어 앞의 적들을 물러나게 하고, 총이면 어깨 너머로 쏘고, 맨손이면 옆머리를 때립니다. 죽은 뒤에도 쥐고 있다가 Q로 치웁니다. 처형하는 동안에도 앞은 막히지만 발이 묶이고 무적은 아닙니다.
    다시 E를 누르면 보는 쪽으로 던집니다. 날아가는 길에 닿은 적은 모두 함께 넘어집니다. */
@@ -620,12 +620,12 @@ function coverOf() {                          // 앞에 세운 적의 막아 주
   const chest = chestOf(foe);
   return [{ at: foeHead(foe), r: HEAD_R * foe.size }, ...[-1, 1].map(side => ({ at: polar(chest, foe.angle + TAU / 4, side * 24), r: 13.5 }))];
 }
-function coverHit(angle) {
+function coverHit(angle, hurt = 1) {           // 붙든 적이 나 대신 맞습니다. hurt는 깎이는 수
   const { me } = fight, { foe } = me.shield;
   foe.flash = 0.12;
   sparkAt(foeHead(foe), angle, 6, COLOR.ink);
   sound.land();
-  if (!foe.dead && --foe.hp <= 0 && me.shield.snap === undefined) killHeld();
+  if (!foe.dead && (foe.hp -= hurt) <= 0 && me.shield.snap === undefined) killHeld();
 }
 function finisher(lock) {                      // 붙든 적을 끝내는 동작. lock은 팔을 꺾어 붙들었는지
   const { tool } = fight.me;
