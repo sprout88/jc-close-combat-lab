@@ -688,6 +688,14 @@ function drawJudge() {
   }
   ctx.restore();
 }
+function drawReach() {                        // 반격할 수 있는 거리(RULES.chase). 바닥에 옅게 깔아, 적의 머리 가운데가 이 안에 있으면 닿습니다
+  const { x, y } = uprightHead();
+  ctx.save();
+  ctx.globalAlpha = 0.1;
+  ctx.fillStyle = COLOR.blue;
+  ctx.fill(disc(x, y, RULES.chase));
+  ctx.restore();
+}
 let pickable = null;                          // 지금 F로 집을 수 있는 무기. 한 장면에 한 번만 찾습니다
 function drawFight() {
   pickable = stuckKnife();
@@ -698,6 +706,7 @@ function drawFight() {
   ctx.fillRect(0, 0, world.w, world.h);
   ctx.save();
   ctx.scale(fight.zoom, fight.zoom);
+  if (RULES.guide && !me.down) drawReach();
   drawStains();
   drawShells();
   for (const o of fight.bodies) if (!o.toss || o.toss.down) drawBody(o, o.t < DROP_TIME ? COLOR.grey : COLOR.dead);
@@ -711,7 +720,7 @@ function drawFight() {
   if (up && me.kick?.t < KICK.end) mine(drawKick);          // 적의 몸 위, 내 몸 아래. 내 골반에서 이어져 나옵니다
   if (up) drawTorso(me, alpha);
   for (const foe of [...foes].sort((a, b) => !!hotOf(a) - !!hotOf(b))) drawArms(foe);   // 때리는 주먹이 위로 옵니다
-  if (up) foes.forEach(drawTell);
+  if (up && RULES.guide) foes.forEach(drawTell);
   fight.shots.forEach(drawShot);
   for (const o of fight.knives) if (o.hop) drawItem(o);   // 튀어 오는 총은 사람들 위로 보입니다
   drawFx();

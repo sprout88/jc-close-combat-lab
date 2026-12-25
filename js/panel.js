@@ -41,7 +41,7 @@ const read = (o, path) => path.reduce((v, key) => v[key], o);
 const write = (o, path, v) => { read(o, path.slice(0, -1))[path.at(-1)] = v; };
 const SHELVES = [                             // 저장하고 되돌리는 단위. more는 패널에 슬라이더가 없는 값입니다
   ...Object.keys(FOES).map(id => ({ id, o: FOES[id], knobs: FOE_KNOBS.filter(k => k.only ? k.only.includes(id) : !k.except?.includes(id)) })),
-  { id: 'lab', o: RULES, knobs: [...COUNTER_KNOBS, ...RULE_KNOBS], more: [{ path: ['auto'] }, { path: ['debug'] }, { path: ['immortal'] }, { path: ['endless'] }] },
+  { id: 'lab', o: RULES, knobs: [...COUNTER_KNOBS, ...RULE_KNOBS], more: [{ path: ['auto'] }, { path: ['guide'] }, { path: ['debug'] }, { path: ['immortal'] }, { path: ['endless'] }] },
   { id: 'count', o: LINEUP, knobs: Object.keys(FOES).map(COUNT_KNOB) },
   { id: 'view', o: fight, knobs: [], more: [{ path: ['speed'], min: 0.1, max: 1.6 }, { path: ['zoom'], min: 0.6, max: 1.5 }] },   // 위쪽 도구의 게임 빠르기와 확대
 ];
@@ -175,6 +175,7 @@ function buildPanel() {
   }));
   showFoe(picked);
   $('auto').checked = RULES.auto;
+  $('guide').checked = RULES.guide;
   $('debug').checked = RULES.debug;
   $('counterKnobs').replaceChildren(...COUNTER_KNOBS.map(k => knob(shelfOf('lab'), k)));
   $('immortal').checked = RULES.immortal;
@@ -196,8 +197,8 @@ $('copyTune').addEventListener('click', async () => {   // 코드의 처음 값�
   const text = JSON.stringify(tuned());
   try { await navigator.clipboard.writeText(text); put($('copyTune'), '복사했습니다'); setTimeout(() => put($('copyTune'), '지금 값 복사'), 1500); } catch { prompt('복사하세요', text); }
 });
-function setDebug(on) { RULES.debug = $('debug').checked = on; saveTune(); }   // V 키로도 켜고 끕니다
-for (const id of ['auto', 'debug', 'immortal', 'endless']) $(id).addEventListener('change', e => { RULES[id] = e.target.checked; saveTune(); });
+function setRule(id, on) { RULES[id] = $(id).checked = on; saveTune(); }   // 키로 켜고 끄는 것: G는 안내 표시, V는 반격 판정
+for (const id of ['auto', 'guide', 'debug', 'immortal', 'endless']) $(id).addEventListener('change', e => { RULES[id] = e.target.checked; saveTune(); });
 
 /* ───────── 열고 닫기, 멈추기 ───────── */
 function setPanel(on) {
