@@ -1,6 +1,6 @@
 // 무기: 줍고 바꾸고 던지고 뺏기, 칼과 총으로 파란 팔을 받아치기
 
-/* 팔이 파란 적에게는 누구든, 내가 무엇을 쥐었든 똑같습니다. Q는 팔을 꺾어 붙들고(seize), F는 무기를 뺏으며 밀쳐 냅니다(steal). 맨손인 적에게는 뺏을 것이 없어 F가 나가지 않습니다. 뺏긴 적은 맨주먹으로 싸웁니다.
+/* 팔이 파란 적에게는 누구든, 내가 무엇을 쥐었든 똑같습니다. Q는 팔을 꺾어 붙들고(seize), 클릭과 F는 쥔 무기로 끝냅니다(counter). 클릭은 쥔 무기를 그대로 쓰고, F는 끝내면서 적의 무기로 바꿔 듭니다.
    E는 두 팔을 벌렸다가 끌어안아(hugHit), 팔이 파란 적은 무엇을 들었든 붙잡아 앞에 세우고(seize), 팔이 파랗지 않은 적은 뿌리칩니다(shrugOff).
    칼을 쥐면 때리기가 긋기와 찌르기로 바뀌고 두 번에 쓰러뜨립니다. 다시 누르면 마우스 쪽으로 던지고, 맞은 적은 한 번에 쓰러집니다.
    쓰러진 적에게 꽂힌 칼과 빗나간 칼, 쓰러진 적이 놓친 칼은 가까이서 F로 집어 다시 씁니다(pickUp).
@@ -8,8 +8,7 @@
    몽둥이를 쥐면 때리기가 넓게 휘두르기로 바뀌어, 닿은 적을 모두 밀쳐 냅니다. 주먹만큼만 아프고, 닳지 않습니다. 던진 몽둥이도 한 대만큼 깎고 밀쳐 냅니다.
    무엇을 쥐었든 파란 팔이 있으면 E는 던지지 않고 그 적을 붙잡습니다. 칼이나 몽둥이를 쥐고 붙잡으면 적의 무기는 바닥에 떨어집니다. 총을 쥐고 총 든 적을 붙잡으면 쥐던 총은 옆에 버리고 그 총으로 바꿉니다. 팔을 꺾어 붙든 채 F를 누르면 그 손의 무기와 맞바꿉니다(trade). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
-const TWIST = { bend: 0.08, end: 0.22, near: 108, push: 45 };   // 손목을 꺾어 무기를 빼내며 밀치는 때, 무기를 고쳐 쥐고 풀려나는 때, 멀리 있던 적을 끌어당긴 거리, 밀쳐 내는 거리
-const holding = () => !!(fight.me.grab || fight.me.twist || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel || fight.me.stagger);   // 업어치거나 칼을 뺏거나 칼로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
+const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel || fight.me.stagger);   // 업어치거나 반격으로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
 const guarded = () => holding() && !fight.me.duel?.plain && !fight.me.grab && !fight.me.gut && !fight.me.stagger;   // 그중 맞지 않는 동안. 업어치는 동안과 거두는 팔을 베는 동안과 칼로 찌르고 뽑는 동안과 뿌리쳐져 굳은 동안은 다른 적에게 그대로 드러납니다
 const edged = () => bladed(fight.me.tool);
 const bladed = tool => tool === 'dagger' || tool === 'katana';
@@ -32,25 +31,22 @@ function pull(body) {
   sparkAt(body, aimAt(body, fight.me), 6, COLOR.orange);
   sound.ready();
 }
-/* 뺏기와 줍기와 내려놓기(F): 노리는 파란 팔이 무기를 들었으면 뺏으며 밀쳐 냅니다(steal). 아니면 파랗게 보이는 무기로 손을 뻗어 집습니다. 무기를 쥐고 있으면 그 자리에 내려놓고 바꿔 듭니다. 집을 것이 없으면 쥔 무기를 옆에 내려놓고 맨손이 됩니다.
-   때리는 도중에 누르면, 누를 때 하려던 것(plan)을 끝나고 나서 합니다. 바꿔 들려다 멀어졌거나, 노리는 적이 맨손이라 뺏을 것이 없다고 쥔 것을 내려놓지는 않습니다. */
+/* 뺏기와 줍기와 내려놓기(F): 파란 팔이 있으면 그 적을 끝내며 무기를 뺏습니다(counter). 없으면 파랗게 보이는 무기로 손을 뻗어 집습니다. 무기를 쥐고 있으면 그 자리에 내려놓고 바꿔 듭니다. 집을 것이 없으면 쥔 무기를 옆에 내려놓고 맨손이 됩니다.
+   때리는 도중에 누르면, 누를 때 하려던 것(plan)을 끝나고 나서 합니다. 바꿔 들려다 멀어졌다고 쥔 것을 내려놓지는 않습니다. */
 function pickUp(plan) {
   const { me } = fight, item = plan === 'lay' ? null : stuckKnife();
   if (me.shield && !fight.lost) { trade(); return; }   // 팔을 꺾어 붙들었으면 그 손의 무기와 맞바꿉니다
   if (fight.lost || holding()) return;
   if (!plan && waitBlue('pick')) return;
   const blue = (!plan || plan === 'rob') && blueNear();
-  if (blue && armed(blue)) {
+  if (blue) {
     letLoose();
     if (acting()) { me.queued = 'rob'; return; }
-    keepOpen();
-    blue.openHand = blue.hand;
-    Object.assign(me, { angle: aimAt(me, blue), hand: me.tool ? -1 : 1 });
-    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'rob', foe: blue, at: myFist(0) };
-    sound.slip();
+    if (armed(blue)) blue.openHand = blue.hand;
+    swayStrike(blue, true);
     return;
   }
-  if (plan === 'rob' || !item && (blue || plan === 'pick' || !me.tool)) return;
+  if (plan === 'rob' || !item && (plan === 'pick' || !me.tool)) return;
   if (acting()) { me.queued = item ? 'pick' : 'lay'; return; }
   if (!item) { layDown(); return; }
   fight.on = true;                            // 대치 중에 내려놓은 무기로 다시 손을 뻗으면 싸움이 시작됩니다
@@ -149,53 +145,11 @@ function takeTool(tool) {                     // 위쪽 단추로 무기를 꺼�
   Object.assign(me, { rounds: me.tool === 'pistol' ? FOES.gun.ammo : me.tool === 'katana' ? FOES.katana.ammo : 0, shot: null, raise: me.tool === 'pistol' && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
 }
-/* 뺏고 밀치기(파란 팔에 F): 순식간에 손목을 꺾어 무기를 빼내며 밀쳐 넘어뜨립니다. 뺏은 무기는 내 손에 오고, 쥐던 무기는 바닥에 떨어집니다.
-   총은 슬라이드를 당겼다 놓고(차카닥) 바로 그 적을 겨눕니다(snatch).
-   손이 닿은 뒤부터 풀려날 때까지 무적입니다. */
-const SNATCH = { shove: 0.13, pull: 0.15, back: 0.19, snap: 0.23, aim: 0.32, stun: 1.1, far: 150 };   // 밀치는 때, 가슴 앞으로 가져오는 때, 슬라이드를 다 당긴 때, 놓는 때, 겨누는 때, 적이 비틀거리는 시간, 손이 닿는 거리
+const GUN_NEAR = 150;                        // 총을 비틀 수 있는 거리
 const foesAhead = angle => fight.foes.filter(f => !f.down && Math.abs(bend(angle, aimAt(fight.me, f))) < 0.6).sort((a, b) => dist(fight.me, a) - dist(fight.me, b));   // 그쪽에 서 있는 적들을 가까운 순서로
 function gunAhead(angle) {                    // 그쪽에서 가장 가까운 적이 손 닿는 곳의 총 든 적이면 그 적
   const [foe] = foesAhead(angle);
-  return foe?.type === 'gun' && dist(fight.me, foe) < SNATCH.far ? foe : null;
-}
-function snatchPose({ t, hold, turn }) {      // 빼낸 총을 쥔 손(at), 총의 방향, 슬라이드가 밀린 정도, 왼손(left)
-  const { me } = fight, chest = chestOf(me), k = (from, till) => span(t, from, till);
-  const near = beside(chest, turn, 42, 8), aim = polar(chest, turn, GUN.hold), a = Ease.cubicOut(k(TWIST.bend, SNATCH.pull)), b = Ease.backOut(k(SNATCH.snap + 0.02, SNATCH.aim));
-  const slide = t < SNATCH.snap ? Ease.quadOut(k(SNATCH.pull, SNATCH.back)) : 1 - k(SNATCH.snap, SNATCH.snap + 0.025);
-  const at = vec(mix(mix(hold.x, near.x, a), aim.x, b), mix(mix(hold.y, near.y, a), aim.y, b)), angle = turn + mix(mix(1.1, -0.45, a), 0, b);
-  const push = polar(chest, turn, 24 + 52 * Math.sin(Math.PI * k(TWIST.bend, SNATCH.shove))), rack = polar(at, angle, 14 - 24 * slide), brace = polar(polar(at, angle, -7), angle - TAU / 4, 10), c = k(SNATCH.shove - 0.03, SNATCH.pull), d = k(SNATCH.snap, SNATCH.snap + 0.08);
-  return { at, angle, slide, racking: t > SNATCH.shove && t < SNATCH.snap + 0.04, left: vec(mix(mix(push.x, rack.x, c), brace.x, d), mix(mix(push.y, rack.y, c), brace.y, d)) };
-}
-function steal(foe) {
-  const me = fight.me, snatch = foe.type === 'gun', turn = aimAt(me, foe), reach = reachOf(me), { hand } = armsOf(foe)[foe.openHand], slant = slantOf(foe);
-  if (me.tool) { putDown(); Object.assign(me, { tool: null }); }   // 쥐던 것은 버리고 뺏은 것을 씁니다
-  Object.assign(me, { shot: null, raise: null, hand: 1 });
-  closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
-  Object.assign(foe, { ...HALT, stun: TWIST.end + foe.def.daze, vx: 0, vy: 0 });
-  Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0, twist: { t: 0, foe, turn, look: foe.angle, side: -foe.openHand, slant, slew: bend(slant, turn + foe.openHand * (snatch ? 1.1 : 1.5)), from: hand, hold: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), TWIST.near)), got: false, snatch, reach } });   // hold는 잡힌 손목의 자리, slant와 slew는 뺏기 전 무기의 방향과 빼내며 도는 각도
-  sound.land();
-}
-function twistOn(dt) {
-  const me = fight.me, w = me.twist, { foe, side } = w;
-  w.t += dt;
-  const p = Ease.cubicOut(Math.min(1, w.t / TWIST.bend));
-  me.angle = w.snatch && w.got ? turnTo(me.angle, w.turn, easeTo(dt, 25)) : w.turn + side * 0.5 * p;
-  w.hold = blend(w.from, polar(chestOf(me), w.turn + side * 0.75 * p, 52), Ease.cubicOut(Math.min(1, w.t / 0.08)));
-  if (!w.got) Object.assign(foe, blend(w.start, w.to, p), { angle: w.look - side * 0.6 * p });   // 손목이 당기고 꺾이는 쪽으로 몸이 딸려 갑니다
-  if (w.t >= TWIST.bend && !w.got) {
-    w.got = true;
-    Object.assign(me, { tool: foe.def.tool, rounds: foe.rounds ?? 0 });
-    Object.assign(foe, { ...bared(foe), hand: 1,
-      stun: Math.max(w.snatch ? SNATCH.stun : KICK.stun, foe.def.daze), rest: 0.3 + Math.random() * 0.5, push: polar(vec(0, 0), w.turn, TWIST.push), flung: true });   // 빼내면서 살짝 밀칩니다. 발차기보다 훨씬 가깝습니다
-    topple(foe, w.turn);
-    sparkAt(w.hold, w.turn, 8, COLOR.orange);
-    sound.counter();
-  }
-  if (w.snatch && !w.racked && w.t >= SNATCH.pull) { w.racked = true; sound.rack(); }
-  if (w.snatch && !w.snapped && w.t >= SNATCH.snap) { w.snapped = true; sound.snap(); }
-  if (w.t < (w.snatch ? SNATCH.aim : TWIST.end)) return;
-  me.twist = null;
-  next();
+  return foe?.type === 'gun' && dist(fight.me, foe) < GUN_NEAR ? foe : null;
 }
 /* 찌르기: 적의 어깨를 잡아 확 끌어당기며 배에 끝까지 박고(sink), 적이 칼 위로 허리를 꺾은 채 멎었다가, 물린 칼을 떨며 당기다가(tug), 팍 뽑으면(hold~out) 배를 감싸고 무너집니다.
    모두 닿은 순간부터 잰 때이고, end에 풀려납니다. 그동안 발이 묶이고 무적도 아니라서, 다른 적에게 맞을 수 있습니다. Space로 고개를 빼면 피합니다. */
@@ -248,7 +202,7 @@ function gutOn(dt) {
   me.gut = null;
   next();
 }
-/* 동맥 끊기: 칼을 쥐고 파란 팔을 때리면, 업어치는 대신 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
+/* 손목 찢기: 칼을 쥐고 파란 팔에 클릭이나 F를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
    버티는 것을 부들부들 끌다가(bite), 확 찢어 끊습니다(slash). 적은 팔을 움켜쥐고 잠깐 버티다가 쓰러집니다.
    업어치기와 달리 다른 적의 파란 팔은 꺼지지 않아 이어서 그을 수 있습니다. */
 const CUT = { pull: 0.13, bite: 0.31, slash: 0.38, end: 0.52, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 버티던 것이 터지는 때, 다 찢는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
@@ -256,11 +210,11 @@ function bladeOnArm(at, angle, foe) {
   const { shoulder, joint, hand } = armsOf(foe)[foe.openHand];
   return [18, 36, 54].some(far => { const p = polar(at, angle, far); return Math.min(offLine(p, shoulder, joint), offLine(p, joint, hand)) < ARM_R + 4; });
 }
-function sever(foe) {
+function sever(foe, take) {
   const me = fight.me, { hand } = armsOf(foe)[foe.openHand], turn = aimAt(me, foe), side = foe.openHand;   // side는 칼을 쥐는 손. 당긴 팔의 반대쪽이라, 왼쪽이면 잠깐 바꿔 쥡니다
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  Object.assign(me, { blow: null, swing: null, queued: false, hand: 1, vx: 0, vy: 0, cut: { t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), CUT.near)), turn, look: foe.angle, side, laid: false, split: false, done: false } });
+  Object.assign(me, { blow: null, swing: null, queued: false, hand: 1, vx: 0, vy: 0, cut: { t: 0, foe, take, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), CUT.near)), turn, look: foe.angle, side, laid: false, split: false, done: false } });
   sound.land();
 }
 // 잡아당긴 손목(hold), 끊을 자리(spot), 칼을 쥔 손(at)과 칼의 방향. 팔은 두 사람의 머리 바깥쪽으로 당겨져 다 드러납니다
@@ -292,23 +246,24 @@ function cutOn(dt) {
   }
   if (!w.done && w.t >= CUT.slash) {
     w.done = true;
-    takeLoot(drop(foe, 'sever', foe.angle), CUT.end - w.t, hold, foe.angle + 0.8);
+    const item = drop(foe, 'sever', foe.angle);
+    if (w.take) takeLoot(item, CUT.end - w.t, hold, foe.angle + 0.8);
   }
   if (w.t < CUT.end || looting()) return;
   me.cut = null;
   keepLoot();
   next();
 }
-/* 총이나 몽둥이로 때리기: 총이나 몽둥이를 쥐고 손이 닿는 파란 팔을 때리면, 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 머리를 좌우로 깡(one), 깡(two) 때립니다. 온몸으로 한 번 크게 돌리는 Q와 달리, 팔만으로 짧게 오갑니다.
+/* 총이나 몽둥이로 때리기: 총을 쥐고 파란 팔에 클릭이나 F, 또는 몽둥이를 쥐고 F를 누르면(몽둥이의 클릭은 kali), 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 머리를 좌우로 깡(one), 깡(two) 때립니다. 온몸으로 한 번 크게 돌리는 Q와 달리, 팔만으로 짧게 오갑니다.
    버티는 수와 상관없이 끝나고, 총탄은 줄지 않습니다. 그동안 무적입니다. */
 const WHIP = { pull: 0.12, one: 0.17, over: 0.28, two: 0.34, swing: 0.43, end: 0.57, near: 98, wide: 1.05, touch: 0.3, twist: 0.28 };   // 팔을 당기며 총을 빼 드는 때, 처음 맞는 때, 반대쪽으로 다 넘어간 때, 되돌아와 맞는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 양쪽으로 벌어지는 각도, 머리에 닿는 각도, 어깨가 틀어지는 각도
 const WHIP_BAT = { touch: 0.16, deep: 62 };   // 몽둥이로 할 때: 머리에 닿는 각도, 손에서 굵은 끝 한가운데까지의 거리. 몽둥이가 긴 만큼 손은 가까이에서 돕니다
-function whip(foe) {
+function whip(foe, take) {
   const me = fight.me, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], side = foe.openHand;   // side는 총을 휘두르는 손. 잡은 팔의 반대쪽입니다
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   const near = Math.min(dist(me, foe), WHIP.near);
-  Object.assign(me, { blow: null, shot: null, queued: false, hand: 1, vx: 0, vy: 0, whip: { t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, near), far: Math.max(30, near + 8 - (me.tool === 'bat' ? WHIP_BAT.deep : 40)), bat: me.tool === 'bat', turn, side, look: foe.angle, spun: 0, done: false } });   // far는 총 쥔 손이 도는 거리. 총이 머리에 닿을 만큼입니다
+  Object.assign(me, { blow: null, shot: null, queued: false, hand: 1, vx: 0, vy: 0, whip: { t: 0, foe, take, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, near), far: Math.max(30, near + 8 - (me.tool === 'bat' ? WHIP_BAT.deep : 40)), bat: me.tool === 'bat', turn, side, look: foe.angle, spun: 0, done: false } });   // far는 총 쥔 손이 도는 거리. 총이 머리에 닿을 만큼입니다
   sound.land();
 }
 function whipPose({ t, from, far, turn, side, bat }) {   // 총이나 몽둥이를 쥔 손(at)과 그 방향, 잡은 손목(hold), 총이 가 있는 쪽(s가 +면 쥔 손의 바깥쪽)
@@ -330,7 +285,8 @@ function whipOn(dt) {
     w.bat ? sound.bonk(last ? 0.85 : 1.1) : sound.clang(last ? 0.9 : 1.1);
     if (last) {
       w.done = true;
-      takeLoot(drop(foe), WHIP.end - w.t, hold, foe.angle + 0.8);
+      const item = drop(foe);
+      if (w.take) takeLoot(item, WHIP.end - w.t, hold, foe.angle + 0.8);
       Object.assign(fight.bodies.at(-1), { angle: way - side * 0.5 });   // 마지막에 맞은 쪽으로 고꾸라집니다
     } else {                                  // 고개가 홱 돌아가고, 몸도 따라 틀어집니다
       w.spun = 0.55;
@@ -342,7 +298,7 @@ function whipOn(dt) {
   keepLoot();
   next();
 }
-/* 무기 바꿔 들기: 무기를 쥔 채 흘려서 받아친 적(손목 끊기, 총으로 때리기, 파란 팔에 일본도)이 무기를 들고 있었으면, 그것을 받아 쥐고 쥐던 것은 옆에 버립니다. 버린 것은 F로 다시 집을 수 있습니다.
+/* 무기 바꿔 들기: 무기를 쥔 채 F로 받아친 적(손목 찢기, 총이나 몽둥이로 때리기, 손목 자르기)이 무기를 들고 있었으면, 그것을 받아 쥐고 쥐던 것은 옆에 버립니다. 버린 것은 F로 다시 집을 수 있습니다.
    손목을 잡고 있었으면 그 손으로 건네받고, 베고 지나갔으면 튀어 올라 도는 것을 잡습니다. 하던 동작이 끝날 때 다 쥐므로 바로 이어서 쓸 수 있습니다.
    여럿을 베면 처음 벤 적의 것을 쥡니다. 같은 무기는 더 오래 쓸 수 있을 때만 바꿉니다. */
 const LOOT = { time: 0.24, free: 0.55 };      // 받아 쥐는 데 걸리는 가장 짧은 시간, 그중 쥐던 것을 놓는 때(비율)

@@ -36,7 +36,7 @@ function tuck(o, headAt, other, room) {       // 적의 머리가 닿으면 자�
   for (let i = 0; i < 7; i++) { const k = (low + high) / 2; at(k); dist(headAt(o), other) >= room ? low = k : high = k; }
   at(low);
 }
-const inHands = foe => { const { me } = fight; return foe.caught || [me.gut, me.cut, me.whip, me.duel, me.twist].some(w => w?.foe === foe); };   // 내가 붙들었거나 끝내는 중인 적. 날아가는 무기나 사람이 건드리지 않습니다
+const inHands = foe => { const { me } = fight; return foe.caught || [me.gut, me.cut, me.whip, me.duel, me.flow].some(w => w?.foe === foe); };   // 내가 붙들었거나 끝내는 중인 적. 날아가는 무기나 사람이 건드리지 않습니다
 const roomOf = foe => HEAD_R * (1 + foe.size) + 4;
 const nearest = () => fight.foes.filter(f => !f.caught).reduce((a, b) => !a || dist(fight.me, b) < dist(fight.me, a) ? b : a, null);
 
@@ -53,7 +53,7 @@ function myLean() {
   if (me.duel) return DUEL[me.duel.kind].lean;
   if (me.stagger) return me.stagger.t < RULES.shaken - 0.15 ? -24 : 8;
   if (me.shield) return holdLean(me.shield);
-  if (me.blow?.foe || me.cut || me.whip) return 8;   // 반격
+  if (me.blow?.foe || me.cut || me.whip || me.flow) return 8;   // 반격
   if (hurl) return !hurl.from ? 24 : hurl.t < 0.12 ? hurl.lean : 8;
   if (me.pitch) return pitchLean(me.pitch);
   if (me.kick) return mix(8, -46, kickBack(me.kick));   // 찰 때는 몸을 뒤로 젖힙니다
@@ -89,7 +89,7 @@ function moveMe(dt) {
   me.splay = mix(me.splay ?? 0, (me.tool === 'katana' || me.tool === 'bat') && me.shield?.lock ? me.shield.lock.side * 0.85 : 0, easeTo(dt, 20));   // 일본도나 몽둥이를 한 손에 쥐고 적을 붙드는 동안에는, 긴 끝이 적에게 걸리지 않게 바깥으로 벌려 둡니다
   layOn(dt);
   if (me.swing) swingOn(dt);
-  if (me.twist) twistOn(dt);
+  if (me.flow) flowOn(dt);
   if (me.gut) gutOn(dt);
   if (me.cut) cutOn(dt);
   if (me.whip) whipOn(dt);
@@ -182,13 +182,13 @@ function letLoose() {                         // 스웨이 공격은 끊긴 공�
   if (me.pitch?.off) me.pitch = null;
   me.hurl = null;
 }
-function swayStrike(foe) {                          // 파란 팔에 손을 뻗습니다. 닿으면 land가 무기에 맞는 끝내기를 고릅니다. 뻗는 동안에는 회피가 이어져 맞지 않습니다
+function swayStrike(foe, take = false) {      // 파란 팔에 손을 뻗습니다. 닿으면 counter가 무기에 맞는 끝내기를 고릅니다. 뻗는 동안에는 회피가 이어져 맞지 않습니다
   const { me } = fight;
   keepOpen();
   me.angle = aimAt(me, foe);
-  if (me.tool === 'katana') { endSlip(me.slip); duel(foe); return; }
+  if (me.tool === 'katana') { endSlip(me.slip); duel(foe, false, take); return; }
   me.hand = me.tool ? -1 : me.parry ? 1 : -me.hand;   // 무기를 쥐었으면 빈손을 뻗습니다. 총을 비트는 손은 왼손입니다
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', foe, at: myFist(0) };
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', take, foe, at: myFist(0) };
   sound.slip();
 }
 function haul(foe, gap) {                     // 반격할 때 나는 제자리에 서 있고, 닿지 않는 만큼 적이 끌려옵니다. 둘이 함께 움직이면 누가 무엇을 하는지 흐려집니다
@@ -197,9 +197,9 @@ function haul(foe, gap) {                     // 반격할 때 나는 제자리�
   stopAt(foe, was, me, gapOf(foe));
   fence(foe);
 }
-function swayHit(b) {                         // 노린 팔을 쫓아갑니다(sway, snatch, rob). 팔이 닿을 거리면 반드시 닿습니다
+function swayHit(b) {                         // 노린 팔을 쫓아갑니다(sway, snatch). 팔이 닿을 거리면 반드시 닿습니다
   const { me } = fight, { foe } = b, { hand } = armsOf(foe)[foe.openHand], n = 12;
-  if (!fight.foes.includes(foe) || foe.down || !foe.open || b.mode === 'rob' && !armed(foe)) { b.done = b.back = true; return; }   // 그사이 맞았거나 그 적이 쓰러졌으면 헛손질입니다
+  if (!fight.foes.includes(foe) || foe.down || !foe.open) { b.done = b.back = true; return; }   // 그사이 맞았거나 그 적이 쓰러졌으면 헛손질입니다
   foe.open = Math.max(foe.open, 0.1);
   me.angle = aimAt(me, foe);
   const chest = chestOf(me), gap = dist(chest, hand) - handR(foe) - reachR() + 2;
@@ -210,8 +210,7 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
   if (b.p < 1 && !Array.from({ length: n + 1 }, (_, i) => myFist(mix(b.was, b.p, i / n))).some(at => touchesArm(at, foe))) return;
   Object.assign(b, { done: true, far: b.p });
   endSlip(me.slip);
-  if (b.mode === 'sway') land(foe, me.angle);
-  else b.mode === 'rob' ? steal(foe) : seize(foe, true);
+  b.mode === 'sway' ? counter(foe, b.take) : seize(foe, true);
 }
 const COUNTER = { time: 0.6 };              // 팔이 파란 가장 짧은 시간. 거두는 데 더 걸리면 다 거둘 때까지입니다
 const uprightHead = () => vec(fight.me.x + fight.me.lean.x, fight.me.y + fight.me.lean.y);   // 고개를 빼지 않았으면 머리가 있을 자리
@@ -288,7 +287,7 @@ function parryOn(dt) {
   const { me } = fight, w = me.parry, { foe } = w, way = aimAt(me, foe), hitting = me.blow && !me.blow.done;   // 때리거나 붙잡으러 손이 나가는 동안에는 놓아주지 않습니다
   if (!parried() || !fight.foes.includes(foe) || foe.type !== 'gun' || foe.down) { me.parry = null; return; }
   w.t += dt;
-  if (w.free || !slipping() && !hitting || dist(me, foe) > SNATCH.far + 20 || Math.abs(bend(me.angle, way)) > 1.3) {
+  if (w.free || !slipping() && !hitting || dist(me, foe) > GUN_NEAR + 20 || Math.abs(bend(me.angle, way)) > 1.3) {
     if ((w.free += dt) >= PARRY.back) me.parry = null;
     return;
   }
@@ -311,7 +310,7 @@ function settle(dt) {                         // 머리는 가만히 두고 몸�
 function runSlip(dt) {
   const me = fight.me, s = me.slip;
   if (me.grab) { me.slip = null; me.unwind = 0.25; return; }   // 메치는 동안 고개는 붙잡던 자리에 그대로 있고, 끝나면 부드럽게 돌아옵니다
-  if (me.duel || me.twist) { me.slip = null; me.settle = SETTLE; return; }   // 일본도로 흘리고 베거나 무기를 뺏는 동안에도 고개는 피한 자리에 그대로 있습니다. 끝나면 몸이 머리 밑으로 따라옵니다(settle)
+  if (me.duel || me.flow) { me.slip = null; me.settle = SETTLE; return; }   // 일본도로 흘리고 베거나 이어 때리는 동안에도 고개는 피한 자리에 그대로 있습니다. 끝나면 몸이 머리 밑으로 따라옵니다(settle)
   if (s) {
     s.t += dt;
     if (!s.over && s.t >= RULES.dodge) endSlip(s);

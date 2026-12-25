@@ -73,7 +73,7 @@ function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 �
   if (me.duel && !me.duel.done) Object.assign(me.duel.foe, { open: 0, held: null, stun: 0.4 });   // 베기 전에 내가 쓰러졌습니다
   keepLoot();
   loseGrip();
-  Object.assign(me, { blow: null, kick: null, swing: null, twist: null, gut: null, cut: null, whip: null, duel: null, stagger: null, parry: null, queued: false });
+  Object.assign(me, { blow: null, kick: null, swing: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, parry: null, queued: false });
   me.hurl = me.pitch = null;
   Object.assign(fight, { lost: true, wait: 0 });
   me.down = slumpOf(me.angle);

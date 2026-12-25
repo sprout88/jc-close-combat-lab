@@ -151,7 +151,7 @@ function reloadOn(foe, dt, to) {
   if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
 }
 // 고개를 뺀 동안에는 총을 한 손으로 뻗어 옆으로 눕혀 쥡니다. 그 정도(0~1)
-const cantOf = me => me.slip && !me.shield && !me.pitch && !me.swing && !me.whip && !me.twist ? Ease.cubicOut(Math.min(1, me.slip.k * 1.8)) : 0;
+const cantOf = me => me.slip && !me.shield && !me.pitch && !me.swing && !me.whip ? Ease.cubicOut(Math.min(1, me.slip.k * 1.8)) : 0;
 const CANT = 20;                              // 그때 팔을 더 뻗는 거리
 const loaded = () => RULES.endless || fight.me.rounds > 0;
 function shoot() {
@@ -359,7 +359,7 @@ function foeLean(foe) {                        // 적이 보는 쪽으로 숙이
   const { me } = fight, by = w => w?.foe === foe, { act } = foe;
   if (by(me.duel) || by(me.cut) || by(me.whip)) return 22;
   if (by(me.gut)) return 38;
-  if (by(me.twist) && !me.twist.got) return 24;
+  if (by(me.flow)) return 8;
   if (by(me.parry) && !me.parry.free) return 22;
   if (foe.stun) return foe.open ? 6 : -20;
   if (foe.shrug && !act) return 20;

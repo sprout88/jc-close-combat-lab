@@ -157,16 +157,15 @@ function clubbed(w) {                         // 한 명만 맞히는 휘두르�
   const off = foe => Math.abs(bend(w.angle, aimAt(fight.me, foe))), path = Array.from({ length: 41 }, (_, i) => mix(w.was, 1, i / 40));
   return fight.foes.filter(foe => path.some(p => swingTouches(w, p, foe))).sort((a, b) => (w.tool === 'slice' ? !!b.open - !!a.open : 0) || off(a) - off(b))[0] ?? null;
 }
-/* 흘리고 베기(일본도의 클릭, 팔이 파란 적): 옆으로 크게 휘두르지 않고 칼을 세로로 씁니다. 위에서 보면 손은 거의 제자리이고, 서 있는 칼은 짧아 보이다가 누울 때 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
-   뻗었던 팔을 거두는 적(reeling)에게 그냥 클릭해도 rend로 벱니다. 이때는 무적이 아니고(plain), 무기도 바꿔 쥐지 않습니다.
-   rend  맨손: 발은 제자리에 두고, 두 손을 뻗은 팔 안쪽에 둔 채 칼끝을 아래로 떨어뜨렸다가(WHEEL.down), 팔 바깥쪽으로 비스듬히 올려 베어 끊습니다. 칼끝은 그대로 머리 위까지 솟았다가(WHEEL.up) 내려옵니다. 팔은 칼이 지나간 바깥쪽으로 튀어 나가고, 상대는 그대로 쓰러집니다.
-   kote  무기를 든 적: 검도의 손목치기처럼, 발은 제자리에 둔 채 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 위로 들어 올린 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다. 그 무기는 내가 쥐고, 쥐던 칼은 떨어뜨립니다. 부러진 일본도로는 누구에게나 이렇게 벱니다. */
+/* 흘리고 베기(일본도의 클릭과 F, 팔이 파란 적): 옆으로 크게 휘두르지 않고 칼을 세로로 씁니다. 위에서 보면 손은 거의 제자리이고, 서 있는 칼은 짧아 보이다가 누울 때 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
+   rend  뻗었던 팔을 거두는, 파래지지 않은 적(reeling)에게 클릭: 무적이 아닙니다(plain). 발은 제자리에 두고, 두 손을 뻗은 팔 안쪽에 둔 채 칼끝을 아래로 떨어뜨렸다가(WHEEL.down), 팔 바깥쪽으로 비스듬히 올려 베어 끊습니다. 칼끝은 그대로 머리 위까지 솟았다가(WHEEL.up) 내려옵니다. 팔은 칼이 지나간 바깥쪽으로 튀어 나가고, 상대는 그대로 쓰러집니다.
+   kote  팔이 파란 적: 검도의 손목치기처럼, 발은 제자리에 둔 채 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 위로 들어 올린 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다.
+         F(take)면 더 깊이 쳐서 손목을 잘라 내고, 적의 무기로 바꿔 들며 쥐던 칼은 떨어뜨립니다. */
 const DUEL = {                                // far 닿는 거리, draw 칼을 다 세운 때, hit 내려친 때, home 칼을 거두기 시작하는 때, end 풀려나는 때. 내 머리는 움직이지 않습니다. far보다 멀 때만 적이 그만큼 끌려옵니다
   rend: { draw: 0.08, hit: 0.15, home: 0.25, end: 0.42, far: 170, lean: 8 },
   kote: { draw: 0.12, hit: 0.17, home: 0.38, end: 0.58, far: 190, lean: 8 },
 };
 const WHEEL = { down: 1.8, up: 1.7, tilt: 0.38 };   // 앞으로 누운 칼에서 아래로 떨어뜨리는 각도(1.57이면 똑바로 섭니다)와, 끊고 나서 위로 솟는 각도, 칼이 도는 면이 바깥쪽으로 기운 정도
-const duelKind = foe => foe.def.tool || broken() ? 'kote' : 'rend';
 const REEL = { far: 122, wide: 0.7, near: 200 };   // 거두는 손이 이 안에 있어야 닿습니다. wide는 마우스에서 벗어나도 되는 각도, near는 겨눈 적으로 치는 거리
 function reeling() {                          // 겨눈 적이 뻗었던 주먹이나 냉병기를 거두는 중이면 그 적. 부러진 일본도는 닿지 않습니다
   const { me } = fight, off = foe => Math.abs(bend(me.angle, aimAt(me, foe)));
@@ -174,14 +173,14 @@ function reeling() {                          // 겨눈 적이 뻗었던 주먹�
   const foe = fight.foes.filter(f => !f.down && !f.fly && !f.caught && dist(me, f) < REEL.near && off(f) < REEL.wide).sort((a, b) => off(a) - off(b))[0];
   return foe && foe.type !== 'gun' && !foe.stun && foe.act?.phase === 'back' && dist(chestOf(me), armsOf(foe)[foe.hand].hand) < REEL.far ? foe : null;
 }
-function duel(foe, plain = false) {
+function duel(foe, plain = false, take = false) {   // plain은 파래지지 않은, 거두는 팔을 올려 베는 것. take면 손목을 잘라 내고 무기를 뺏습니다
   if (plain) foe.openHand = foe.hand;
-  const { me } = fight, kind = plain ? 'rend' : duelKind(foe), stub = broken(), { far } = DUEL[kind], side = foe.openHand, { hand } = armsOf(foe)[side], { at, angle } = swordRest(), slant = foe.def.tool ? slantOf(foe) : 0;
+  const { me } = fight, kind = plain ? 'rend' : 'kote', stub = broken(), { far } = DUEL[kind], side = foe.openHand, { hand } = armsOf(foe)[side], { at, angle } = swordRest(), slant = foe.def.tool ? slantOf(foe) : 0;
   const to = dist(me, foe) > far ? polar(me, aimAt(me, foe), far) : vec(foe.x, foe.y);   // 칼이 닿지 않을 만큼 멀 때만 적이 끌려옵니다
   fence(to);
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: vec(hand.x, hand.y), open: plain ? 0 : 1, ...HALT, still: false, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  Object.assign(me, { blow: null, queued: false, hand: 1, shot: null, raise: null, vx: 0, vy: 0, duel: { t: 0, kind, plain, stub, foe, side, slant, wrist: vec(hand.x, hand.y), from: vec(foe.x, foe.y), to, look: me.angle, start: inBody(me, at), edge: angle - me.angle, done: false }, sheath: 0, noto: 0 });
+  Object.assign(me, { blow: null, queued: false, hand: 1, shot: null, raise: null, vx: 0, vy: 0, duel: { t: 0, kind, plain, take, stub, foe, side, slant, wrist: vec(hand.x, hand.y), from: vec(foe.x, foe.y), to, look: me.angle, start: inBody(me, at), edge: angle - me.angle, done: false }, sheath: 0, noto: 0 });
   if (kind === 'rend') {                      // 안쪽에서 바깥쪽 앞으로 비스듬히 솟는 칼이 뻗은 팔과 만나는 자리
     const { shoulder, joint } = armsOf(foe)[side], base = wheelHub(me.duel), way = aimAt(me, foe) - side * 0.75, line = Array.from({ length: 41 }, (_, i) => i <= 20 ? blend(shoulder, joint, i / 20) : blend(joint, hand, i / 20 - 1));
     me.duel.mark = line.reduce((a, b) => Math.abs(bend(way, aimAt(base, b))) < Math.abs(bend(way, aimAt(base, a))) ? b : a);
@@ -228,31 +227,34 @@ function duelOn(dt) {
   keepLoot();
   next();
 }
-function dismember(w) {                       // rend는 팔 하나를 잘라 내고, kote는 손목을 베어 상처를 냅니다
+function dismember(w) {                       // rend는 팔 하나를, 뺏을 때(take)는 손목을 잘라 내고, 아니면 손목을 베어 상처를 냅니다
   const { me } = fight, { kind, foe, side, wrist, t } = w, whole = kind === 'rend', turn = aimAt(me, foe), slit = markOf(w), way = whole ? duelPose({ ...w, t: DUEL.rend.hit }).angle : turn + side * 0.8;
   w.mark = vec(slit.x, slit.y);
-  splashAt(slit, way, whole ? 24 : 12);
+  splashAt(slit, way, whole || w.take ? 24 : 12);
   sound.cut();
-  if (whole) sound.rip();
+  if (whole || w.take) sound.rip();
   const item = whole ? drop(foe, 'shot', turn) : drop(foe, 'sever', foe.angle), body = fight.bodies.at(-1);
   if (whole) {
     const spot = polar(slit, turn - side * 1.5, 105);
     fence(spot);
     Object.assign(body, { side: -side, fling: 40, maim: { t: 0, from: vec(slit.x, slit.y), to: spot, angle: aimAt(slit, wrist), long: Math.max(8, dist(slit, wrist)), spin: side * 2.4 } });
+  } else if (w.take) {                        // 쥔 손이 잘려 떨어지고, 놓친 무기가 내게 튀어 옵니다
+    const spot = polar(slit, turn - side * 1.5, 60);
+    fence(spot);
+    body.maim = { t: 0, wrist: true, from: vec(slit.x, slit.y), to: spot, angle: aimAt(slit, wrist), long: Math.max(8, dist(slit, wrist)), spin: side * 2.4 };
   } else body.nick = true;                    // 손목에 남는 상처
   wear();
-  if (!w.plain) takeLoot(item, DUEL[kind].end - t);
+  if (w.take) takeLoot(item, DUEL[kind].end - t);
 }
 const FOREARM = 36;                           // 떨어진 팔의 길이. 시체에 위팔이 남아 있어서 팔뚝만큼입니다
-const maimed = (o, pose) => ({ ...pose, arms: pose.arms.map(([joint, hand], i) => i ? [joint] : [joint, hand]) });   // 잘린 팔은 짧게 남습니다
+const maimed = (o, pose) => ({ ...pose, arms: pose.arms.map(([joint, hand], i) => !i ? [joint, hand] : o.maim.wrist ? [joint, joint.map((v, n) => mix(v, hand[n], 0.6))] : [joint]) });   // 잘린 팔은 짧게 남습니다. 손목만 잘렸으면 팔뚝은 남습니다
 function slay(foe, way) {                   // 일본도에 베인 적: 그 자리에 무너지고, 몸통에 대각선으로 베인 자국이 남습니다
-  const { swing: w } = fight.me, head = foeHead(foe), sway = w?.tool === 'katana' && foe.open > 0;
+  const head = foeHead(foe);
   splashAt(head, way, 14);
   sound.cut();
-  const item = drop(foe);
+  drop(foe);
   fight.bodies.at(-1).slash = Math.random() < 0.5 ? -1 : 1;   // 그어진 쪽
   wear();
-  if (sway) takeLoot(item, SWING[w.tool].end - w.t);
 }
 function swingHit() {                         // 지나온 길을 잘게 나누어 봅니다
   const w = fight.me.swing, n = 14;

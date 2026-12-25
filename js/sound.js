@@ -133,8 +133,6 @@ const sound = {
   bonk(k = 1) { knock(WOOD, 330 * k, 0.09, 1); knock(WOOD, 175 * k, 0.12, 0.7); thump(84, 0.16, 0.9); air(0.05, 1100, 0.6, { to: 300 }); },   // 몽둥이로 퍽 때림. k는 높이
   clang(k = 1) { knock(METAL, 1180 * k, 0.22, 0.6); knock(METAL, 1870 * k, 0.07, 0.35); thump(92, 0.12, 1); air(0.035, 3400, 0.9, { to: 900, kind: 'bandpass', q: 0.8 }); },   // 쥔 총으로 머리를 깡 때림. k는 높이
   crack() { knock(WOOD, 620, 0.05, 0.9); knock(WOOD, 410, 0.07, 1, 0.022); knock(WOOD, 880, 0.03, 0.6, 0.05); air(0.05, 2600, 0.9, { to: 700, kind: 'bandpass', q: 0.8 }); thump(95, 0.12, 0.8, 0.02); },   // 우두둑, 목이 꺾임
-  rack() { air(0.07, 1800, 0.8, { to: 3400, kind: 'bandpass', q: 2, rise: 0.03 }); latch(900, 0.6, 0.05); },   // 차: 슬라이드를 당김
-  snap() { latch(620, 1); knock(METAL, 1250, 0.06, 0.35); latch(1500, 0.8, 0.045); thump(170, 0.05, 0.5, 0.045); },   // 카닥: 놓은 슬라이드가 닫힘
   shed() { clack(1500, 0.35); air(0.16, 900, 0.22, { to: 420, kind: 'bandpass', q: 0.6, rise: 0.05, delay: 0.03 }); },   // 적의 재장전: 걸쇠를 풀고 총을 기울임
   reach() { air(0.26, 620, 0.2, { to: 1100, kind: 'bandpass', q: 0.5, rise: 0.12 }); },    // 허리춤을 뒤지는 옷자락
   seat() { air(0.07, 1300, 0.3, { to: 800, kind: 'bandpass', q: 0.7, rise: 0.045 }); clack(850, 0.6, 0.06); thump(120, 0.06, 0.3, 0.062); },   // 탄창이 미끄러져 들어가 손바닥에 턱 걸림
