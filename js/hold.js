@@ -254,7 +254,13 @@ function lockTurn(dt) {
   const off = bend(aimAt(me, foeHead(s.foe)), mouseAngle()), edge = s.foe.dead ? 0 : OWN.wide + LOCK_EDGE;
   if (Math.abs(off) > edge) me.angle = turnTo(me.angle, me.angle + off - Math.sign(off) * edge, easeTo(dt, LOCK_TURN));
 }
-const LOCKED = [111, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로)
+const LOCKED = [111, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로). 잡은 순간의 머리 자리(place)가 없을 때만 씁니다
+function lockSpot(s) {                        // 팔을 꺾어 붙든 적의 발 자리. 머리는 잡은 순간 있던 곳(내 몸에서 본 place)에 그대로 두고, 몸이 쏠리는 만큼 발이 물러납니다. 끝낼 때만 끌려옵니다
+  const { me } = fight, { foe, lock: { side }, place } = s, pull = (s.how === slitOn ? slitBy() : SLUG).pull * yankOf(s.snap);
+  if (!place) return offBody(me, [LOCKED[0] - pull, LOCKED[1] * -side]);
+  const head = offBody(me, [place[0] - pull, place[1]]), lean = lockLean({ ...s, foe: { ...foe, angle: me.angle + Math.PI + 0.15 * side } });
+  return vec(head.x - lean.x * foe.size, head.y - lean.y * foe.size);
+}
 const lockOf = foe => { const s = fight.me.shield; return s?.lock && s.foe === foe ? s : null; };
 function lockHand({ foe, lock, t, snap = 0 }) {   // 비틀린 손의 자리. 부들부들 떨다가, 끝낼 때 내 옆구리 쪽으로 확 당겨집니다
   const { side, from } = lock, chest = chestOf(foe), a = yankOf(snap), shake = foe.dead ? 0 : 1.6 * (1 - a);
@@ -516,7 +522,7 @@ function seize(foe, lock = false) {           // lock이면 돌려세우는 대�
     Object.assign(me, { tool, rounds: rounds ?? 0, shot: null, raise: null });
   }
   Object.assign(foe, { ...HALT, open: 0, stun: 9, vx: 0, vy: 0, push: vec(0, 0), caught: true });
-  Object.assign(me, { blow: null, queued: false, shield: { t: 0, foe, from: vec(foe.x, foe.y), look: foe.angle, reach, lock: lock ? { side: foe.openHand, from, slant } : null } });
+  Object.assign(me, { blow: null, queued: false, shield: { t: 0, foe, from: vec(foe.x, foe.y), look: foe.angle, reach, lock: lock ? { side: foe.openHand, from, slant } : null, place: lock ? inBody(me, foeHead(foe)) : null } });   // place는 잡은 순간 적의 머리 자리. 팔을 꺾어도 머리는 거기 그대로입니다
   if (lock) { closeArms(); foe.held = from; }   // 업어치기처럼 한 번에 한 명만 상대합니다
   sound.land();
 }
@@ -528,7 +534,7 @@ function shieldGun() {                        // 붙잡은 적의 오른쪽 어�
 function carry(dt) {                          // 내가 움직인 뒤에 붙잡은 적을 앞에 둡니다. 그 적이 벽이나 다른 적에 막히면 나도 막힙니다
   if (fight.me.shield.spin && fight.me.shield.t >= SHIELD.pull && whirlOn(dt)) return;
   { const s = fight.me.shield; if (s.foe.dead && s.snap === undefined && !s.spin && !s.cast && !s.jab && !s.sock && !s.trade && !s.wave) { letGo(); return; } }   // 붙든 적이 죽으면 하던 손짓이 끝나는 대로 놓아, 그 자리에 쓰러집니다
-  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), hold = s.lock ? offBody(me, [LOCKED[0] - (s.how === slitOn ? slitBy() : SLUG).pull * yankOf(s.snap), LOCKED[1] * -s.lock.side]) : polar(me, me.angle, SHIELD.near), spot = s.cast ? castSpot(hold, s.cast) : hold, at = vec(spot.x, spot.y);
+  const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), hold = s.lock ? lockSpot(s) : polar(me, me.angle, SHIELD.near), spot = s.cast ? castSpot(hold, s.cast) : hold, at = vec(spot.x, spot.y);
   if (p === 1) {
     if (!s.spin && !s.cast) for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(at, was, o, between(foe, o));   // 휘돌리는 몸은 막히지 않습니다
     fence(at);
