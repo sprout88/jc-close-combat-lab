@@ -315,7 +315,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     }
     const wound = headOf(foe);
     if (foe.type === 'gun') disarm(foe, true);
-    if (s.tool === 'dagger' && s.rounds >= 0 && !foe.down && foe.hp > 1) { lodge(foe, s); return; }   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다
+    if (s.tool === 'dagger' && !(s.rounds < 0) && !foe.down && foe.hp > 1) { lodge(foe, s); return; }   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다
     land(foe, s.angle, 'thrown');
     if (s.rounds < 0) { fight.bodies.at(-1).pulled = true; sound.stab(); splashAt(wound, s.angle, 12); landItem({ ...s, ...polar(at, s.angle + Math.PI, 30) }); return; }   // 부러진 날은 꽂히지 않고 튕겨 떨어집니다
     const body = fight.bodies.at(-1), sword = s.tool === 'katana';
