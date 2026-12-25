@@ -13,7 +13,7 @@ function maimArm(foe) {
   else if (tool === 'dagger') sever(foe);
   else if (tool === 'bat') flowInto(foe, 'kali');
   else if (tool === 'pistol') whip(foe);
-  else flowInto(foe, 'crack');
+  else { flowInto(foe, 'crack'); if (lab.on && lab.crack) fight.me.flow.style = lab.crack; }   // 동작 보기의 시험판은 꺾는 법을 고릅니다
 }
 function kick() {
   const me = fight.me, foe = nearest();

@@ -16,9 +16,11 @@ function flowOn(dt) {
   const { me } = fight, w = me.flow, { foe, kind } = w, was = w.t, { near, hits, end, slap } = FLOW[kind];
   w.t += dt;
   me.angle = w.turn + w.side * (kind === 'brush' ? brushTwist(w.t) : kind === 'kali' ? 0 : -0.3 * Math.sin(Math.PI * span(w.t, 0, hits[2] ? hits[3] : end)));   // 뺏을 때는 꺾는 팔 쪽으로 어깨를 틉니다
+  if (kind === 'crack' && w.style === 'garami') me.angle = w.turn + garamiPose(w).turn;   // 몸통을 홱 돌려 꺾습니다
   if (!w.done) {
     Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
     foe.held = flowPose(w).hold;
+    if (kind === 'crack' && w.style === 'nikyo') foe.lean = polar(vec(0, 0), foe.angle, 10 + 26 * nikyoPose(w).bow);   // 손목이 접혀 내 쪽으로 깊이 숙입니다
   }
   hits.forEach((at, i) => { if (was < at && w.t >= at) ({ brush: brushHit, kali: kaliHit, wrench: wrenchHit, snatch: snatchHit, crack: crackHit })[kind](w, i); });
   if (w.t < end) return;
@@ -30,7 +32,35 @@ const flowPose = w => ({ brush: brushPose, kali: kaliPose, wrench: wrenchPose, s
    그동안 다른 손(side)은 귀 옆까지 치켜들었다가, 펴진 팔꿈치를 바깥에서 아래로 내리찍어 우드득 꺾습니다(snap). 그리고 놓아줍니다.
    적은 그 팔을 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). */
 const CRACK = { pulled: [46, -42], cock: [18, 36], strike: 0.1 };   // 잡아당긴 손목의 자리(앞, 옆), 치켜든 손의 자리, 내리찍는 데 걸리는 시간
+/* 팔 부러뜨리기 시험판(동작 보기의 '(테스트)'에서만 나옵니다. style로 고릅니다)
+   wring  예전 동작: 두 손으로 손목을 움켜쥐고 바깥으로 비틀어 꺾습니다
+   garami 겨드랑이 끼워 꺾기(우데가라미 계열): 손목을 낚아채 내 옆구리에 끼우고, 다른 팔로 팔꿈치를 덮은 채 몸통을 홱 돌려 꺾습니다
+   nikyo  손목 비틀어 숙이기(니쿄 계열): 두 손으로 손목을 안쪽으로 접어 누르면, 적이 아파서 내 쪽으로 깊이 고꾸라지듯 숙였다가 꺾입니다 */
+const CRACK_TURN = 1.1;                       // garami에서 몸통을 돌리는 각도
+function wringPose(w) {
+  const { me } = fight, { t } = w, { hits: [, snap], end } = FLOW.crack, pose = wrenchPose({ ...w, t: t * FLOW.wrench.hits[1] / snap, done: false }), k = Ease.cubicInOut(span(t, snap, end)), chest = chestOf(me);
+  return { ...pose, hands: { [-1]: lerp(pose.hands[-1], guardAt(me, -1, chest), k), 1: lerp(pose.hands[1], guardAt(me, 1, chest), k) } };
+}
+function garamiPose(w) {
+  const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b);
+  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicInOut(k(grab, snap)), back = Ease.cubicInOut(k(snap + 0.04, end));
+  const tucked = offBody(me, [18, -side * 30]), hold = lerp(lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), tucked, Ease.cubicOut(k(0, grab + 0.08))), tucked, p);   // 손목은 내 옆구리에 끼워져 몸통을 따라 돕니다
+  const shoulder = polar(chestOf(foe), foe.angle + TAU / 4, side * 24), joint = lerp(shoulder, hold, 0.55), over = polar(joint, aimAt(chest, joint) + side * 0.6, 6);   // 다른 팔은 적의 팔꿈치 위를 덮어 누릅니다
+  const grip = lerp(offBody(me, reach[-side]), hold, q), wrap = lerp(offBody(me, reach[side]), over, Ease.cubicOut(k(0.04, grab + 0.1)));
+  return { hands: { [-side]: lerp(grip, guardAt(me, -side, chest), back), [side]: lerp(wrap, guardAt(me, side, chest), back) }, hold, angle: slant + side * (0.3 * q + 1.6 * p), turn: -side * CRACK_TURN * p * (1 - back) };
+}
+function nikyoPose(w) {
+  const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b);
+  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicIn(k(grab, snap)), back = Ease.cubicInOut(k(snap + 0.04, end));
+  const hold = lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), inFlow(w, mix(52, 30, p), -side * mix(14, 4, p)), q);   // 접힌 손목을 내 가슴 앞으로 당겨 누릅니다
+  const cup = s => polar(hold, w.turn + TAU / 4 * s * side, 7);   // 두 손이 손등과 손목을 감싸 쥡니다
+  const hand = s => lerp(lerp(offBody(me, reach[s]), cup(s), q), guardAt(me, s, chest), back);
+  return { hands: { [-1]: hand(-1), 1: hand(1) }, hold, angle: slant - side * (0.4 * q + 1.9 * p), bow: p * (1 - back) };   // bow만큼 적이 고꾸라지듯 숙입니다
+}
 function crackPose(w) {
+  if (w.style === 'wring') return wringPose(w);
+  if (w.style === 'garami') return garamiPose(w);
+  if (w.style === 'nikyo') return nikyoPose(w);
   const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b);
   const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicIn(k(grab, snap - CRACK.strike)), hit = Ease.quadIn(k(snap - CRACK.strike, snap)), back = Ease.cubicInOut(k(snap + 0.04, end));
   const hold = lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), inFlow(w, ...CRACK.pulled), p);   // 손목은 홱 끌려와 팔이 쭉 펴집니다
