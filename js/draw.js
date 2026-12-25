@@ -7,7 +7,7 @@ const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, sid
 function handsOf(o, chest) {
   const hands = placeHands(o, chest);
   if (o !== fight.me) return o.act?.phase === 'pick' ? scoopHands(o, hands, chest) : hands;
-  if (o.lay && !(o.blow && (o.hand === 1 || o.blow.mode === 'steal'))) return layHands(o.lay, hands);
+  if (o.lay && !(o.blow && o.hand === 1)) return layHands(o.lay, hands);
   return hands;
 }
 function scoopHands(o, hands, chest) {       // 무기를 집는 적: 한 손을 바닥으로 뻗었다가, 쥐고 평소의 자세로 가져옵니다
@@ -62,7 +62,6 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   if (o.shield) holdHands(o, chest, hands);
   if (o.hurl?.from) { const p = Ease.cubicInOut(span(o.hurl.t, 0.1, HURL.end)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], side === o.hurl.loose ? Ease.cubicOut(Math.min(1, o.hurl.t / 0.09)) : p); }   // 쥐었던 자리에서 거둡니다
   else if (o.hurl) { const p = 1 - Ease.cubicInOut(o.hurl.t / HURL.end); for (const side of [-1, 1]) hands[side] = beside(chest, o.angle, mix(32, 68, p), side * mix(15, 19, p)); }   // 두 손으로 밀어 던집니다
-  if (o.blow?.mode === 'steal') return hugHands(o.blow);
   if (o.blow) hands[o.hand] = myFist(outOf(o.blow));
   if (o.blow?.form) {                       // 칼을 쓸 때 빈손도 꼴마다 다르게 막고, 젖히고, 당깁니다
     const p = outOf(o.blow), [far, aside] = o.blow.form.free, to = beside(chest, o.angle, far, aside);
@@ -814,12 +813,13 @@ function holdMoves(shield) {   // 적을 붙든 동안
   }[tool === 'katana' ? 'dagger' : tool] ?? (lock ? ['남은 손으로 때리기', busy] : foe.dead ? NONE : ['옆머리 때리기', busy]);
   const end = foe.dead ? ['시체 치우기', busy ?? 'hot'] : [lock && tool === 'katana' ? '목 꿰뚫기' : FINISH.get(how), busy ?? (lock ? 'hot' : undefined)];
   const swap = tradable({ lock, foe }) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
-  return [hit, end, ['휘돌려 던지기', busy], swap ? [tool ? `${withName(swap)} 맞바꾸기` : `${swap} 뺏기`, busy ?? 'hot'] : NONE];
+  return [hit, end, [lock && !foe.dead ? '방패로 세우기' : '휘돌려 던지기', busy], swap ? [tool ? `${withName(swap)} 맞바꾸기` : `${swap} 뺏기`, busy ?? 'hot'] : NONE];
 }
 const COUNTERS = { dagger: '손목 찢기', bat: '칼리 막대기', katana: '손목 베기', pistol: '깡깡 때리기' };   // 반격 클릭의 이름
 function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때. F는 상대가 든 것에 따라 다릅니다
   const loot = armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
-  return [COUNTERS[fight.me.tool] ?? '밀어내며 치기', '팔 꺾기', '붙잡기', !loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`].map(name => [name, 'hot']);
+  const [, , hand] = plainMoves();     // E는 파란 팔이 있어도 쥔 무기를 던집니다
+  return [[COUNTERS[fight.me.tool] ?? '밀어내며 치기', 'hot'], ['팔 꺾기', 'hot'], hand, [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
 }
 function plainMoves() {
   const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);
@@ -830,7 +830,7 @@ function plainMoves() {
     pistol: () => loaded() ? ['쏘기'] : ['빈 총', 'off'],
   }[tool]?.() ?? ['때리기'];
   const foot = !tool ? '차서 쫓기' : tool === 'pistol' ? '후려쳐 쫓기' : '휘저어 쫓기';
-  const hand = tool ? [{ pistol: '총 던지기', bat: '몽둥이 던지기' }[tool] ?? '칼 던지기'] : ['붙잡기', 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
+  const hand = tool ? [{ pistol: '총 던지기', bat: '몽둥이 던지기' }[tool] ?? '칼 던지기'] : NONE;   // 맨손의 E는 아무것도 하지 않습니다. 붙잡기는 Q로 팔을 꺾은 뒤 E입니다
   const grab = item ? [tool ? `${withName(loot)} 바꾸기` : `${loot} 줍기`, 'hot'] : tool ? ['내려놓기'] : ['줍기', 'off'];
   return [hit, [foot], hand, grab];
 }

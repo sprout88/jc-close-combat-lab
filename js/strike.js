@@ -88,10 +88,10 @@ const outOf = b => b.t < BLOW.hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOu
 // 팔이 파란 적이 있을 때 누르면, 거두던 손발을 기다리지 않고 반대쪽 손이 바로 나갑니다
 const grabNow = o => { const { queued } = fight.me; return o.done && [true, 'hand', 'kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };
 function strikeOn(dt) {
-  const me = fight.me, b = me.blow, before = b.p, hug = b.mode === 'steal', { hit, end } = hug ? HUG : BLOW;
+  const me = fight.me, b = me.blow, before = b.p, { hit, end } = BLOW;
   b.t += dt;
   if (!b.done) {
-    b.p = hug ? Ease.quadIn(span(b.t, HUG.open, hit)) : Ease.cubicOut(Math.min(1, b.t / hit));
+    b.p = Ease.cubicOut(Math.min(1, b.t / hit));
     b.was = before;
   }
   if (!b.done || b.t < end && !(b.t >= hit && grabNow(b))) return;   // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
@@ -110,7 +110,6 @@ function touchesArm(at, foe) {                // 파래진 팔에만 판정이 �
 function punchHit() {                         // 나와 적이 다 움직인 뒤에, 주먹이 지나온 길을 잘게 나누어 봅니다
   const { me } = fight, b = me.blow, n = 12;
   if (!b || b.done || b.was === undefined) return;
-  if (b.mode === 'steal') { hugHit(b); return; }
   if (b.mode === 'sway' || b.mode === 'snatch') { swayHit(b); return; }
   const now = myFist(b.p);
   for (let i = 1; i <= n; i++) {

@@ -22,8 +22,8 @@ const LESSONS = [
   { id: 'lock', part: '파란 팔', title: '팔 꺾기', text: '파란 팔에 Q를 누르면 팔을 꺾어 붙듭니다. 붙든 채로 Q를 한 번 더 누르면 끝냅니다.', foes: { fist: 2 }, goals: [goal('Q', '파란 팔 꺾기', locked), goal('Q', '한 번 더 눌러 끝내기', () => locked() && ending())] },
   { id: 'lockfight', part: '파란 팔', title: '꺾은 채 싸우기', text: '팔을 꺾은 채로도 걷고 때릴 수 있습니다. 붙든 적을 끌고 다니며 공격을 피하고, 남은 손으로 나머지를 쓰러뜨리거나 밀어낸 뒤, 틈이 나면 Q로 붙든 적을 끝내세요. 한 대라도 맞으면 놓칩니다.', foes: { fist: 3 },
     goals: [goal('WASD', '꺾은 채 공격 피하기', () => locked() && missed()), goal('클릭', '꺾은 채 때리기', () => play.struck && !!clasp()?.jab), goal('Q', '붙든 적 마무리', () => locked() && ending())] },
-  { id: 'shield', part: '파란 팔', title: '인간 방패', text: '파란 팔에 E를 누르면 적을 끌어안아 앞에 세웁니다. 무기를 든 적은 그 앞에서 머뭇거립니다. 오래 붙들면 뿌리치니, 그 전에 E로 던지거나 Q로 끝내세요.', foes: { fist: 2 },
-    goals: [goal('E', '파란 팔의 적 붙잡기', hugging), goal('E', '붙잡은 적 던지기', () => !!clasp()?.spin), goal('Q', '붙잡은 적 끝내기', () => hugging() && ending())] },
+  { id: 'shield', part: '파란 팔', title: '인간 방패', text: 'Q로 팔을 꺾은 채 E를 누르면 적을 돌려세워 앞에 세웁니다. 무기를 든 적은 그 앞에서 머뭇거립니다. 오래 붙들면 뿌리치니, 그 전에 E를 한 번 더 눌러 던지거나 Q로 끝내세요.', foes: { fist: 2 },
+    goals: [goal('Q → E', '꺾은 적을 방패로 세우기', hugging), goal('E', '방패 던지기', () => !!clasp()?.spin), goal('Q', '방패 끝내기', () => hugging() && ending())] },
 
   { id: 'pick', part: '무기', title: '줍고 던지기', text: '바닥의 무기가 파래지면 F로 줍습니다. 무기를 쥐고 있으면 바꿔 듭니다. E를 누르면 마우스 쪽으로 던집니다. 쓰러진 적에게 꽂힌 칼도 F로 뽑습니다.', foes: { fist: 2 }, calm: true, floor: ['dagger', 'katana', 'bat', 'dagger'],
     goals: [goal('F', '무기 줍기', () => picking()), goal('E', '던져 맞히기', () => play.struck && play.flying)] },
@@ -46,8 +46,8 @@ const LESSONS = [
   { id: 'disarm', part: '권총', title: '던져서 총 떨구기', text: '멀리 있는 총 든 적에게는 E로 무기를 던지세요. 맞으면 총을 놓치고, 그 총이 내 쪽으로 튀어 옵니다. 적이 줍기 전에 F로 주워 쏘세요.', tool: 'bat', foes: { gun: 1 }, fetch: true,
     goals: [goal('E', '던져서 총 떨구기', () => fight.knives.some(o => o.hop && o.tool === 'pistol')), goal('F', '떨어진 총 줍기', () => picking('pistol')), goal('클릭', '쏘기', shooting)] },
   { id: 'whip', part: '권총', title: '총 쥐고 반격', text: '총을 쥔 채 파란 팔에 클릭하면 총으로 때려 끝냅니다. 총알을 쓰지 않으니, 가까운 적은 이렇게 아끼세요.', tool: 'pistol', foes: { fist: 2 }, goals: [goal('클릭', '파란 팔에 총으로 때리기', () => !!mine().whip)] },
-  { id: 'cover', part: '권총', title: '방패 뒤에서 쏘기', text: '총을 쥐고 E로 적을 끌어안으면, 그 뒤에서 나머지를 쏠 수 있습니다. 무기를 든 적은 쏘지 못하고 머뭇거립니다.', tool: 'pistol', foes: { fist: 1, gun: 2 },
-    goals: [goal('E', '파란 팔의 적 붙잡기', hugging), goal('클릭', '방패 뒤에서 쏘기', () => hugging() && shooting())] },
+  { id: 'cover', part: '권총', title: '방패 뒤에서 쏘기', text: '총을 쥐고 Q로 팔을 꺾은 뒤 E로 돌려세우면, 그 뒤에서 나머지를 쏠 수 있습니다. 무기를 든 적은 쏘지 못하고 머뭇거립니다.', tool: 'pistol', foes: { fist: 1, gun: 2 },
+    goals: [goal('Q → E', '꺾은 적을 방패로 세우기', hugging), goal('클릭', '방패 뒤에서 쏘기', () => hugging() && shooting())] },
 
   { id: 'fight', part: '실전', title: '맨손 셋', text: '이제 맞으면 체력이 줄고, 둘씩 덤빕니다. 배운 것을 섞어 모두 쓰러뜨리세요.', foes: { fist: 3 }, real: true, goals: [goal('', '모두 쓰러뜨리기', allDown, 1)] },
   { id: 'brawl', part: '실전', title: '무기 든 넷', text: '무기를 뺏거나 주워서 싸우세요. 총 든 적부터 처리하는 것이 좋습니다.', foes: { fist: 1, knife: 1, bat: 1, gun: 1 }, real: true, goals: [goal('', '모두 쓰러뜨리기', allDown, 1)] },
