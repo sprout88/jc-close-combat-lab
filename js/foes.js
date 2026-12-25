@@ -333,12 +333,12 @@ function foresee(foe) {
 }
 const paceOf = foe => foe.bleed || foe.wound ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
 /* 출혈: 칼에 베이면 그 자리에서 하나 깎이고(즉발, 부른 쪽이 깎습니다), 피를 흘리며 붉게 깜빡이다가 BLEED.tick 뒤에 한 번 더 하나 깎입니다. 그동안 느립니다. 나와 적이 똑같습니다.
-   출혈은 겹치지 않습니다. 피 흘리는 동안 몇 번을 더 베여도 즉발로만 깎이고, 출혈은 한 번뿐입니다. 손목을 베인 적(bleed)은 그와 따로 영영 느립니다. */
+   출혈은 겹치지 않습니다. 피 흘리는 동안 몇 번을 더 베여도 즉발로만 깎이고, 출혈은 한 번뿐이며 그 시간만 처음부터 다시 잽니다. 손목을 베인 적(bleed)은 그와 따로 영영 느립니다. */
 const BLEED = { tick: 1 };                    // 출혈로 하나 깎이기까지의 시간(초)
 function wound(o) {                           // 베인 순간 피가 확 솟고, 피 흘리는 중이 아니면 피 흘리는 상태가 됩니다
   const head = o === fight.me ? headOf(o) : foeHead(o);
   for (let i = 0; i < 3; i++) splashAt(head, Math.random() * TAU, 9);
-  if (o.wound) return;
+  if (o.wound) { o.wound.t = 0; return; }   // 피 흘리는 중에 또 베이면 출혈은 늘지 않고, 깎이기까지의 시간만 처음부터 다시 잽니다
   o.wound = { left: 1, t: 0 };
   o.drip = 0.2;                               // 바로 바닥에 떨어지기 시작합니다
 }
