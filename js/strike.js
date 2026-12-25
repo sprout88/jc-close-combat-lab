@@ -18,6 +18,7 @@ function strike() {
     else if (!me.shield.sock && !me.shield.foe.dead) me.shield.sock = { t: 0 };
     return;
   }
+  if (me.flow?.kind === 'snatch') { me.queued = true; return; }   // 총을 뺏는 동안 누르면 겨누자마자 쏩니다
   if (holding()) return;                      // 업어치거나 칼을 뺏는 동안 누른 것은 쌓아 두지 않습니다
   if (waitBlue('tap')) return;
   const blue = blueNear();
@@ -144,29 +145,27 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   if (foe.hp > 0) return;
   drop(foe, cut, angle);
 }
-/* 반격(파란 팔): 클릭은 쥔 무기를 바꾸지 않고, F(take)는 끝내면서 적의 무기로 바꿔 듭니다. 맨손의 클릭만 멀리 밀어 넘어뜨리고, 나머지는 한 번에 끝납니다. 일본도는 손을 뻗지 않고 바로 벱니다(swayStrike).
-     맨손    클릭 밀어내며 치기(brush)   F 업어치기(toss)
-     칼      클릭 손목 찢기(sever)       F 손목 찢기
-     몽둥이  클릭 칼리 막대기(kali)      F 머리 때리기(whip)
-     일본도  클릭 손목 베기(duel)        F 손목 자르기
-     권총    클릭 깡깡 때리기(whip)      F 깡깡 때리기 */
+/* 반격(파란 팔): 클릭은 내가 쥔 무기로, F(take)는 상대가 든 무기로 정해집니다. 일본도의 클릭은 손을 뻗지 않고 바로 벱니다(swayStrike).
+     클릭  맨손 밀어내며 치기(brush, 끝내지 않고 넘어뜨립니다)  칼 손목 찢기(sever)  몽둥이 칼리 막대기(kali)  일본도 손목 베기(duel)  권총 깡깡 때리기(whip)
+     F     맨손인 적 업어치기(toss, 즉사)  칼, 몽둥이, 일본도를 든 적 손목 꺾어 뺏기(wrench)  총 든 적 총 뺏기(snatch). 뺏기는 적을 깎지 않습니다 */
 function counter(foe, take = false) {
   const { tool } = fight.me;
-  if (tool === 'pistol') whip(foe, take);
-  else if (tool === 'bat') take ? whip(foe, true) : flowInto(foe, 'kali');
-  else if (tool) sever(foe, take);
-  else take ? toss(foe) : flowInto(foe, 'brush');
+  if (take) armed(foe) ? flowInto(foe, foe.type === 'gun' ? 'snatch' : 'wrench') : toss(foe);
+  else if (tool === 'pistol') whip(foe);
+  else if (tool === 'bat') flowInto(foe, 'kali');
+  else if (tool) sever(foe);
+  else flowInto(foe, 'brush');
 }
-/* 업어치기(맨손의 F): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
-   버티는 수와 상관없이 끝납니다. 칼이나 총을 든 적이면 손목을 쥔 채 빼앗아, 메친 뒤 오른손에 고쳐 쥡니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
+/* 업어치기(맨손인 적에게 F): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
+   버티는 수와 상관없이 끝납니다. 무엇을 쥐었든 쥔 채로 메칩니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
    무적이 아닙니다. 그동안 발이 묶이고 피하지도 못하는데 다른 적은 평소처럼 덤벼서, 여유가 있을 때 쓰는 기술입니다. 급할 때는 붙들어 끝내는 QQ가 낫습니다. 맞아도 끝까지 메치고, 쓰러지면 놓칩니다(loseGrip). */
 const TOSS = { pull: 0.13, flip: 0.27, hold: 0.14, near: 30, far: 116 };   // 세 토막의 시간, 끌어당긴 거리, 떨어지는 거리
 function toss(foe) {
-  const me = fight.me, turn = aimAt(me, foe), prize = drop(foe);   // prize는 방금 놓친 무기. 바닥 대신 내 손으로 옵니다
-  fight.knives = fight.knives.filter(o => o !== prize);
+  const me = fight.me, turn = aimAt(me, foe);
+  drop(foe);
   closeArms();     // 한 번에 한 명만 메칩니다. 다음 사람은 다시 흘려야 합니다
   const body = fight.bodies.at(-1), grip = foe.openHand, side = -grip;   // 잡은 팔(grip)을 같은 쪽 어깨에 걸치고, 그 안쪽으로 돌아 들어갑니다
-  Object.assign(body, { pose: LAID, side: 1, grip, flip: 0, angle: turn + Math.PI, toss: { t: 0, turn, side, from: dist(me, foe), go: 0, prize } });
+  Object.assign(body, { pose: LAID, side: 1, grip, flip: 0, angle: turn + Math.PI, toss: { t: 0, turn, side, from: dist(me, foe), go: 0 } });
   Object.assign(me, { grab: body, blow: null, queued: false, vx: 0, vy: 0 });
   sparkAt(headOf(foe), turn, 8, COLOR.orange);
   sound.land();
@@ -191,17 +190,15 @@ function runToss(dt) {
     for (let i = 0; i < 12; i++) sparkAt(o, i * TAU / 12, 2, COLOR.dead);
   }
   if (over < TOSS.pull + TOSS.flip + TOSS.hold) return;
-  if (toss.prize) { Object.assign(me, { tool: toss.prize.tool, rounds: toss.prize.rounds ?? 0, hand: 1 }); sound.ready(); }
   o.toss = me.grab = null;
   next();
 }
-function loseGrip() {                         // 메치다 내가 쓰러지면, 넘기던 적은 그 자리에 떨어지고 뺏던 무기는 그 옆에 떨어집니다
+function loseGrip() {                         // 메치다 내가 쓰러지면, 넘기던 적은 그 자리에 떨어집니다
   const { me } = fight, o = me.grab;
   if (!o) return;
-  const { prize, down } = o.toss;
+  const { down } = o.toss;
   Object.assign(o, { toss: null, flip: 0.75, size: 1, ...(!down && { t: DROP_TIME }) });
   if (!down) sound.slam();
-  if (prize) { const to = polar(o, o.angle + TAU / 4, 40); fence(to); layKnife({ ...prize, x: o.x, y: o.y, from: vec(o.x, o.y), to, t: 0 }); }
   me.grab = null;
 }
 /* 메칠 때 내 손: 바깥 손은 적의 손목을 쥐고 끝까지 당기고, 팔을 걸친 쪽 손은 그 팔 밑으로 파고들어 어깨에 멥니다.

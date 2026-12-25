@@ -83,7 +83,6 @@ function moveMe(dt) {
   if (me.raise && (me.raise.t += dt) >= RAISE) me.raise = null;
   if (me.shot && (me.shot.t += dt) >= GUN.gap) { me.shot = null; if (me.queued === true && !acting() && !holding()) next(); }
   if (me.kick) kickOn(dt);
-  if (me.loot) runLoot(dt);
   const side = me.shield?.lock?.side ?? 1;
   me.wield = Math.abs(side - (me.wield ?? 1)) < 0.03 ? side : mix(me.wield ?? 1, side, easeTo(dt, 22));   // 칼이 있는 손(1 오른손, -1 왼손). 옮겨 쥐는 동안에는 두 손 사이에 있습니다
   me.splay = mix(me.splay ?? 0, (me.tool === 'katana' || me.tool === 'bat') && me.shield?.lock ? me.shield.lock.side * 0.85 : 0, easeTo(dt, 20));   // 일본도나 몽둥이를 한 손에 쥐고 적을 붙드는 동안에는, 긴 끝이 적에게 걸리지 않게 바깥으로 벌려 둡니다
@@ -182,11 +181,11 @@ function letLoose() {                         // 스웨이 공격은 끊긴 공�
   if (me.pitch?.off) me.pitch = null;
   me.hurl = null;
 }
-function swayStrike(foe, take = false) {      // 파란 팔에 손을 뻗습니다. 닿으면 counter가 무기에 맞는 끝내기를 고릅니다. 뻗는 동안에는 회피가 이어져 맞지 않습니다
+function swayStrike(foe, take = false) {      // 파란 팔에 손을 뻗습니다. 닿으면 counter가 이어질 동작을 고릅니다. take면 F입니다. 뻗는 동안에는 회피가 이어져 맞지 않습니다
   const { me } = fight;
   keepOpen();
   me.angle = aimAt(me, foe);
-  if (me.tool === 'katana') { endSlip(me.slip); duel(foe, false, take); return; }
+  if (me.tool === 'katana' && !take) { endSlip(me.slip); duel(foe); return; }
   me.hand = me.tool ? -1 : me.parry ? 1 : -me.hand;   // 무기를 쥐었으면 빈손을 뻗습니다. 총을 비트는 손은 왼손입니다
   me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', take, foe, at: myFist(0) };
   sound.slip();
@@ -280,6 +279,8 @@ function slantOf(foe) {                       // 적이 쥔 무기의 그려진 
   if (s) return s.trade?.mine?.tool ? tradePose(s).given.angle : heldSlant(s);
   const grip = parried(), pose = grip?.foe === foe && parryPose(grip);
   if (fight.me.duel?.foe === foe) return fight.me.duel.slant;
+  const w = fight.me.flow;
+  if (w?.foe === foe && !w.done && (w.kind === 'wrench' || w.kind === 'snatch')) return flowPose(w).angle;
   if (foe.act?.got) return turnTo(foe.act.item.angle, weaponOf(foe).angle, scoopK(foe.act));   // 막 집은 무기
   return pose ? turnTo(foe.angle + 0.8, pose.angle, pose.k) : foe.stun ? foe.angle + 0.8 : weaponOf(foe).angle;
 }

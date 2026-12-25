@@ -1,36 +1,39 @@
-// 맨손과 몽둥이로 이어 때리는 반격: 밀어내며 치기와 칼리 막대기 반격
+// 이어지는 반격: 밀어내며 치기와 칼리 막대기 반격(클릭), 손목 꺾어 뺏기와 총 뺏기(F)
 
-/* 파란 팔에 클릭하면 나갑니다. 둘 다 적의 무기를 뺏지 않고, 그동안 무적입니다. 칼리는 버티는 수와 상관없이 끝내고, 밀어내며 치기는 끝내지 않고 멀리 밀어 넘어뜨립니다.
+/* 파란 팔에 클릭하면 brush와 kali, F를 누르면 wrench와 snatch가 나갑니다(counter). 그동안 무적입니다. 클릭은 적의 무기를 뺏지 않고, F는 뺏기만 하고 깎지 않습니다. 칼리는 버티는 수와 상관없이 끝내고, 밀어내며 치기는 끝내지 않고 멀리 밀어 넘어뜨립니다.
    side는 먼저 때리는 내 손의 쪽입니다. 적의 뻗은 팔은 그 반대쪽에 있어서, 반대쪽 손(-side)이 그 팔을 다룹니다.
    자리는 모두 가슴에서 적 쪽으로 앞(ahead), 때리는 손 쪽으로 옆(aside)입니다. */
 const inFlow = (w, ahead, aside) => beside(chestOf(fight.me), w.turn, ahead, w.side * aside);
 function flowInto(foe, kind) {
-  const { me } = fight, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], reach = reachOf(me);
+  const { me } = fight, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], reach = reachOf(me), slant = foe.def.tool ? slantOf(foe) : 0;
+  if (me.tool && (kind === 'wrench' || kind === 'snatch')) { putDown(); me.tool = null; }   // 쥐던 것은 옆에 버리고 두 손을 씁니다
   closeArms();     // 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  Object.assign(me, { blow: null, queued: false, hand: 1, vx: 0, vy: 0, angle: turn, flow: { t: 0, kind, foe, turn, side: foe.openHand, from: hand, reach, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), FLOW[kind].near)), look: foe.angle, done: false } });
+  Object.assign(me, { blow: null, shot: null, raise: null, queued: false, hand: 1, vx: 0, vy: 0, angle: turn, sheath: 0, noto: 0, flow: { t: 0, kind, foe, turn, slant, side: foe.openHand, from: hand, reach, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), FLOW[kind].near)), look: foe.angle, done: false } });
   if (kind === 'kali') sound.land();
 }
 function flowOn(dt) {
   const { me } = fight, w = me.flow, { foe, kind } = w, was = w.t, { near, hits, end, slap } = FLOW[kind];
   w.t += dt;
-  me.angle = w.turn + (kind === 'brush' ? w.side * brushTwist(w.t) : 0);
+  me.angle = w.turn + w.side * (kind === 'brush' ? brushTwist(w.t) : kind === 'kali' ? 0 : -0.3 * Math.sin(Math.PI * span(w.t, 0, hits[2] ? hits[3] : end)));   // 뺏을 때는 꺾는 팔 쪽으로 어깨를 틉니다
   if (!w.done) {
-    Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'brush' ? 10 : 30)) });
+    Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
     foe.held = flowPose(w).hold;
   }
-  hits.forEach((at, i) => { if (!w.done && was < at && w.t >= at) kind === 'brush' ? brushHit(w, i) : kaliHit(w, i); });
+  hits.forEach((at, i) => { if (was < at && w.t >= at) ({ brush: brushHit, kali: kaliHit, wrench: wrenchHit, snatch: snatchHit })[kind](w, i); });
   if (w.t < end) return;
   me.flow = null;
   next();
 }
-const flowPose = w => w.kind === 'brush' ? brushPose(w) : kaliPose(w);
+const flowPose = w => ({ brush: brushPose, kali: kaliPose, wrench: wrenchPose, snatch: snatchPose })[w.kind](w);
 /* 밀어내며 치기: 한 손을 뻗은 팔의 팔꿈치 안쪽에 대고 옆으로 밀어내면서, 비는 얼굴로 다른 주먹을 뻗습니다. 다 밀어낸 순간이 곧 맞는 순간입니다. 손은 때릴 때까지 팔꿈치에서 떨어지지 않습니다.
    한 번에 끝나지 않습니다. 주먹 두 대만큼 깎고 멀리 밀어내며, 적은 무기를 쥔 채 뒤로 넘어졌다가 일어납니다.
    칼리(아르니스): 뺏기 전에 손부터 칩니다(뱀의 이빨 뽑기). 무기 쥔 팔을 내리쳐 떨어뜨리게 하고, 되돌아오며 그 팔을 한 번 더 치고, 막대기를 머리 위로 한 바퀴 돌려(레돈도) 관자놀이를 후려칩니다. 빈손은 내내 적의 팔을 눌러 둡니다. */
 const FLOW = {                                // near 끌어당긴 거리, slap 팔에 손을 대거나 눌러 잡는 때, hits 맞는 때, end 풀려나는 때
   brush: { near: 92, slap: 0.11, hits: [0.11, 0.36], go: 0.16, stay: 0.08, end: 0.7, wide: 1.3, hurt: 2, push: 190 },   // 앞의 hits는 팔꿈치에 손을 대는 때. go 주먹이 나가는 시간, stay 얼굴에 머무는 시간, wide 다 밀어냈을 때 팔이 벌어진 각도(나를 향하면 0), hurt 깎는 수, push 밀어내는 거리
   kali: { near: 94, slap: 0.08, hits: [0.12, 0.25, 0.47], out: 0.56, end: 0.76 },
+  wrench: { near: 94, slap: 0.1, hits: [0.1, 0.42], end: 0.72, push: 60, fall: 1.25 },   // 손목을 움켜쥐는 때와 무기가 빠지는 때. fall은 넘어지는 쪽이 옆으로 벌어진 각도
+  snatch: { near: 100, slap: 0.08, hits: [0.08, 0.19, 0.31, 0.39, 0.5], pull: 0.38, back: 0.46, end: 0.62, push: 45 },   // 손목을 쳐내고(탁), 총열을 잡고(탁), 비틀어 빼내고, 슬라이드를 당기고(차), 놓는(카닥) 때. pull 가슴 앞으로 가져온 때, back 슬라이드를 다 당긴 때
 };
 function brushTwist(t) {                       // 어깨가 도는 각도. 미는 손은 끌고, 때리는 쪽 어깨가 앞으로 나갑니다
   const { hits: [touch, hit], stay, end } = FLOW.brush;
@@ -64,6 +67,7 @@ function brushHit(w, i) {
   fight.bodies.at(-1).fling = push;
 }
 /* 막대기를 쥔 손과 방향. [때, 앞, 옆, 막대기의 방향, 떠오른 높이, 다가가는 곡선]. 방향은 적 쪽이 0이고, 때리는 손 쪽이 +입니다. 마지막에 한 바퀴(TAU)를 돌아옵니다 */
+const KALI_TIP = 62;                         // 손에서 굵은 끝 한가운데까지의 거리
 const KALI = [
   [0.06, 18, 34, 1.3, 0.3, 'cubicOut'],
   [0.12, 22, 12, -0.72, 0, 'quadIn'],         // 안에서 바깥으로, 무기 쥔 팔을 칩니다
@@ -81,7 +85,7 @@ function kaliPose(w) {                        // 막대기를 쥔 손(at)과 방
   return { at: lerp(lerp(a.at, b.at, p), rest.at, back), angle: turnTo(turn + side * mix(a.way, b.way, p), rest.angle, back), lift: mix(a.lift, b.lift, p) * (1 - back), hold, back };
 }
 function kaliHit(w, i) {
-  const { foe, turn, side } = w, { at, angle } = kaliPose(w), tip = polar(at, angle, WHIP_BAT.deep), way = turn + (i ? side : -side) * TAU / 4;   // way는 막대기가 지나가는 쪽
+  const { foe, turn, side } = w, { at, angle } = kaliPose(w), tip = polar(at, angle, KALI_TIP), way = turn + (i ? side : -side) * TAU / 4;   // way는 막대기가 지나가는 쪽
   sound.bonk([1.35, 1.2, 0.85][i]);
   sparkAt(tip, way, i < 2 ? 7 : 12, COLOR.orange);
   if (i < 2) {
@@ -95,4 +99,57 @@ function kaliHit(w, i) {
   sound.counter();
   drop(foe);
   fight.bodies.at(-1).angle = way - side * 0.5;   // 맞은 쪽으로 고꾸라집니다
+}
+/* 손목 꺾어 뺏기(칼, 몽둥이, 일본도를 든 적에게 F): 아이키도의 손목 뒤집기(고테가에시)입니다. 두 손으로 손목을 움켜쥐고 바깥으로 꺾어 무기만 빼냅니다. 적은 깎이지 않고, 꺾인 팔을 따라 빙글 돌며 옆으로 넘어집니다. */
+function wrenchPose(w) {                      // 두 손의 자리와, 적의 손목(hold), 무기의 방향. 뺏은 무기는 오른손에 있습니다
+  const { t, side, from, start, foe, turn, reach, slant, done } = w, { me } = fight, { hits: [grab, got], end } = FLOW.wrench;
+  const q = Ease.cubicOut(span(t, 0, grab)), p = Ease.cubicInOut(span(t, grab, got)), k = Ease.cubicInOut(span(t, got, end));
+  const hold = lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), inFlow(w, mix(60, 44, p) + 14 * Math.sin(Math.PI * p), mix(-16, -48, p)), q), angle = slant + side * (0.3 * q + 2.1 * p);
+  const grip = s => lerp(offBody(me, reach[s]), polar(hold, turn + TAU / 4, s * 9), q);
+  if (!done) return { hands: { [-1]: grip(-1), 1: grip(1) }, hold, angle };
+  const rest = restOf(me.tool), at = lerp(grip(1), rest.at, k);
+  return { hands: { [-1]: lerp(grip(-1), rest.left, k), 1: at }, hold, at, angle: turnTo(angle, rest.angle, k) };
+}
+function wrenchHit(w, i) {
+  const { foe, turn, side } = w, { push, fall } = FLOW.wrench;
+  if (!i) { w.spun = side * 1.1; sound.tak(); return; }   // 꺾이는 팔을 따라 몸이 돕니다
+  const { hold } = wrenchPose(w), way = turn - side * fall;
+  strip(w);
+  Object.assign(foe, { push: polar(vec(0, 0), way, push) });
+  topple(foe, way, side);
+  sparkAt(hold, way, 8, COLOR.orange);
+  sound.wrest();
+  sound.counter();
+}
+/* 총 뺏기(총 든 적에게 F): 한 손으로 총 쥔 손목을 바깥으로 쳐내고(탁), 다른 손으로 총열을 잡아(탁), 총구를 적 쪽으로 비틀어 빼냅니다. 깎지 않고 살짝 밀어 뒤로 넘어뜨립니다.
+   뺏은 총은 가슴 앞에서 슬라이드를 당겼다 놓고(차카닥) 바로 겨눕니다. 그동안 클릭하면 겨누자마자 쏩니다. */
+function snatchPose(w) {                      // 두 손의 자리와, 적의 손목(hold), 총의 자리(at)와 방향, 슬라이드가 밀린 정도, 슬라이드를 당기는 중인지
+  const { t, side, from, start, foe, turn, reach, slant, done } = w, { me } = fight, { hits: [slap, grip, rip, , snap], pull, back, end } = FLOW.snatch, k = (a, b) => span(t, a, b), chest = chestOf(me);
+  const q = Ease.cubicOut(k(0, slap)), g = Ease.cubicIn(k(slap, grip)), p = Ease.cubicInOut(k(grip, rip)), a = Ease.cubicInOut(k(rip, pull)), b = Ease.backOut(k(snap + 0.02, end));
+  const hold = lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), inFlow(w, mix(64, 56, p), mix(-34, -26, p)), q);   // 쳐낸 총구는 내 몸 옆으로 빠집니다
+  const at = lerp(lerp(hold, inFlow(w, 40, 6), a), polar(chest, turn, GUN.hold), b), angle = turnTo(slant + side * (0.45 * q + 1.5 * p), turn - side * 0.45 * (1 - b), a);
+  const palm = lerp(offBody(me, reach[-side]), polar(hold, turn - side * TAU / 4, -8), q), wind = lerp(offBody(me, reach[side]), inFlow(w, 26, 34), q), barrel = polar(at, angle, 20 * (1 - a));   // 총열을 잡았던 손은 가슴 앞에서 손잡이로 고쳐 쥡니다
+  const slide = t < snap ? Ease.quadOut(k(pull, back)) : 1 - k(snap, snap + 0.025), rack = polar(at, angle, 14 - 24 * slide), brace = polar(polar(at, angle, -7), angle - TAU / 4, 10);
+  const shove = beside(chest, turn, 34 + 44 * Math.sin(Math.PI * k(rip, pull)), -side * 14), free = done ? lerp(lerp(lerp(palm, shove, k(rip, rip + 0.03)), rack, k(rip + 0.04, pull)), brace, k(snap, snap + 0.08)) : palm;   // 손목을 놓으며 밀치고, 슬라이드를 당긴 뒤 총을 받쳐 쥡니다
+  return { hands: { [-side]: free, [side]: lerp(wind, barrel, g) }, hold, at, angle, slide: done ? slide : 0, racking: done && t < snap + 0.04 };
+}
+function snatchHit(w, i) {
+  const { foe, turn, side } = w, { hold, at, angle } = snatchPose(w);
+  if (i === 0) { sound.tak(); sparkAt(hold, turn - side * TAU / 4, 5, COLOR.orange); }
+  else if (i === 1) { w.spun = side * 0.5; sound.tak(1.35); sparkAt(polar(at, angle, 20), turn - side * TAU / 4, 7, COLOR.orange); }
+  else if (i === 2) {
+    strip(w);
+    foe.push = polar(vec(0, 0), turn, FLOW.snatch.push);
+    topple(foe, turn);
+    sparkAt(hold, turn, 8, COLOR.orange);
+    sound.wrest();
+    sound.counter();
+  }
+  else i === 3 ? sound.rack() : sound.snap();
+}
+function strip(w) {                           // 적의 무기가 내 손으로 옵니다. 적은 깎이지 않고 맨주먹이 됩니다
+  const { foe } = w;
+  w.done = true;
+  Object.assign(fight.me, { tool: foe.def.tool, rounds: foe.rounds ?? 0 });
+  Object.assign(foe, { ...bared(foe), hand: 1, held: null, open: 0, stun: foe.def.daze, rest: 0.3 + Math.random() * 0.5, flung: true });
 }

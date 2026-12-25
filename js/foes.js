@@ -330,12 +330,13 @@ function bleed(foe, dt) {                     // 피가 걸음을 따라 바닥�
   foe.bleed += dt;
   if (Math.floor(foe.bleed / 0.2) > beats) { const at = polar(foe, Math.random() * TAU, Math.random() * 16); fx.stains.push({ x: at.x, y: at.y, r: 1 + Math.random() * 1.6, angle: foe.way }); }
 }
-/* 넘어짐: 맨손 반격(밀어내며 치기)에 맞은 적, 총을 뺏기거나 총으로 맞은 총 든 적은 뒤로 벌렁 넘어져(fall), 누워 있다가(RULES.lie), 무릎을 짚고 일어섭니다(rise). 선 채로 비틀거리는 것보다 깁니다.
+/* 넘어짐: 맨손 반격(밀어내며 치기)에 맞은 적, 무기를 뺏긴 적, 총으로 맞은 총 든 적은 뒤로 벌렁 넘어져(fall), 누워 있다가(RULES.lie), 무릎을 짚고 일어섭니다(rise). 선 채로 비틀거리는 것보다 깁니다.
    누운 동안에도 머리는 그려진 자리에 있어서 거기를 때리면 맞고, 칼로 찌르면 그대로 끝납니다. */
-const KNOCK = { fall: 0.3, rise: 0.5 };
-function topple(foe, angle) {                  // angle은 넘어가는 쪽
+const KNOCK = { fall: 0.3, rise: 0.5, roll: 0.6 };   // roll은 돌며 넘어갈 때의 빠르기(배)
+function topple(foe, angle, spin = 0) {        // angle은 넘어가는 쪽. spin(±1)이면 그쪽으로 빙글 돌며 조금 천천히 넘어갑니다
   const t = foe.down ? Math.min(foe.down.t, KNOCK.fall) : 0;   // 누워 있을 때 또 맞으면 처음부터 다시 누워 있습니다
   Object.assign(foe, { down: { t, angle: foe.down?.angle ?? angle, landed: t >= KNOCK.fall }, open: 0, ...HALT, still: false });
+  if (spin && !t) Object.assign(foe.down, { to: angle, roll: spin * ((spin * (angle - foe.angle - Math.PI) % TAU + TAU) % TAU) });   // 서 있던 방향에서부터 돕니다
 }
 function downPose({ t }) {
   const up = (t - KNOCK.fall - RULES.lie) / KNOCK.rise;
@@ -344,7 +345,8 @@ function downPose({ t }) {
 }
 const BODY_K = 2.8;                           // 쓰러진 몸을 그리는 크기
 function runDown(foe, dt) {
-  const d = foe.down, left = KNOCK.fall + RULES.lie + KNOCK.rise - (d.t += dt);
+  const d = foe.down, left = KNOCK.fall + RULES.lie + KNOCK.rise - (d.t += d.roll && !d.landed ? dt * KNOCK.roll : dt);
+  if (d.roll) d.angle = d.to - d.roll * (1 - Ease.quadOut(Math.min(1, d.t / KNOCK.fall)));
   foe.stun = Math.max(foe.stun, left);
   const [x, y] = downPose(d).head;
   foe.lean = beside(vec(0, 0), d.angle, x * BODY_K, y * BODY_K);   // 판정이 그려진 머리를 따라갑니다
