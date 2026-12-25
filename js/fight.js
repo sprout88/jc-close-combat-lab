@@ -80,7 +80,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
     blow: null, kick: null, swing: null, pitch: null, hurl: null,   // 손발을 뻗거나 거두는 동작
     grab: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null,   // 발이 묶이는 동작(holding)
     shield: null, lay: null,
-    shot: null, raise: null, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
+    shot: null, raise: null, steady: 0, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
   };
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });
   for (const type of Object.entries(LINEUP).flatMap(([type, k]) => Array(k).fill(type)).sort(() => Math.random() - 0.5)) placeFoe(type);

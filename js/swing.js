@@ -40,14 +40,14 @@ function kick() {
    일본도: 클릭은 정면 치기이고, Q는 휘저어 쫓아내기입니다. 닿으면 한 번에 쓰러지지만, 무엇이든 한 번에 한 명만 벱니다.
    몽둥이: 클릭은 앞을 넓게 쓸어, 닿은 적을 모두 멀리 밀쳐 냅니다. 깎는 것은 주먹만큼이고, 총 든 적은 넘어집니다. Q는 칼처럼 휘저어 쫓습니다(stir).
    총: 몸을 틀어 뒤로 크게 뺐다가 한 번 후려쳐 쫓아냅니다. 발차기처럼 앞쪽(scare)의 적들이 겁먹고 물러나고, 맞은 한 명은 한 대만큼 깎이며 멀리 밀려났다가 역시 물러납니다(flee). 총탄은 쓰지 않습니다. */
-const SWING = {                               // back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도, lean 숙이는 거리
-  dagger: { back: 0.07, hit: 0.5, end: 0.64, curve: 'line', arc: 1, near: 52, far: 62, twist: 0.2, lean: 8, hurt: 1, stun: 0.5, push: 110, scare: 240 },
-  slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 42, far: 48, twist: 0.3, lean: 22, push: 8, one: true },   // 깎는 수는 cutOf가 정합니다. 바로 이어서 찌를 수 있게 조금만 밉니다
-  pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 48, far: 80, twist: 0.6, lean: 8, hurt: 1, stun: 0.4, push: 170, scare: 240, one: true, flee: true },
-  katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, lean: 8, hurt: 99, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
-  fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, lean: 8, hurt: 99, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
-  bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, lean: 8, hurt: 1, stun: 0.6, push: 210 },
-  stir: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, lean: 8, hurt: 1, stun: 0.5, push: 150, scare: 260 },
+const SWING = {                               // back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도
+  dagger: { back: 0.07, hit: 0.5, end: 0.64, curve: 'line', arc: 1, near: 52, far: 62, twist: 0.2, hurt: 1, stun: 0.5, push: 110, scare: 240 },
+  slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 50, far: 56, twist: 0.3, push: 8, one: true },   // 깎는 수는 cutOf가 정합니다. 바로 이어서 찌를 수 있게 조금만 밉니다
+  pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 48, far: 80, twist: 0.6, hurt: 1, stun: 0.4, push: 170, scare: 240, one: true, flee: true },
+  katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 99, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
+  fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 99, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
+  bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, hurt: 1, stun: 0.6, push: 210 },
+  stir: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 1, stun: 0.5, push: 150, scare: 260 },
 };
 /* 내구도: 일본도와 몽둥이는 한 명을 맞힐 때마다, 그리고 던질 때마다 하나씩 닳고(wear), 다하면 맞히는 순간 부러져 끝이 튀어 날아갑니다(snapOff). 몽둥이로 한 번에 셋을 맞히면 셋이 닳습니다.
    일본도는 짧게 남은 날로 계속 싸울 수 있습니다. 베는 힘은 같지만 닿는 거리가 아주 짧고(STUBBY), 더 닳지는 않습니다.
@@ -169,8 +169,8 @@ function clubbed(w) {                         // 한 명만 맞히는 휘두르�
    rend  뻗었던 팔을 거두는, 파래지지 않은 적(reeling)에게 클릭: 무적이 아닙니다(plain). 발은 제자리에 두고, 두 손을 뻗은 팔 안쪽에 둔 채 칼끝을 아래로 떨어뜨렸다가(WHEEL.down), 팔 바깥쪽으로 비스듬히 올려 베어 끊습니다. 칼끝은 그대로 머리 위까지 솟았다가(WHEEL.up) 내려옵니다. 팔은 칼이 지나간 바깥쪽으로 튀어 나가고, 상대는 그대로 쓰러집니다.
    kote  팔이 파란 적: 검도의 손목치기처럼, 발은 제자리에 둔 채 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 위로 들어 올린 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다. */
 const DUEL = {                                // far 닿는 거리, draw 칼을 다 세운 때, hit 내려친 때, home 칼을 거두기 시작하는 때, end 풀려나는 때. 내 머리는 움직이지 않습니다. far보다 멀 때만 적이 그만큼 끌려옵니다
-  rend: { draw: 0.08, hit: 0.15, home: 0.25, end: 0.42, far: 170, lean: 8 },
-  kote: { draw: 0.12, hit: 0.17, home: 0.38, end: 0.58, far: 190, lean: 8 },
+  rend: { draw: 0.08, hit: 0.15, home: 0.25, end: 0.42, far: 170 },
+  kote: { draw: 0.12, hit: 0.17, home: 0.38, end: 0.58, far: 190 },
 };
 const WHEEL = { down: 1.8, up: 1.7, tilt: 0.38 };   // 앞으로 누운 칼에서 아래로 떨어뜨리는 각도(1.57이면 똑바로 섭니다)와, 끊고 나서 위로 솟는 각도, 칼이 도는 면이 바깥쪽으로 기운 정도
 const REEL = { far: 122, wide: 0.7, near: 200 };   // 거두는 손이 이 안에 있어야 닿습니다. wide는 마우스에서 벗어나도 되는 각도, near는 겨눈 적으로 치는 거리
@@ -291,7 +291,7 @@ function clout(foe, way, { hurt, stun, push, flee }) {   // flee면 넘어지는
 const kickFoot = p => polar(fight.me, fight.me.kick.angle, mix(12, KICK.reach, p));
 const LEG_R = 9;                              // 차는 다리 굵기의 절반. 그려진 다리에 머리가 닿으면 맞습니다
 const kickOut = k => k.t < KICK.hit && !k.done ? k.p : k.far * (1 - Ease.quadOut(span(k.t, KICK.hit, KICK.end)));   // 닿자마자 튕기듯 거둡니다
-// 몸을 젖힌 정도. 가까운 적에게 막혀 다리를 덜 뻗어도 끝까지 젖히고, 다리를 거둔 뒤에도 천천히 일어섭니다. 다 서야 다음 동작을 할 수 있습니다
+// 골반을 내민 정도. 가까운 적에게 막혀 다리를 덜 뻗어도 끝까지 내밀고, 다리를 거둔 뒤에도 천천히 돌아옵니다. 다 서야 다음 동작을 할 수 있습니다
 const kickBack = k => k.t < KICK.hit && !k.done ? k.p : 1 - Ease.cubicInOut(span(k.t, KICK.hit, KICK.free));
 function kickOn(dt) {
   const me = fight.me, k = me.kick;

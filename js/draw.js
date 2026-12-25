@@ -209,7 +209,7 @@ function drawTorso(o) {
     limbs.lineTo(hands[side].x, hands[side].y);
     side < 0 ? body.moveTo(end.x, end.y) : body.lineTo(end.x, end.y);
   }
-  if (o.kick) { body.moveTo(chest.x, chest.y); const hips = polar(o, o.angle, KICK.hip * kickBack(o.kick)); body.lineTo(hips.x, hips.y); }   // 뒤로 젖히면 가슴에서 골반까지가 드러납니다
+  if (o.kick) { body.moveTo(chest.x, chest.y); const hips = polar(o, o.angle, KICK.hip * kickBack(o.kick)); body.lineTo(hips.x, hips.y); }   // 골반을 내밀면 가슴에서 골반까지가 드러납니다
   // 팔과 몸통이 겹친 곳이 얼룩지지 않게, 한 사람을 따로 그린 뒤 통째로 옅게 얹습니다
   flat.setTransform(ctx.getTransform());
   sized(flat, o, () => {

@@ -164,7 +164,6 @@ function shoot() {
   let far = wallAt(from, angle), foe = null;   // 가슴에서부터 살펴서, 총구보다 가까이 붙은 적도 맞습니다
   for (const f of fight.foes) if (!f.caught) { const hit = rayHit(from, angle, far, GUN.r, foeHead(f), f.size); if (hit !== null) { far = hit; foe = f; } }   // 가장 가까운 한 명만 맞습니다
   const end = polar(from, angle, far);
-  if (!lock) shove(me, angle, 13);            // 붙든 채 쏠 때는 적의 팔에 버텨서 머리가 밀리지 않습니다
   if (far > tip) trailAt(b, end, COLOR.orange);
   if (!foe) { sparkAt(end, angle + Math.PI, 5, COLOR.grey); return; }
   const wound = headOf(foe);

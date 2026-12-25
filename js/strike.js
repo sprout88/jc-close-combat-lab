@@ -190,6 +190,7 @@ function runToss(dt) {
   }
   if (over < TOSS.pull + TOSS.flip + TOSS.hold) return;
   o.toss = me.grab = null;
+  me.steady = 0.25;                           // 돌아선 몸이 자세를 잡는 동안에도 머리는 제자리에 있습니다
   next();
 }
 function loseGrip() {                         // 메치다 내가 쓰러지면, 넘기던 적은 그 자리에 떨어집니다
