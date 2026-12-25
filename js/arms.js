@@ -81,6 +81,18 @@ function useHand() {
   if (fight.lost || holding()) return;
   fight.on = true;
   if (me.shield) { const s = me.shield; if (!handsFull(s)) s.lock && !s.foe.dead ? s.t >= SHIELD.pull && toShield() : whirl(); return; }   // 팔을 꺾어 붙든 적은 방패로 돌려세우고, 방패는 휘돌려 던집니다. 꺾어 붙든 시체는 바로 던집니다
+  const blue = blueNear();                    // 임시(나중에 지움): E로도 파란 팔을 잡아 바로 방패로 삼습니다. 무엇을 쥐었든 던지지 않습니다
+  if (blue) {
+    letLoose();
+    if (acting()) { me.queued = 'hand'; return; }
+    me.angle = aimAt(me, blue);
+    keepOpen();
+    if (armed(blue)) blue.openHand = blue.hand;
+    me.hand = me.tool ? -1 : 1;
+    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', shield: true, foe: blue, at: myFist(0) };
+    sound.slip();
+    return;
+  }
   if (!me.tool) return;                       // E는 잡기가 아니라 쥔 무기를 던지는 것입니다. 붙잡으려면 Q로 팔을 꺾은 뒤 E를 누릅니다
   if (acting()) { me.queued = 'hand'; return; }
   if (aiming()) me.angle = mouseAngle();

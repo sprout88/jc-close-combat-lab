@@ -818,7 +818,7 @@ function holdMoves(shield) {   // 적을 붙든 동안
 const COUNTERS = { dagger: '손목 찢기', bat: '칼리 막대기', katana: '손목 베기', pistol: '깡깡 때리기' };   // 반격 클릭의 이름
 function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때. F는 상대가 든 것에 따라 다릅니다
   const loot = armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
-  const [, , hand] = plainMoves();     // E는 파란 팔이 있어도 쥔 무기를 던집니다
+  const hand = ['붙잡기', 'hot'];             // 임시(나중에 지움): E로도 바로 방패로 잡습니다
   return [[COUNTERS[fight.me.tool] ?? '밀어내며 치기', 'hot'], ['팔 꺾기', 'hot'], hand, [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
 }
 function plainMoves() {

@@ -143,7 +143,7 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
   }
   if (b.p < 1 && !Array.from({ length: n + 1 }, (_, i) => myFist(mix(b.was, b.p, i / n))).some(at => touchesArm(at, foe))) return;
   Object.assign(b, { done: true, far: b.p });
-  b.mode === 'sway' ? counter(foe, b.take) : seize(foe, true);
+  b.mode === 'sway' ? counter(foe, b.take) : seize(foe, !b.shield);   // shield는 임시로 E에 남긴 바로 방패로 잡기입니다
 }
 const COUNTER = { time: 0.6 };                // 재장전하는 적의 팔이 파란 가장 짧은 시간
 function openUp(foe) {
