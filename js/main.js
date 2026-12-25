@@ -52,6 +52,8 @@ function frame(now) {
 }
 
 setMuted(muted);
+setLoud(loud);
+$('loud').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => setLoud(loud + (i ? LOUD.step : -LOUD.step))));
 setNight(recall(NIGHT_KEY) === '1');
 mood.k = mood.night ? 1 : 0;
 resize();

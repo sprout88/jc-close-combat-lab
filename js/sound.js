@@ -4,11 +4,15 @@
    음원 파일 없이 Web Audio로 그때그때 만들어 냅니다.
    브라우저는 첫 클릭이나 키 입력 뒤에야 소리를 허용하므로, 그때 wakeAudio로 준비합니다. */
 const SOUND_KEY = 'jc-close-combat-lab.muted';
-const VOLUME = 0.5;                           // 전체 음량 (0~1)
+const VOLUME = 0.5;                           // 기본 음량 (0~1). 위쪽 도구의 '소리'가 여기에 곱해집니다
+const LOUD_KEY = 'jc-close-combat-lab.loud';
+const LOUD = { min: 0, max: 1.5, step: 0.1 };  // 음량 배율의 범위
 const ROOM = 0.22;                            // 방의 울림이 섞이는 양 (0~1)
-let audio = null, master = null, hiss = null, muted = false;
+let audio = null, master = null, hiss = null, muted = false, loud = 1;
 let drift = 1;                                 // 같은 소리도 칠 때마다 높이가 조금씩 다릅니다
 try { muted = localStorage.getItem(SOUND_KEY) === '1'; } catch {}
+try { const v = parseFloat(localStorage.getItem(LOUD_KEY)); if (Number.isFinite(v)) loud = Math.min(LOUD.max, Math.max(LOUD.min, v)); } catch {}
+const masterLevel = () => muted ? 0 : VOLUME * loud;
 
 function wakeAudio() {
   if (!audio) {
@@ -23,7 +27,7 @@ function buildMixer(ctx) {
   audio = ctx;
   hiss = makeNoise(1, () => 1);
   master = audio.createGain();
-  master.gain.value = muted ? 0 : VOLUME;
+  master.gain.value = masterLevel();
   const press = audio.createDynamicsCompressor();   // 여럿이 한꺼번에 울려도 찢어지지 않게 누릅니다
   press.connect(audio.destination);
   master.connect(press);
@@ -170,9 +174,17 @@ for (const [name, play] of Object.entries(sound)) sound[name] = (...args) => {
 
 function setMuted(on) {
   muted = on;
-  if (master) master.gain.value = on ? 0 : VOLUME;
+  if (master) master.gain.value = masterLevel();
   try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch {}
   for (const b of document.querySelectorAll('[data-act=sound]')) b.textContent = on ? '소리 꺼짐' : '소리 켜짐';
+}
+function setLoud(v) {                         // 음량 배율. 바꾸면 소리를 켜고, 어느 만큼인지 짧게 들려줍니다
+  loud = Math.min(LOUD.max, Math.max(LOUD.min, +v.toFixed(1)));
+  try { localStorage.setItem(LOUD_KEY, String(loud)); } catch {}
+  if (muted && loud > 0) setMuted(false);
+  if (master) master.gain.value = masterLevel();
+  const b = document.querySelector('#loud b');
+  if (b) b.textContent = `${Math.round(loud * 100)}%`;
 }
 addEventListener('pointerdown', wakeAudio, true);
 addEventListener('keydown', wakeAudio, true);
