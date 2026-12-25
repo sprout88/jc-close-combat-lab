@@ -14,14 +14,12 @@ function kick() {
     return;
   }
   if (holding()) return;                      // 업어치거나 뺏거나 끝내는 동안 누른 것은 쌓아 두지 않습니다
-  if (waitBlue('kick')) return;
   const target = blueNear();
   if (target) letLoose();
   if (acting()) { me.queued = 'kick'; return; }
   if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
   else if (foe) me.angle = aimAt(me, foe);
   keepOpen();
-  if (!target) endSlip(me.slip);
   if (me.tool && !target) { swingWith({ katana: 'fend', bat: 'stir' }[me.tool] ?? me.tool); return; }
   if (target) {
     me.angle = aimAt(me, target);
@@ -92,14 +90,14 @@ function swingAt({ angle, dir, tool, reach = 1 }, p) {   // 휘두르는 길의 
 }
 const katanaRest = () => beside(chestOf(fight.me), fight.me.angle, 38, 7);   // 두 손으로 쥐고 앞을 겨눈 자리
 const hipOf = me => ({ at: polar(polar(chestOf(me), me.angle, 20), me.angle - TAU / 4, 25), angle: me.angle - 2.75 });   // 칼집에 넣은 칼: 자루가 왼쪽 앞에, 칼끝이 뒤에 있습니다
-/* 납도: 일본도를 들고 있는데 적이 아무도 없으면, 잠깐 있다가 피를 털고(flick) 칼끝을 칼집에 맞춘 뒤(meet) 천천히 밀어 넣습니다(end). 걸어도 이어지고, 공격하거나 피하면 끊깁니다. */
+/* 납도: 일본도를 들고 있는데 적이 아무도 없으면, 잠깐 있다가 피를 털고(flick) 칼끝을 칼집에 맞춘 뒤(meet) 천천히 밀어 넣습니다(end). 걸어도 이어지고, 공격하면 끊깁니다. */
 const NOTO = { wait: 0.35, flick: 0.43, hold: 0.75, meet: 1.1, slide: 1.2, end: 1.75, out: 66 };   // out은 칼끝을 맞췄을 때 자루가 나와 있는 거리
 function runSheath(dt) {
   const { me } = fight, free = me.tool === 'katana' && !me.swing && !me.pitch, was = me.noto ?? 0;
-  const calmed = free && fight.on && !fight.foes.length && !fight.lost && !me.slip && !me.shield && !me.blow && !me.kick && !me.hurl && !holding();
+  const calmed = free && fight.on && !fight.foes.length && !fight.lost && !me.shield && !me.blow && !me.kick && !me.hurl && !holding();
   if (!calmed || me.sheath > 0.99) {
     me.noto = 0;
-    me.sheath = calmed ? 1 : mix(me.sheath ?? 0, free && (slipping() || me.sheath > 0.5 && fight.on && !fight.foes.length) ? 1 : 0, easeTo(dt, 24));   // 회피하는 동안에도 칼집에 들어가고, 적이 없으면 넣은 채로 있습니다
+    me.sheath = calmed ? 1 : mix(me.sheath ?? 0, free && me.sheath > 0.5 && fight.on && !fight.foes.length ? 1 : 0, easeTo(dt, 24));   // 적이 없으면 넣은 채로 있습니다
     return;
   }
   const past = t => was < t && me.noto >= t;
@@ -121,29 +119,24 @@ function swordRest(k = fight.me.sheath ?? 0) {   // k는 칼집에 넣은 정도
   const { me } = fight, rest = katanaRest(), hip = hipOf(me);
   return { at: lerp(rest, hip.at, k), angle: mix(steelAngle(0), hip.angle, k) };
 }
-function swingPose(w) {                       // 겨눈 자리에서 뒤로 뺐다가, 휘두르고, 다시 겨눈 자리로 옵니다. 끊겼으면(off) 있던 자리에서 곧장 돌아옵니다
-  const { me } = fight, { off } = w, { back, hit, end } = SWING[w.tool], t = off ? off.from : w.t, now = swingAt(w, swept({ ...w, t })), out = Ease.cubicOut(Math.min(1, t / back)), home = Ease.cubicInOut(clamp((t - hit - (end - hit) * 0.25) / ((end - hit) * 0.75), 0, 1)), ready = 1 - (off ? out * w.t / t : Math.min(out, 1 - home));
+function swingPose(w) {                       // 겨눈 자리에서 뒤로 뺐다가, 휘두르고, 다시 겨눈 자리로 옵니다.
+  const { me } = fight, { t } = w, { back, hit, end } = SWING[w.tool], now = swingAt(w, swept(w)), out = Ease.cubicOut(Math.min(1, t / back)), home = Ease.cubicInOut(clamp((t - hit - (end - hit) * 0.25) / ((end - hit) * 0.75), 0, 1)), ready = 1 - Math.min(out, 1 - home);
   const sword = me.tool === 'katana' && swordRest(t < hit ? w.sheath : 0), gun = w.tool === 'pistol', rest = sword ? sword.at : restOf(me.tool).at, to = gun ? me.angle : sword ? sword.angle : steelAngle(0);
-  return { at: lerp(now.at, rest, ready), angle: now.angle + (off ? bend(now.angle, to) : to - now.angle) * ready, ready, tip: mix(now.tip ?? 1, 1, ready) };   // tip은 위에서 본 칼의 길이. 치켜들면 짧아지다가 뒤로 넘어갑니다   // 휘두른 쪽으로 되돌아옵니다
+  return { at: lerp(now.at, rest, ready), angle: mix(now.angle, to, ready), ready, tip: mix(now.tip ?? 1, 1, ready) };   // tip은 위에서 본 칼의 길이. 치켜들면 짧아지다가 뒤로 넘어갑니다   // 휘두른 쪽으로 되돌아옵니다
 }
 function swingOn(dt) {
   const me = fight.me, w = me.swing, { back, end, twist } = SWING[w.tool], t = w.t;
   w.was = w.p;
-  if (w.off) {
-    if (!rewind(w, dt) || w.hit.length && w.off.from + w.off.t < end) return;
-    me.sheath = w.sheath;                     // 뽑다 만 칼은 칼집에 그대로 있습니다
-  } else {
-    w.t += dt;
-    w.p = swept(w);
-    if (shooing(w.tool)) {
-      for (let i = 0; i < 3; i++) { const when = mix(back, SWING[w.tool].hit, i / 3); if (t < when && w.t >= when) sound.swing(); }
-      if (t < back && w.t >= back) scare(w.angle, SWING[w.tool].scare);
-    } else if (t < back && w.t >= back) w.tool === 'pistol' || w.tool === 'bat' ? sound.heave() : w.tool === 'slice' ? sound.swish() : sound.slash();
-    const { ready } = swingPose(w);
-    me.angle = w.angle + w.dir * twist * swayOf(w.tool, w.p) * (1 - ready);   // 어깨가 휘두르는 쪽으로 돕니다
-    if (w.t < end && !(w.tool === 'slice' && grabNow({ done: w.p >= 1 }))) return;
-    me.angle = w.angle;
-  }
+  w.t += dt;
+  w.p = swept(w);
+  if (shooing(w.tool)) {
+    for (let i = 0; i < 3; i++) { const when = mix(back, SWING[w.tool].hit, i / 3); if (t < when && w.t >= when) sound.swing(); }
+    if (t < back && w.t >= back) scare(w.angle, SWING[w.tool].scare);
+  } else if (t < back && w.t >= back) w.tool === 'pistol' || w.tool === 'bat' ? sound.heave() : w.tool === 'slice' ? sound.swish() : sound.slash();
+  const { ready } = swingPose(w);
+  me.angle = w.angle + w.dir * twist * swayOf(w.tool, w.p) * (1 - ready);   // 어깨가 휘두르는 쪽으로 돕니다
+  if (w.t < end && !(w.tool === 'slice' && grabNow({ done: w.p >= 1 }))) return;
+  me.angle = w.angle;
   me.swing = null;
   next();
 }
@@ -157,7 +150,7 @@ function clubbed(w) {                         // 한 명만 맞히는 휘두르�
   const off = foe => Math.abs(bend(w.angle, aimAt(fight.me, foe))), path = Array.from({ length: 41 }, (_, i) => mix(w.was, 1, i / 40));
   return fight.foes.filter(foe => path.some(p => swingTouches(w, p, foe))).sort((a, b) => (w.tool === 'slice' ? !!b.open - !!a.open : 0) || off(a) - off(b))[0] ?? null;
 }
-/* 흘리고 베기(일본도의 클릭, 팔이 파란 적): 옆으로 크게 휘두르지 않고 칼을 세로로 씁니다. 위에서 보면 손은 거의 제자리이고, 서 있는 칼은 짧아 보이다가 누울 때 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
+/* 받아 베기(일본도의 클릭, 팔이 파란 적): 옆으로 크게 휘두르지 않고 칼을 세로로 씁니다. 위에서 보면 손은 거의 제자리이고, 서 있는 칼은 짧아 보이다가 누울 때 길어집니다. 베는 동안 다른 적의 공격은 맞지 않습니다.
    rend  뻗었던 팔을 거두는, 파래지지 않은 적(reeling)에게 클릭: 무적이 아닙니다(plain). 발은 제자리에 두고, 두 손을 뻗은 팔 안쪽에 둔 채 칼끝을 아래로 떨어뜨렸다가(WHEEL.down), 팔 바깥쪽으로 비스듬히 올려 베어 끊습니다. 칼끝은 그대로 머리 위까지 솟았다가(WHEEL.up) 내려옵니다. 팔은 칼이 지나간 바깥쪽으로 튀어 나가고, 상대는 그대로 쓰러집니다.
    kote  팔이 파란 적: 검도의 손목치기처럼, 발은 제자리에 둔 채 손목만 튕겨 상대의 손목을 벱니다. 칼끝을 위로 들어 올린 채 잠깐 멈춰 있고(잔심), 상대는 무기를 놓치고 손목을 움켜쥐었다가 무너집니다. */
 const DUEL = {                                // far 닿는 거리, draw 칼을 다 세운 때, hit 내려친 때, home 칼을 거두기 시작하는 때, end 풀려나는 때. 내 머리는 움직이지 않습니다. far보다 멀 때만 적이 그만큼 끌려옵니다
@@ -217,7 +210,7 @@ function duelOn(dt) {
   if (was < d.draw && w.t >= d.draw) kind === 'rend' ? sound.slash() : sound.swish();
 
   if (!w.done) {
-    foe.open = w.plain ? 0 : 1;               // 흘려낸 팔은 베일 때까지 파랗습니다. 거두던 팔은 파래지지 않습니다
+    foe.open = w.plain ? 0 : 1;               // 파란 팔은 베일 때까지 파랗습니다. 거두던 팔은 파래지지 않습니다
     if (w.t >= d.hit) w.done = true;
     if (w.done) dismember(w);
   }
@@ -252,7 +245,7 @@ function slay(foe, way) {                   // 일본도에 베인 적: 그 자�
 }
 function swingHit() {                         // 지나온 길을 잘게 나누어 봅니다
   const w = fight.me.swing, n = 14;
-  if (!w || w.off || w.p === w.was) return;
+  if (!w || w.p === w.was) return;
   const { hurt, push, one } = SWING[w.tool], only = one ? clubbed(w) : null;
   if (one && !only) return;
   for (let i = 1; i <= n; i++) {
@@ -279,22 +272,21 @@ function clout(foe, way, { hurt, stun, push }) {   // 휘두른 무기에 맞아
 }
 const kickFoot = p => polar(fight.me, fight.me.kick.angle, mix(12, KICK.reach, p));
 const LEG_R = 9;                              // 차는 다리 굵기의 절반. 그려진 다리에 머리가 닿으면 맞습니다
-const kickOut = k => k.off || k.t < KICK.hit && !k.done ? k.p : k.far * (1 - Ease.quadOut(span(k.t, KICK.hit, KICK.end)));   // 닿자마자 튕기듯 거둡니다
+const kickOut = k => k.t < KICK.hit && !k.done ? k.p : k.far * (1 - Ease.quadOut(span(k.t, KICK.hit, KICK.end)));   // 닿자마자 튕기듯 거둡니다
 // 몸을 젖힌 정도. 가까운 적에게 막혀 다리를 덜 뻗어도 끝까지 젖히고, 다리를 거둔 뒤에도 천천히 일어섭니다. 다 서야 다음 동작을 할 수 있습니다
-const kickBack = k => k.off || k.t < KICK.hit && !k.done ? k.p : 1 - Ease.cubicInOut(span(k.t, KICK.hit, KICK.free));
+const kickBack = k => k.t < KICK.hit && !k.done ? k.p : 1 - Ease.cubicInOut(span(k.t, KICK.hit, KICK.free));
 function kickOn(dt) {
   const me = fight.me, k = me.kick;
   k.was = k.p;
-  const home = k.off && rewind(k, dt);
-  if (!k.off) k.t += dt;
+  k.t += dt;
   if (!k.done) k.p = Ease.cubicOut(Math.min(1, k.t / KICK.hit));
-  if (k.off ? !home : !k.done || k.t < KICK.free) return;
+  if (!k.done || k.t < KICK.free) return;
   me.kick = null;
   next();
 }
 function kickHit() {
   const k = fight.me.kick, n = 12;
-  if (!k || k.done || k.off || !k.t) return;
+  if (!k || k.done || !k.t) return;
   const now = kickFoot(k.p);
   for (let i = 1; i <= n; i++) {
     const at = lerp(k.at, now, i / n), foe = fight.foes.find(f => offLine(foeHead(f), fight.me, at) < LEG_R + HEAD_R * f.size);

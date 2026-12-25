@@ -37,7 +37,6 @@ function pickUp(plan) {
   const { me } = fight, item = plan === 'lay' ? null : stuckKnife();
   if (me.shield && !fight.lost) { trade(); return; }   // 팔을 꺾어 붙들었으면 그 손의 무기와 맞바꿉니다
   if (fight.lost || holding()) return;
-  if (!plan && waitBlue('pick')) return;
   const blue = (!plan || plan === 'rob') && blueNear();
   if (blue) {
     letLoose();
@@ -52,7 +51,6 @@ function pickUp(plan) {
   fight.on = true;                            // 대치 중에 내려놓은 무기로 다시 손을 뻗으면 싸움이 시작됩니다
   if (me.tool) putDown();
   Object.assign(me, { tool: null, shot: null, raise: null, lay: null, angle: aimAt(me, item), hand: 1 });
-  endSlip(me.slip);
   sound.slip();
   me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'pick', body: item, at: myFist(0) };
 }
@@ -63,7 +61,7 @@ function putDown(angle = restSlant()) {       // 쥔 무기를 옆에 내려놓�
   layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, tool, rounds: counted(tool) ? rounds : undefined, mine: true });
   return { from, to };
 }
-/* 내려놓는 손: 쥔 채로 바닥까지 갔다가(down), 놓고 제자리로 돌아옵니다(end). 보이기만 하는 것이라 그동안에도 걷고, 피하고, 때릴 수 있습니다. 회피도 끊지 않습니다. */
+/* 내려놓는 손: 쥔 채로 바닥까지 갔다가(down), 놓고 제자리로 돌아옵니다(end). 보이기만 하는 것이라 그동안에도 걷고 때릴 수 있습니다. */
 const LAY = { down: 0.11, end: 0.3 };
 function layDown() {
   const { me } = fight, reach = reachOf(me);
@@ -83,13 +81,11 @@ function useHand() {
   if (fight.lost || holding()) return;
   fight.on = true;
   if (me.shield) { if (me.shield.snap === undefined && !me.shield.spin && !me.shield.cast && !me.shield.trade) whirl(); return; }   // 붙잡은 적은 어떻게 붙잡았든 휘돌려 던집니다
-  if (waitBlue('hand')) return;
   const blue = blueNear();
   if (blue) letLoose();
   if (acting()) { me.queued = 'hand'; return; }
   if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
   if (blue) me.angle = aimAt(me, blue);       // 파란 팔이 있으면 무엇을 쥐었든 던지지 않고 그 적을 붙잡습니다
-  endSlip(me.slip);
   keepOpen();
   const mode = me.tool && !blue ? 'throw' : 'steal';
   me.hand = 1;
@@ -104,7 +100,7 @@ function useHand() {
     me.tool = null;
     sound.swing();
   } else sound.slip();
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode, foe: mode === 'steal' ? blue : null, at: myFist(0), reach: reachOf(me) };   // reach는 두 손이 있던 자리. 총을 비틀던 손은 거기서부터 벌립니다
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode, foe: mode === 'steal' ? blue : null, at: myFist(0), reach: reachOf(me) };   // reach는 두 손이 있던 자리
 }
 /* 크게 던지기: 당기는 동안에는(back까지) 마우스를 따라 겨누고, 팔이 앞으로 다 뻗는 순간 놓습니다(out). 옆으로 도는 휘두르기(Q)와 달리 보는 쪽의 한 줄 위에서만 움직입니다.
    총은 머리 뒤로 번쩍 치켜들었다가 위에서 아래로 곧게 내리꽂듯 뿌립니다.
@@ -123,7 +119,6 @@ function pitchPose({ t, angle, tool, rest }) {   // 던지는 손의 자리, 치
 }
 function pitchOn(dt) {
   const { me } = fight, w = me.pitch, t = w.t, { back, out, end, twist, fly } = PITCH[w.tool];
-  if (w.off) { if (rewind(w, dt)) { me.pitch = null; next(); } return; }
   w.t += dt;
   if (w.t < back && !pointer.touch && pointer.seen) w.angle = mouseAngle();
   if (t < back && w.t >= back) sound.heave();
@@ -145,14 +140,8 @@ function takeTool(tool) {                     // 위쪽 단추로 무기를 꺼�
   Object.assign(me, { rounds: me.tool === 'pistol' ? FOES.gun.ammo : me.tool === 'katana' ? FOES.katana.ammo : 0, shot: null, raise: me.tool === 'pistol' && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
 }
-const GUN_NEAR = 150;                        // 총을 비틀 수 있는 거리
-const foesAhead = angle => fight.foes.filter(f => !f.down && Math.abs(bend(angle, aimAt(fight.me, f))) < 0.6).sort((a, b) => dist(fight.me, a) - dist(fight.me, b));   // 그쪽에 서 있는 적들을 가까운 순서로
-function gunAhead(angle) {                    // 그쪽에서 가장 가까운 적이 손 닿는 곳의 총 든 적이면 그 적
-  const [foe] = foesAhead(angle);
-  return foe?.type === 'gun' && dist(fight.me, foe) < GUN_NEAR ? foe : null;
-}
 /* 찌르기: 적의 어깨를 잡아 확 끌어당기며 배에 끝까지 박고(sink), 적이 칼 위로 허리를 꺾은 채 멎었다가, 물린 칼을 떨며 당기다가(tug), 팍 뽑으면(hold~out) 배를 감싸고 무너집니다.
-   모두 닿은 순간부터 잰 때이고, end에 풀려납니다. 그동안 발이 묶이고 무적도 아니라서, 다른 적에게 맞을 수 있습니다. Space로 고개를 빼면 피합니다. */
+   모두 닿은 순간부터 잰 때이고, end에 풀려납니다. 그동안 발이 묶이고 무적도 아니라서, 다른 적에게 맞을 수 있습니다. */
 const GUT = { sink: 0.06, tug: 0.3, hold: 0.45, out: 0.51, end: 0.75, again: 0.27, near: 88 };   // near는 끌어당긴 뒤의 거리
 function gut(foe, turn) {
   const me = fight.me, far = dist(me, foe), way = aimAt(me, foe), form = me.blow?.form ?? nextForm(), start = me.swing ? swingPose(me.swing) : { at: myFist(me.blow?.far ?? 1), angle: bladeAngle(me.blow?.far ?? 1) };   // 긋던 칼이 이번에 죽을 적에 닿았으면 그 자리에서 이어서 찌릅니다

@@ -28,10 +28,8 @@ const STUB = Object.setPrototypeOf({ name: '부러진 일본도', near: 108, sta
 const RULES = {
   rush: 2, beat: 0.4,                         // 동시에 덤비는 수, 다음 공격까지의 간격(초)
   lead: 1,                                    // 내가 걷는 앞을 내다보고 노리는 정도
-  auto: true,                                 // 공격이 빗나간 적의 팔이 저절로 열립니다(ripen). 끄면 예전처럼 Space로 회피해서 엽니다
   arm: 75,                                    // 내 팔 길이. 가슴에서 다 뻗은 주먹까지입니다. 잽이 닿는 거리이자 반격할 수 있는 거리입니다(reachR)
   gape: 0.6,                                  // 빗나간 적에게 반격할 수 있는 시간(초). 다 뻗은 때부터 잽니다. 외울 수 있게 모든 적이 같고, 거두는 시간(back)과는 따로입니다
-  dodge: 0.55,                                // 회피하는 동안 맞지 않는 시간(초)
   slow: 0.6,                                  // 베여서 피 흘리는 적의 빠르기(배)
   lie: 0.9,                                   // 넘어져 누워 있는 시간(초)
   shield: 3,                                  // 끌어안아 방패로 삼은 적이 나를 뿌리치고 빠져나가는 시간(초)
@@ -49,9 +47,9 @@ const fight = {
 };
 const vec = (x, y) => ({ x, y });
 const polar = (o, angle, r) => vec(o.x + Math.cos(angle) * r, o.y + Math.sin(angle) * r);
-// lean은 몸을 숙인 만큼, nod는 고개만 뺀 만큼입니다
-const headOf = o => vec(o.x + o.lean.x + o.nod.x, o.y + o.lean.y + o.nod.y);
-const chestOf = o => vec(o.x + o.lean.x * 0.58 + o.nod.x * 0.2, o.y + o.lean.y * 0.58 + o.nod.y * 0.2);
+// lean은 몸을 숙인 만큼입니다
+const headOf = o => vec(o.x + o.lean.x, o.y + o.lean.y);
+const chestOf = o => vec(o.x + o.lean.x * 0.58, o.y + o.lean.y * 0.58);
 const aimAt = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const bend = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));   // a에서 b까지 도는 각도
 const turnTo = (a, b, k) => a + bend(a, b) * k;
@@ -67,9 +65,9 @@ function fence(o, edge = WALL / fight.zoom + 30) {
 }
 
 /* ───────── 판 ───────── */
-const stander = (x, y, angle) => ({ x, y, angle, vx: 0, vy: 0, moved: vec(0, 0), lean: vec(0, 0), nod: vec(0, 0), push: vec(0, 0), step: 0, gait: 0, way: angle, flash: 0 });
+const stander = (x, y, angle) => ({ x, y, angle, vx: 0, vy: 0, moved: vec(0, 0), lean: vec(0, 0), push: vec(0, 0), step: 0, gait: 0, way: angle, flash: 0 });
 
-/* 대치: 시작할 때 나는 가운데에서 두 손을 들고 있고, 적들은 아무 데나 흩어져 서서 나를 겨눕니다. 내가 걷거나, 때리거나, 피하면 그때 싸움이 시작됩니다(fight.on).
+/* 대치: 시작할 때 나는 가운데에서 두 손을 들고 있고, 적들은 아무 데나 흩어져 서서 나를 겨눕니다. 내가 걷거나 때리면 그때 싸움이 시작됩니다(fight.on).
    대치하는 동안에는 고개만 돌릴 수 있습니다. 적의 수를 고치면 언제나 이 장면으로 돌아옵니다. */
 const LOWER = 0.16;                           // 든 손을 내리는 시간
 function callFoes() {                         // 고른 적과 처음부터 다시 대치합니다. 쥐고 있던 무기는 그대로이고, 쓰러졌었으면 빈손입니다
@@ -81,7 +79,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
     hand: 1, leg: 1, sweep: 1, queued: false,   // 다음에 내지를 손과 발과 휘두를 쪽, 하던 것이 끝나면 나갈 것
     blow: null, kick: null, swing: null, pitch: null, hurl: null,   // 손발을 뻗거나 거두는 동작
     grab: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null,   // 발이 묶이는 동작(holding)
-    shield: null, parry: null, lay: null, slip: null, unwind: 0,
+    shield: null, lay: null,
     shot: null, raise: null, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
   };
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });

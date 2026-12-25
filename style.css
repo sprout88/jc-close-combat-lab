@@ -43,7 +43,7 @@ canvas{display:block}
 .gauge i:first-child{background:var(--white);transform-origin:left;transform:scaleX(var(--k,1));transition:transform .2s ease-out}
 .gauge i:last-child{background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n,1) - 2px),var(--ink) calc(100%/var(--n,1) - 2px) calc(100%/var(--n,1)))}   /* 칸막이 */
 .gauge.low i:first-child{background:var(--red)}
-#moves{flex:none;display:grid;grid-template-columns:repeat(3,92px) 184px auto;gap:6px}   /* 지금 쓸 수 있는 조작. 자리가 고정이라 이름만 바뀝니다. F는 무기 이름이 붙어 넓습니다 */
+#moves{flex:none;display:grid;grid-template-columns:repeat(3,92px) 184px;gap:6px}   /* 지금 쓸 수 있는 조작. 자리가 고정이라 이름만 바뀝니다. F는 무기 이름이 붙어 넓습니다 */
 #moves div{display:flex;flex-direction:column;align-items:center;gap:6px;white-space:nowrap;font-size:17px;line-height:1}
 #moves kbd{min-width:30px;padding:4px 8px 2px;font:inherit;font-size:15px;text-align:center;background:var(--white);color:var(--ink)}
 #moves .hot{color:#8fbcff}#moves .hot kbd{background:#1e78ff;color:var(--white)}
@@ -107,7 +107,7 @@ canvas{display:block}
 @media (max-width:480px){#top{justify-content:space-between}#top h1{display:none}}   /* 단추 넷이 들어갈 자리를 냅니다 */
 @media (max-height:560px){#top{height:36px}#tools{min-height:34px}#hud{height:52px}.gauge{height:14px}#hud .big dd{font-size:30px}#hud dd{font-size:24px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
-@container (max-width:880px){#hud{flex-wrap:wrap;height:auto;padding-block:8px}#moves{order:3;flex:1 0 100%;grid-template-columns:repeat(3,1fr) 2fr auto}}
+@container (max-width:880px){#hud{flex-wrap:wrap;height:auto;padding-block:8px}#moves{order:3;flex:1 0 100%;grid-template-columns:repeat(3,1fr) 2fr}}
 /* 반격 판정 보기의 막대 색 */
 .legend{margin:6px 0 10px;font-size:15px}.legend i{display:inline-block;width:14px;height:9px;margin:0 3px 0 8px}.legend i:first-child{margin-left:0}
 .legend .wind{background:#8c8c8c}.legend .out{background:#f01414}.legend .back{background:#ffc800}.legend .open{background:#1e78ff}

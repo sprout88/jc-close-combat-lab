@@ -31,17 +31,16 @@ function sink(o, at, dt) {
   for (const side of [-1, 1]) sparkAt(chest, o.angle + side * TAU / 4, 5, COLOR.dead);
   if (o.how === 'thrown' && !o.pulled && spent({ tool: o.stuck, rounds: o.rounds })) snapInside(o);
 }
-function drop(foe, how, angle) {              // how는 칼이나 총에 죽은 까닭('stab', 'thrown', 'sever', 'shot'), angle은 칼이 들어온 방향. 바닥에 떨어진 무기를 돌려줍니다
+function drop(foe, how, angle) {              // how는 칼이나 총에 죽은 까닭('stab', 'thrown', 'sever', 'shot'), angle은 칼이 들어온 방향.
   fight.foes = fight.foes.filter(o => o !== foe);
   fight.bodies.push({ ...slumpOf(foe.angle), x: foe.x, y: foe.y, size: foe.size,
     ...(how === 'stab' && { how, angle: angle + Math.PI }), ...((how === 'thrown' || how === 'shot') && { how, angle, side: 1 }), ...(how === 'sever' && { how, angle, side: foe.openHand, t: -CUT.stand }) });   // 찔리면 내 쪽으로 접히고, 던진 칼이나 총에 맞으면 날아온 쪽으로 넘어갑니다
   if (foe.down) Object.assign(fight.bodies.at(-1), { how: how === 'thrown' ? how : 'shot', angle: foe.down.angle, side: 1, t: DROP_TIME * Math.min(1, foe.down.t / KNOCK.fall) });   // 누운 채로 끝납니다. 던져서 맞힌 칼은 꽂힌 채 남습니다
   if (fight.bodies.length > 24) fight.bodies.splice(Math.max(0, fight.bodies.findIndex((o, i, all) => i < all.length - 1 && (o.how !== 'thrown' || o.pulled || o.stuck === 'splinter'))), 1);   // 오래된 몸부터 치우되, 뽑을 수 있는 무기가 꽂힌 몸은 남깁니다
-  if (!foe.def.tool) return null;
+  if (!foe.def.tool) return;
   const lay = foe.angle + 1.1, from = polar(foe, lay, 34), to = polar(from, lay + TAU / 4, foe.hand * 46), item = { x: from.x, y: from.y, angle: lay, from, to, t: 0, tool: foe.def.tool, rounds: foe.rounds };   // 들고 있던 무기는 손에서 놓쳐 옆에 떨어집니다
   fence(to);
   layKnife(item);
-  return item;
 }
 function runItems(dt) {                       // 바닥으로 떨어지고 있는 무기
   for (const o of fight.knives) if (o.to) {
@@ -60,7 +59,7 @@ function runBodies(dt) {
 }
 function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 무기마다 다릅니다
   const me = fight.me;
-  if (slipping() || guarded() || fight.lost) return false;
+  if (guarded() || fight.lost) return false;
   if (!RULES.immortal) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
   closeArms();   // 맞으면 기회도 사라집니다
@@ -72,24 +71,20 @@ function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 �
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
   if (me.duel && !me.duel.done) Object.assign(me.duel.foe, { open: 0, held: null, stun: 0.4 });   // 베기 전에 내가 쓰러졌습니다
   loseGrip();
-  Object.assign(me, { blow: null, kick: null, swing: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, parry: null, queued: false });
+  Object.assign(me, { blow: null, kick: null, swing: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, queued: false });
   me.hurl = me.pitch = null;
   Object.assign(fight, { lost: true, wait: 0 });
   me.down = slumpOf(me.angle);
   return true;
 }
 
-// 붙든 적을 끝내는 동작마다, 이미 닿아서 Space로 놓을 수 없게 되는 때
-const NO_RETURN = new Map([[snapNeck, NECK.crack], [shank, SHANK.start + SHANK_HIT * SHANK.each], [headshot, HEADSHOT.fire], [runThrough, RUN.thrust], [pummel, PUMMEL.start + PUMMEL.hit * PUMMEL.each], [slugOn, SLUG.hit], [slitOn, SLIT.stab], [pressOn, PRESS.fire]]);
-
 /* ───────── 한 걸음 ───────── */
 const stopped = () => fight.away || fight.tuning || !fight.on;
 function tickFight(dt) {
-  const { tap, dodge, kick: foot, hand, pick } = trigger, paused = (fight.away || fight.tuning) && !fight.lost;   // 패널을 만지느라 멈춘 동안 누른 키는 버립니다
+  const { tap, kick: foot, hand, pick } = trigger, paused = (fight.away || fight.tuning) && !fight.lost;   // 패널을 만지느라 멈춘 동안 누른 키는 버립니다
   trigger.tap = false;
-  trigger.dodge = trigger.kick = trigger.hand = trigger.pick = false;
+  trigger.kick = trigger.hand = trigger.pick = false;
   if (!paused) {
-    if (dodge && !RULES.auto) slip();
     if (tap) strike();
     if (foot) kick();
     if (hand) useHand();

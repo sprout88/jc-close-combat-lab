@@ -20,7 +20,6 @@ function strike() {
   }
   if (me.flow?.kind === 'snatch') { me.queued = true; return; }   // 총을 뺏는 동안 누르면 겨누자마자 쏩니다
   if (holding()) return;                      // 업어치거나 칼을 뺏는 동안 누른 것은 쌓아 두지 않습니다
-  if (waitBlue('tap')) return;
   const blue = blueNear();
   if (blue) letLoose();
   if (acting()) { me.queued = true; return; }
@@ -28,11 +27,10 @@ function strike() {
   if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
   if (me.shot) { me.queued = true; return; }
   if (me.tool === 'pistol') { shoot(); return; }
-  endSlip(me.slip);
   if (me.tool === 'katana') { const late = reeling(); late ? duel(late, true) : swingWith('katana'); return; }
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger' && !stabNow()) { swingWith('slice'); return; }   // 이번에 죽을 적이 아니면 긋습니다
-  me.hand = me.tool || me.parry ? 1 : -me.hand;   // 칼은 오른손에 있고, 총을 비트는 손은 왼손입니다
+  me.hand = me.tool ? 1 : -me.hand;              // 칼은 오른손에 있습니다
   me.blow = { t: 0, p: 0, far: 1, done: false, form: me.tool === 'dagger' ? nextForm() : null, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
   sound.punch();
 }
@@ -44,7 +42,7 @@ function myFist(p) {
   return polar(lerp(rest, to, p), me.angle + TAU / 4, curve('bow', 'carry', p));
 }
 /* 칼의 클릭: 처음 닿을 적이 그 한 번에 죽으면 찌르고(FORMS, gut), 아니면 쉭 긋습니다(SWING.slice). 한 번 그으면 처음 버티던 수의 절반이 깎여서, 버티는 수가 얼마든 두 번이면 죽습니다.
-   흘려서 팔이 파란 적은 언제나 한 번에 죽습니다(sever). */
+   팔이 파란 적은 언제나 한 번에 죽습니다(sever). */
 const cutOf = foe => Math.ceil(foe.full / 2);
 const fatal = foe => foe.open > 0 || foe.hp <= cutOf(foe);
 function stabNow() {                          // 지금 손을 뻗으면 처음 닿는 적이 그 한 번에 죽는지. 때리면서 숙이는 만큼은 더 닿습니다. 찌르는 꼴마다 길이 조금씩 달라서, 살짝 스칠 자리는 세지 않고 넓게 긋게 둡니다(sure)
@@ -86,17 +84,17 @@ function curve(out, back, p) {                // 가는 길과 오는 길의 휘
   return b?.form ? b.form[b.back ? back : out] * Math.sin(Math.PI * p) : 0;
 }
 const bladeAngle = p => steelAngle(p) + curve('swing', 'slew', p);
-const outOf = b => b.off || b.t < BLOW.hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, BLOW.hit, BLOW.end)));
+const outOf = b => b.t < BLOW.hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, BLOW.hit, BLOW.end)));
 // 팔이 파란 적이 있을 때 누르면, 거두던 손발을 기다리지 않고 반대쪽 손이 바로 나갑니다
 const grabNow = o => { const { queued } = fight.me; return o.done && [true, 'hand', 'kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };
 function strikeOn(dt) {
-  const me = fight.me, b = me.blow, before = b.p, hug = b.mode === 'steal', { hit, end } = hug ? HUG : BLOW, home = b.off && rewind(b, dt);
-  if (!b.off) b.t += dt;
+  const me = fight.me, b = me.blow, before = b.p, hug = b.mode === 'steal', { hit, end } = hug ? HUG : BLOW;
+  b.t += dt;
   if (!b.done) {
     b.p = hug ? Ease.quadIn(span(b.t, HUG.open, hit)) : Ease.cubicOut(Math.min(1, b.t / hit));
     b.was = before;
   }
-  if (b.off ? !home : !b.done || b.t < end && !(b.t >= hit && grabNow(b))) return;   // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
+  if (!b.done || b.t < end && !(b.t >= hit && grabNow(b))) return;   // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
   me.blow = null;
   next();
 }
@@ -111,7 +109,7 @@ function touchesArm(at, foe) {                // 파래진 팔에만 판정이 �
 }
 function punchHit() {                         // 나와 적이 다 움직인 뒤에, 주먹이 지나온 길을 잘게 나누어 봅니다
   const { me } = fight, b = me.blow, n = 12;
-  if (!b || b.done || b.off || b.was === undefined) return;
+  if (!b || b.done || b.was === undefined) return;
   if (b.mode === 'steal') { hugHit(b); return; }
   if (b.mode === 'sway' || b.mode === 'snatch') { swayHit(b); return; }
   const now = myFist(b.p);
@@ -158,13 +156,13 @@ function counter(foe, take = false) {
 }
 /* 업어치기(맨손인 적에게 F): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
    버티는 수와 상관없이 끝납니다. 쥐던 무기는 옆에 내려놓고 맨손으로 메칩니다. F는 언제나 적이 든 것으로 바꾸는 것이라, 맨손인 적에게 쓰면 나도 맨손이 됩니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
-   무적이 아닙니다. 그동안 발이 묶이고 피하지도 못하는데 다른 적은 평소처럼 덤벼서, 여유가 있을 때 쓰는 기술입니다. 급할 때는 붙들어 끝내는 QQ가 낫습니다. 맞아도 끝까지 메치고, 쓰러지면 놓칩니다(loseGrip). */
+   무적이 아닙니다. 그동안 발이 묶이는데 다른 적은 평소처럼 덤벼서, 여유가 있을 때 쓰는 기술입니다. 급할 때는 붙들어 끝내는 QQ가 낫습니다. 맞아도 끝까지 메치고, 쓰러지면 놓칩니다(loseGrip). */
 const TOSS = { pull: 0.13, flip: 0.27, hold: 0.14, near: 30, far: 116 };   // 세 토막의 시간, 끌어당긴 거리, 떨어지는 거리
 function toss(foe) {
   const me = fight.me, turn = aimAt(me, foe);
   if (me.tool) { putDown(); Object.assign(me, { tool: null, shot: null, raise: null, sheath: 0, noto: 0 }); }
   drop(foe);
-  closeArms();     // 한 번에 한 명만 메칩니다. 다음 사람은 다시 흘려야 합니다
+  closeArms();     // 한 번에 한 명만 메칩니다. 다음 사람은 다시 빗나가게 해야 합니다
   const body = fight.bodies.at(-1), grip = foe.openHand, side = -grip;   // 잡은 팔(grip)을 같은 쪽 어깨에 걸치고, 그 안쪽으로 돌아 들어갑니다
   Object.assign(body, { pose: LAID, side: 1, grip, flip: 0, angle: turn + Math.PI, toss: { t: 0, turn, side, from: dist(me, foe), go: 0 } });
   Object.assign(me, { grab: body, blow: null, queued: false, vx: 0, vy: 0 });

@@ -5,10 +5,10 @@ const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
 };
 const held = new Set();                       // 누르고 있는 이동 키
-const trigger = { tap: false, dodge: false, kick: false, hand: false, pick: false };   // 때리기, 회피, 발차기, 붙잡기와 던지기, 줍기와 내려놓기
+const trigger = { tap: false, kick: false, hand: false, pick: false };   // 때리기, 발차기, 붙잡기와 던지기, 줍기와 내려놓기
 const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false };   // 마우스의 자리(확대하지 않은 게임 단위)
 const stick = { x: 0, y: 0 };                 // 터치: 걷는 방향(길이 1까지)
-const thumbs = { walk: null, hit: null };     // 터치: 왼쪽 절반은 걷기, 오른쪽 절반은 톡 치면 때리기, 밀면 회피
+const thumbs = { walk: null, hit: null };     // 터치: 왼쪽 절반은 걷기, 오른쪽 절반은 톡 치면 때리기
 
 function walking() {                          // 지금 걷는 방향. 길이는 1을 넘지 않습니다
   let { x, y } = stick;
@@ -19,7 +19,7 @@ function walking() {                          // 지금 걷는 방향. 길이는
 function release() {
   held.clear();
   trigger.tap = false;
-  trigger.dodge = trigger.kick = trigger.hand = trigger.pick = false;
+  trigger.kick = trigger.hand = trigger.pick = false;
   stick.x = stick.y = 0;
   thumbs.walk = thumbs.hit = null;
 }
@@ -29,11 +29,8 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code.startsWith('Arrow') && e.target.type === 'range') return;   // 슬라이더에 있을 때의 화살표는 슬라이더의 것입니다
   if (e.code in MOVE_KEYS) { held.add(e.code); e.preventDefault(); return; }
-  if (e.code === 'Space' && !e.target.matches?.('button, input')) {
-    if (!e.repeat) trigger.dodge = true;
-    e.preventDefault();
-  } else if (e.repeat) return;
-  else if (e.code === 'KeyQ') trigger.kick = true;
+  if (e.repeat) return;
+  if (e.code === 'KeyQ') trigger.kick = true;
   else if (e.code === 'KeyE') trigger.hand = true;
   else if (e.code === 'KeyF') trigger.pick = true;
   else if (e.code === 'KeyR') callFoes();
@@ -54,7 +51,7 @@ function spot(e) {
 }
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
-  document.activeElement?.blur();             // 이제부터 스페이스는 단추가 아니라 게임의 것입니다
+  document.activeElement?.blur();             // 이제부터 키보드는 단추가 아니라 게임의 것입니다
   if (e.pointerType === 'touch') { touchDown(e); return; }
   if (e.button) return;
   Object.assign(pointer, { at: spot(e), seen: true, inside: true, touch: false });
@@ -70,7 +67,7 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
 function touchDown(e) {
   const at = spot(e), side = at.x < world.w / 2 ? 'walk' : 'hit';
   pointer.touch = true;
-  if (!thumbs[side]) thumbs[side] = { id: e.pointerId, x0: at.x, y0: at.y, x: at.x, y: at.y, flung: false };
+  if (!thumbs[side]) thumbs[side] = { id: e.pointerId, x0: at.x, y0: at.y, x: at.x, y: at.y };
 }
 function touchMove(e) {
   for (const [side, t] of Object.entries(thumbs)) {
@@ -78,13 +75,12 @@ function touchMove(e) {
     Object.assign(t, spot(e));
     const dx = t.x - t.x0, dy = t.y - t.y0, far = Math.hypot(dx, dy), k = far > 6 ? Math.min(1, far / 50) / far : 0;
     if (side === 'walk') Object.assign(stick, { x: dx * k, y: dy * k });
-    else if (far > 30 && !t.flung && !RULES.auto) { t.flung = true; trigger.dodge = true; }
   }
 }
 function touchUp(e) {
   if (thumbs.walk?.id === e.pointerId) { thumbs.walk = null; stick.x = stick.y = 0; }
   if (thumbs.hit?.id === e.pointerId) {
-    if (!thumbs.hit.flung && e.type === 'pointerup') trigger.tap = true;
+    if (e.type === 'pointerup') trigger.tap = true;
     thumbs.hit = null;
   }
 }
