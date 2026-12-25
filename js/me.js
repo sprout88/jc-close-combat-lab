@@ -162,7 +162,7 @@ function rewind(w, dt) {                      // 다 되돌아왔으면 true
 /* 내 팔이 닿는 곳(reachR): 가슴을 중심으로, 다 뻗은 주먹의 바깥 끝이 그리는 원입니다. 잽과 반격이 같은 팔을 뻗으므로 거리도 하나입니다.
    그 원에 적의 머리가 닿으면 잽이 맞고, 나를 때린 주먹(무기를 쥔 손)이 닿으면 반격할 수 있습니다. gapTo는 내 가슴에서 그 주먹의 가까운 끝까지입니다.
    옆으로 비키면 주먹이 곁에 남아 있지만, 뒤로 물러나면 거두는 주먹이 곧 멀어집니다. */
-const fistOf = foe => armsOf(foe)[foe.open ? foe.openHand : foe.hand].hand;
+const fistOf = foe => armsOf(foe)[foe.open ? foe.openHand : foe.after?.hand ?? foe.hand].hand;
 const reachR = () => RULES.arm + FIST_R;
 const gapTo = foe => dist(chestOf(fight.me), fistOf(foe)) - handR(foe);
 function blueNear(fits = () => true) {
@@ -221,36 +221,41 @@ function openUp(foe) {
   if (foe.act && foe.act.phase !== 'wind') foe.act.missed = true;
   sound.ready();
 }
-/* 저절로 열리는 팔(RULES.auto): 적이 팔을 거두는 동안(def.back)이 곧 반격할 수 있는 시간입니다. 그동안 내가 그 주먹에 손이 닿으면(reachR) 팔이 파래져서, 다 거둘 때까지 파랗습니다. 
+/* 저절로 열리는 팔(RULES.auto): 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), RULES.gape가 지날 때까지 반격할 수 있습니다. 어느 적이든, 피 흘려 느려진 적도 같습니다. 팔을 거두는 시간(def.back)과는 따로입니다. 그동안 그 주먹에 손이 닿으면(reachR) 팔이 파래져서, 시간이 다 될 때까지 파랗습니다.
    공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 열린 뒤에 거리 밖으로 나가면 기회가 끝나서, 다시 들어와도 열리지 않습니다(foe.left). 이미 손을 뻗었으면 끝까지 갑니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
    ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
 const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
+const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   // 방금 다 뻗은 공격. hand는 때린 손
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
-  const { me } = fight, { act } = foe, far = gapTo(foe), loading = reloading(foe);
+  const { me } = fight, { act, after } = foe, far = gapTo(foe), loading = reloading(foe);
   if (!RULES.auto) return [false, 'Space로 회피해야 반격 가능'];
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
   if (act?.phase === 'wind') return [false, '당기는 중'];
   if (act?.phase === 'out') return [false, '뻗는 중'];
   if (foe.left) return [false, '원 밖으로 나가서 끝남'];
   if (!loading) {
-    if (act?.phase !== 'back') return [false, '공격 전'];
-    if (act.struck) return [false, '내가 맞아서 반격 불가'];
-    if (act.missed) return [false, '반격 기회 끝남'];
+    if (!after) return [false, '공격 전'];
+    if (after.struck) return [false, '내가 맞아서 반격 불가'];
+    if (after.opened !== undefined || after.t >= RULES.gape) return [false, '반격 시간 지남'];
   }
   if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
   if (far >= reachR()) return [false, `멀음 (${Math.floor(far - reachR()) + 1} 더 가까이)`];
   return [true, '반격 가능'];
 }
-function ripen(foe) {
-  const { act } = foe, now = reloading(foe) ? 'load' : act?.phase === 'back' ? act : null;
+function ripen(foe, dt) {
+  if (foe.after && (foe.stun || foe.act && foe.act.phase !== 'back')) foe.after = null;
+  const { after } = foe, load = reloading(foe), now = load ? 'load' : after;
+  if (after) {
+    after.t += dt;
+    if (after.opened !== undefined && foe.open) after.shut = after.t;
+  }
   if (foe.left && foe.left !== now) foe.left = null;   // 다음 공격이나 재장전에서는 다시 열립니다
   if (RULES.auto && foe.open && now && gapTo(foe) >= reachR() && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
-  if (act?.opened !== undefined && foe.open) act.shut = act.t;
   if (!ripeness(foe)[0]) return;
-  if (reloading(foe)) { if (!foe.open) openUp(foe); foe.open = Math.max(foe.open, 0.1); return; }
+  if (load) { if (!foe.open) openUp(foe); foe.open = Math.max(foe.open, 0.1); return; }
   openUp(foe);
-  foe.open = Math.max(0.02, (foe.def.back[0] - act.t) / paceOf(foe));
-  act.opened = act.shut = act.t;              // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
+  Object.assign(foe, { open: Math.max(0.02, RULES.gape - after.t), openHand: after.hand });
+  after.opened = after.shut = after.t;        // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
 }
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });

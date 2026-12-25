@@ -99,7 +99,7 @@ function runAct(foe, dt) {
     const p = Ease[curve](Math.min(1, act.t / time)), before = Ease[curve](clamp((act.t - dt) / time, 0, 1));
     if (def.step && !def.arc) { Object.assign(foe, stepOf(foe, p)); fence(foe); }
     if (foe.type !== 'gun') foe.swept = [mix(-1, 1, before), mix(-1, 1, p)];   // 자리와 자세가 다 정해진 뒤에 맞았는지 봅니다
-    if (act.t >= time) Object.assign(act, { phase: 'back', t: 0 });
+    if (act.t >= time) { Object.assign(act, { phase: 'back', t: 0 }); foe.after = missedBy(foe); }
     return;
   }
   if (act.t < time) return;
@@ -390,7 +390,7 @@ function moveFoe(foe, dt) {
   foe.shrug = Math.max(0, foe.shrug - dt);
   if (me.shield && !me.shield.lock) foe.level = Math.min(1, foe.level + dt / 0.3);
   else if (foe.act?.phase !== 'wind') foe.level = Math.max(0, foe.level - dt / 0.3);   // 대치가 끝나면, 바로 쏘지 않는 적은 총구를 내립니다
-  if (foe.open) foe.open = Math.max(foe.act?.missed && !RULES.auto ? 0.02 : 0, foe.open - dt);   // Space로 흘린 팔은 다 거둘 때까지, 저절로 열린 팔도 그만큼입니다(ripen)
+  if (foe.open) foe.open = Math.max(foe.act?.missed && !RULES.auto ? 0.02 : 0, foe.open - dt);   // Space로 흘린 팔은 다 거둘 때까지, 저절로 열린 팔은 RULES.gape가 지날 때까지입니다(ripen)
   if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); foe.reload = foe.shrug = 0; }   // 맞으면 재장전도 처음부터 다시 합니다
   else if (foe.act) runAct(foe, dt * pace);
   else if (foe.shrug) { foe.angle = turnTo(foe.angle, to + foe.hand * 0.6 * shrugOf(foe), easeTo(dt, 40)); }   // 몸을 홱 틀어 뿌리칩니다
@@ -425,6 +425,6 @@ function moveFoe(foe, dt) {
   if (!foe.act || foe.act.phase === 'pick') tuck(foe, foeHead, vec(me.x + me.lean.x, me.y + me.lean.y), roomOf(foe));   // 내 고개(nod)는 보지 않습니다. 서로 맞추려 들면 떨립니다
   if (foe.act?.phase !== 'out') for (const o of fight.foes) if (o !== foe) tuck(foe, foeHead, foeHead(o), HEAD_R * (foe.size + o.size) + 4);
   if (foe.swept) checkHit(foe, was);
-  ripen(foe);
+  ripen(foe, dt);
   stride(foe, was, dt);
 }

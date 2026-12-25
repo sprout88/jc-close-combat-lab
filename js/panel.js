@@ -9,7 +9,7 @@ const FOE_KNOBS = [
   { path: ['walk'], label: '걷는 속도', min: 0, max: 600, step: 10 },
   { path: ['wind', 0], label: '당기는 시간', min: 0.05, max: 4, step: 0.01, unit: '초' },
   { path: ['out', 0], label: '뻗는 시간', min: 0.02, max: 3, step: 0.01, unit: '초', except: ['gun'] },
-  { path: ['back', 0], label: '거두는 시간 (= 반격)', min: 0.05, max: 5, step: 0.01, unit: '초' },
+  { path: ['back', 0], label: '거두는 시간', min: 0.05, max: 5, step: 0.01, unit: '초' },
   { path: ['near'], label: '공격을 시작하는 거리', min: 40, max: 1000, step: 5 },
   { path: ['step'], label: '내딛는 거리', min: 0, max: 1000, step: 5, except: ['gun'] },
   { path: ['reach'], label: '팔 길이', min: 30, max: 400, step: 5, only: ['fist', 'knife'] },
@@ -32,7 +32,8 @@ const RULE_KNOBS = [
   { path: ['hold'], label: '팔을 꺾어 붙드는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
   { path: ['shaken'], label: '뿌리쳐진 내가 굳는 시간', min: 0, max: 3, step: 0.05, unit: '초' },
 ];
-const COUNTER_KNOBS = [                       // 잽과 반격이 닿는 거리. 반격할 수 있는 때는 적마다의 거두는 시간입니다
+const COUNTER_KNOBS = [                       // 잽과 반격이 닿는 거리, 반격할 수 있는 시간. 모든 적에게 같습니다
+  { path: ['gape'], label: '반격 가능한 시간', min: 0, max: 3, step: 0.01, unit: '초' },
   { path: ['arm'], label: '내 팔 길이 (잽 = 반격)', min: 40, max: 300, step: 1 },
 ];
 const COUNT_KNOB = type => ({ path: [type], label: `${FOES[type].name}`, min: 0, max: 20, step: 1, unit: '명' });
