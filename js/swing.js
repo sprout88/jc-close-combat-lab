@@ -39,11 +39,11 @@ function kick() {
    칼: 앞에서 휘휘 세 번 저어 쫓아냅니다. 앞쪽(scare)에 있는 적은 하던 공격을 거두고 물러납니다. 물러나기 전에 날에 닿으면 한 대만큼 깎이고 밀려나며, 그때부터 피를 흘리며 느려집니다(RULES.slow).
    일본도: 클릭은 정면 치기이고, Q는 휘저어 쫓아내기입니다. 닿으면 한 번에 쓰러지지만, 무엇이든 한 번에 한 명만 벱니다.
    몽둥이: 클릭은 앞을 넓게 쓸어, 닿은 적을 모두 멀리 밀쳐 냅니다. 깎는 것은 주먹만큼이고, 총 든 적은 넘어집니다. Q는 칼처럼 휘저어 쫓습니다(stir).
-   총: 몸을 틀어 뒤로 크게 뺐다가 온몸으로 후려칩니다. 두 대만큼 깎고 멀리 날려 버리지만, 다시 서기까지 더 걸립니다. 총탄은 쓰지 않습니다. */
+   총: 몸을 틀어 뒤로 크게 뺐다가 한 번 후려쳐 쫓아냅니다. 발차기처럼 앞쪽(scare)의 적들이 겁먹고 물러나고, 맞은 한 명은 한 대만큼 깎이며 멀리 밀려났다가 역시 물러납니다(flee). 총탄은 쓰지 않습니다. */
 const SWING = {                               // back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도, lean 숙이는 거리
   dagger: { back: 0.07, hit: 0.5, end: 0.64, curve: 'line', arc: 1, near: 52, far: 62, twist: 0.2, lean: 8, hurt: 1, stun: 0.5, push: 110, scare: 240 },
   slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 42, far: 48, twist: 0.3, lean: 22, push: 8, one: true },   // 깎는 수는 cutOf가 정합니다. 바로 이어서 찌를 수 있게 조금만 밉니다
-  pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 44, far: 68, twist: 0.85, lean: 34, hurt: 2, stun: 0.9, push: 170, one: true },
+  pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 48, far: 80, twist: 0.6, lean: 8, hurt: 1, stun: 0.4, push: 170, scare: 240, one: true, flee: true },
   katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, lean: 8, hurt: 99, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
   fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, lean: 8, hurt: 99, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
   bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, lean: 8, hurt: 1, stun: 0.6, push: 210 },
@@ -73,7 +73,7 @@ function swingWith(tool) {                    // tool은 SWING의 이름
   Object.assign(me, { shot: null, raise: null, hand: 1, swing: { t: 0, p: 0, was: 0, reach: broken() ? STUBBY : 1, angle: me.angle, dir: me.sweep, tool, sheath: encased(me) > 0.5 ? 1 : me.sheath ?? 0, hit: [] }, sheath: 0, noto: 0 });
 }
 const swept = ({ t, tool }) => { const { back, hit, curve } = SWING[tool]; return Ease[curve](span(t, back, hit)); };
-const shooing = tool => !!SWING[tool].scare;    // 휘저어 쫓는 동작(단검과 일본도의 Q)
+const shooing = tool => !!SWING[tool].scare && tool !== 'pistol';   // 휘저어 쫓는 동작(단검, 일본도, 몽둥이의 Q). 총은 한 번만 후려칩니다
 const swayOf = (tool, p) => shooing(tool) ? Math.cos(3 * Math.PI * p) : 1 - 2 * p;   // 휘두르는 쪽의 어디쯤인지(1에서 -1로). 휘저을 때는 세 번 오갑니다
 function swingAt({ angle, dir, tool, reach = 1 }, p) {   // 휘두르는 길의 p에서 손의 자리와 무기의 방향
   const { arc, near, far } = SWING[tool], chest = chestOf(fight.me);
@@ -131,8 +131,8 @@ function swingOn(dt) {
   w.p = swept(w);
   if (shooing(w.tool)) {
     for (let i = 0; i < 3; i++) { const when = mix(back, SWING[w.tool].hit, i / 3); if (t < when && w.t >= when) sound.swing(); }
-    if (t < back && w.t >= back) scare(w.angle, SWING[w.tool].scare);
   } else if (t < back && w.t >= back) w.tool === 'pistol' || w.tool === 'bat' ? sound.heave() : w.tool === 'slice' ? sound.swish() : sound.slash();
+  if (SWING[w.tool].scare && t < back && w.t >= back) scare(w.angle, SWING[w.tool].scare);
   const { ready } = swingPose(w);
   me.angle = w.angle + w.dir * twist * swayOf(w.tool, w.p) * (1 - ready);   // 어깨가 휘두르는 쪽으로 돕니다
   if (w.t < end && !(w.tool === 'slice' && grabNow({ done: w.p >= 1 }))) return;
@@ -259,16 +259,17 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
     }
   }
 }
-function clout(foe, way, { hurt, stun, push }) {   // 휘두른 무기에 맞아 way 쪽으로 비스듬히 밀려납니다. 단검에 맞으면 피를 흘리고, 총이나 몽둥이에 맞으면 튕겨 나갑니다
+function clout(foe, way, { hurt, stun, push, flee }) {   // flee면 넘어지는 대신 겁먹고 물러납니다. 휘두른 무기에 맞아 way 쪽으로 비스듬히 밀려납니다. 단검에 맞으면 피를 흘리고, 총이나 몽둥이에 맞으면 튕겨 나갑니다
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
   foe.hp -= hurt;
   Object.assign(foe, { flash: 0.12, open: 0, stun: Math.max(stun, foe.def.daze), ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
+  if (flee) foe.scared = fear();
   if (knife) foe.bleed ||= 0.001;
   else sparkAt(head, way, bat ? 10 : 16, COLOR.ink);
   if (!bat) splashAt(head, way, knife ? 10 : 8);
   knife ? sound.cut() : bat ? sound.bonk() : sound.whip();
   if (foe.hp <= 0) drop(foe);
-  else if (foe.type === 'gun' && !knife || foe.down) topple(foe, aimAt(vec(0, 0), foe.push));
+  else if (foe.type === 'gun' && !knife && !flee || foe.down) topple(foe, aimAt(vec(0, 0), foe.push));
 }
 const kickFoot = p => polar(fight.me, fight.me.kick.angle, mix(12, KICK.reach, p));
 const LEG_R = 9;                              // 차는 다리 굵기의 절반. 그려진 다리에 머리가 닿으면 맞습니다

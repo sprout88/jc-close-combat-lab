@@ -165,7 +165,7 @@ const MOTIONS = {
   ],
   '권총': [
     ['쏘기', '클릭', act('pistol', [['fist', 230]], 'tap', 25)],
-    ['후려치기', 'Q', act('pistol', [['fist', 110]], 'kick', 50)],
+    ['후려쳐 쫓기', 'Q', act('pistol', [['fist', 110], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
     ['깡깡 때리기', '비켜선 뒤 클릭', answer('pistol', 'fist', 'tap'), MIRROR],
     ['총 버리고 일본도 뺏기', '비켜선 뒤 F', answer('pistol', 'katana', 'pick', 75)],
     ['총 버리고 업어치기', '비켜선 뒤 F', answer('pistol', 'fist', 'pick'), MIRROR],
