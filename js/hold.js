@@ -245,9 +245,9 @@ function tradePose(s) {                       // 맞바꾸는 내 손(at)과 무
   return { at: blend(near, rest, q), knife: blend(wrist, rest, q), angle: turnTo(heldSlant(s), slant, q), given: mine.tool && { at: blend(near, wrist, p), angle: turnTo(mine.angle, heldSlant(s), p) } };
 }
 const shed = foe => { if (foe.dud && foe.def.tool === 'pistol') disarm(foe); foe.dud = false; };
-/* 팔을 꺾어 붙든 채 돌기: 방패보다 천천히(LOCK_TURN, 방패는 10) 마우스 쪽으로 돕니다. 다 끌어당겼고 때리거나 맞바꾸거나 끝내는 중이 아닐 때만입니다.
+/* 팔을 꺾어 붙든 채 돌기: 방패보다 훨씬 천천히(LOCK_TURN, 방패는 10) 마우스 쪽으로 돕니다. 다 끌어당겼고 때리거나 맞바꾸거나 끝내는 중이 아닐 때만입니다.
    붙든 적이 마우스 쪽을 가리면 클릭이 늘 그 적에게 가므로, 붙든 적이 마우스 쪽 바로 옆(OWN.wide 밖)에 올 때까지만 돕니다. 붙든 적을 가리키면 돌지 않습니다. */
-const LOCK_TURN = 3, LOCK_EDGE = 0.15;        // LOCK_EDGE는 붙든 적을 때리는 쪽(OWN.wide) 밖으로 더 남겨 두는 각도
+const LOCK_TURN = 1.5, LOCK_EDGE = 0.15;        // LOCK_EDGE는 붙든 적을 때리는 쪽(OWN.wide) 밖으로 더 남겨 두는 각도
 function lockTurn(dt) {
   const { me } = fight, s = me.shield;
   if (s.t < SHIELD.pull || s.snap !== undefined || s.jab || s.trade || s.sock || s.spin || s.cast) return;
