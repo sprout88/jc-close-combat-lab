@@ -28,7 +28,7 @@ function stopAt(o, was, other, gap) {
   const before = dist(was, other), least = Math.min(gap, before);
   if (dist(o, other) < least) Object.assign(o, polar(other, aimAt(other, o), least));
 }
-const between = (a, b) => 58 * (a.size + b.size) / 2;   // 적끼리의 거리
+const between = (a, b) => 80 * (a.size + b.size) / 2;   // 적끼리 떨어져 서는 거리. 서로 너무 붙지 않게 넉넉히 둡니다
 /* 나와 적: 몸은 서로 통과하지만 머리끼리는 겹치지 않습니다. 움직인 쪽의 머리가 상대 머리 앞에서 멈추거나 비껴갑니다. 머리가 곧 맞는 자리라 겹치면 누가 맞는지 알 수 없기 때문입니다 */
 const headRoom = foe => HEAD_R * (1 + foe.size) + 2;
 function keepHead(o, wasHead, head, other, room) {   // o를 옮겨, 움직인 뒤의 머리(head)가 상대 머리(other)에서 room 안으로 들어오지 않게 합니다. 이미 겹쳐 있으면 더 파고들지만 못합니다

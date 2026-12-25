@@ -501,7 +501,7 @@ function moveFoe(foe, dt) {
     // 곧장 걸어와 서고, 한번 서면 내가 꽤 멀어질 때까지 그 자리를 지킵니다. 돌거나 물러나지 않습니다
     const want = foe.turn ? def.near - 12 : def.stay;
     if (far < want && (seen || !foe.turn)) foe.still = true; else if (foe.turn || far > want + 110) foe.still = false;
-    const path = foe.turn ? around(foe, to, dt) : to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 34 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
+    const path = foe.turn ? around(foe, to, dt) : to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 44 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
     const speed = foe.still || queued || !def.walk ? 0 : (def.walk + (foe.turn ? 80 : 0)) * pace;   // 앞에 선 사람이 있으면 그 뒤에 섭니다
     const x = Math.cos(path), y = Math.sin(path);
     const k = easeTo(dt, 8);
