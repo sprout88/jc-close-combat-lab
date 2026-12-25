@@ -247,7 +247,7 @@ function drawTorso(o, alpha = 1) {
 }
 const TRAIL_N = 12;                           // 휘두른 자국을 이루는 마디의 수
 const openHue = foe => foe.type === 'gun' && !RULES.auto ? COLOR.green : COLOR.blue;   // 권총 든 적의 팔은 흘리지 않아도 열려서 색을 달리합니다. 저절로 열릴 때는 모두 같은 조건이라 같은 색입니다
-/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 색을 가리기 어려운 사람도 알아보도록, 노리는 적의 파란 손에는 작은 점을 찍습니다. 반격할 수 있는 거리도 그 손까지 잽니다(gapTo). */
+/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 그 팔이 쥔 무기도 함께입니다. 색을 가리기 어려운 사람도 알아보도록, 노리는 적의 파란 손에는 작은 점을 찍습니다. 반격할 수 있는 거리도 그 손까지 잽니다(gapTo). */
 const PALE = 40;                              // 연한 팔에 섞는 색의 비율(%)
 let aimedAt = null;                           // 한 장면에 한 번만 찾습니다
 function aimNow() {
@@ -291,7 +291,8 @@ function drawTheirs(o, hands, hot) {          // 적이 쥔 무기
   const w = fight.me.twist, held = w?.foe === o, grip = parried(), pose = grip?.foe === o && parryPose(grip);
   ctx.rotate(held ? w.slant + w.slew * Math.min(1, w.t / TWIST.bend) : slantOf(o));   // 손목이 꺾이면 칼끝이 옆으로 돌아갑니다
   ctx.scale(HELD_SCALE * (pose ? pose.short : o.stun ? 1 : mix(1, weaponOf(o).short ?? 1, o.act?.got ? scoopK(o.act) : 1)), HELD_SCALE);
-  withPen(hot && !bite ? { ink: COLOR.red } : {}, () => inHand(ctx, heldAs(o), tool === 'pistol' ? slideOf(o) : 0));
+  const blue = o.open && (lock || o.openHand === o.hand);   // 파란 팔이 쥔 무기는 팔과 같은 색입니다. F로 뺏을 수 있는 무기입니다
+  withPen(hot && !bite ? { ink: COLOR.red } : blue ? { ink: openInk(o) } : {}, () => inHand(ctx, heldAs(o), tool === 'pistol' ? slideOf(o) : 0));
   if (hot && bite) { const { k, x, y, body } = TOOLS[bite]; ctx.scale(k, k); ctx.translate(-x, -y); paint(ctx, body, COLOR.red, 0); }   // 맞는 부분만 빨갛습니다
   ctx.restore();
   if (o.type === 'gun' && o.act?.phase === 'out') { const { b, angle } = weaponOf(o); drawFlash(b, angle, COLOR.red, o.act.t / 0.08); }
