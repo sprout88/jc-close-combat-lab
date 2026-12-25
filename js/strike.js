@@ -4,14 +4,14 @@
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
 const BLOW = { hit: 0.09, end: 0.41 };   // 다 뻗는 때, 다 거두는 때(적의 주먹처럼 0.32초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
-const mouseAngle = () => aimAt(fight.me, vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom));
+const mouseAngle = () => aimAt(fight.me, mouseSpot());
 function strike() {
   const me = fight.me;
   if (fight.lost) { if (fight.wait > 0.7) callFoes(); return; }
   fight.on = true;
   if (me.shield) {                            // 붙잡은 채로: 칼과 몽둥이는 휘저어 겁을 주고, 총은 어깨 너머로 쏩니다. 팔을 꺾어 붙든 채로는 남은 손의 주먹이나 칼로 마우스 쪽을 때립니다. 끌어안은 맨손은 붙잡은 적의 옆머리를 때립니다
-    const { snap, t, wave, lock } = me.shield;
-    if (snap !== undefined || me.shield.spin || me.shield.cast || me.shield.trade || t < SHIELD.pull) return;
+    const { t, wave, lock } = me.shield;
+    if (handsFull(me.shield) || t < SHIELD.pull) return;
     if (lock) { me.tool === 'pistol' && loaded() ? shootLocked() : jab(); return; }
     if (melee()) { if (!wave || wave.t > WAVE.again) me.shield.wave = { t: 0, dir: wave ? -wave.dir : 1 }; }
     else if (me.tool === 'pistol') { if (me.shot) me.queued = true; else shoot(); }
@@ -24,7 +24,7 @@ function strike() {
   if (blue) letLoose();
   if (acting()) { me.queued = true; return; }
   if (blue) { swayStrike(blue); return; }
-  if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
+  if (aiming()) me.angle = mouseAngle();
   if (me.shot) { me.queued = true; return; }
   if (me.tool === 'pistol') { shoot(); return; }
   if (me.tool === 'katana') { const late = reeling(); late ? duel(late, true) : swingWith('katana'); return; }
@@ -59,7 +59,7 @@ function stabNow() {                          // 지금 손을 뻗으면 처음 
 function gash(foe, way, push) {               // 칼에 그인 적: 하던 것이 끊기고 비틀거리며 조금 밀려납니다. way는 칼이 지나간 쪽
   const from = aimAt(fight.me, foe);
   foe.hp -= cutOf(foe);
-  Object.assign(foe, { flash: 0.12, stun: Math.max(foe.stun, foe.def.daze), ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
+  jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   splashAt(foeHead(foe), way, 12);
   sound.cut();
   if (foe.down) topple(foe, foe.down.angle);

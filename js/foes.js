@@ -149,14 +149,16 @@ function reloadOn(foe, dt, to) {
   if (at(LOAD.home)) sound.shut();
   if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
 }
-// 고개를 뺀 동안에는 총을 한 손으로 뻗어 옆으로 눕혀 쥡니다. 그 정도(0~1)
 const loaded = () => RULES.endless || fight.me.rounds > 0;
+function spendShot() {                         // 한 발을 쓰고, 총이 튀기 시작합니다
+  if (!RULES.endless) fight.me.rounds--;
+  Object.assign(fight.me, { shot: { t: 0, tilt: tiltNow() }, raise: null });
+}
 function shoot() {
   const me = fight.me;
   if (!loaded()) { sound.dry(); return; }
   const lock = me.shield?.lock, over = lock ? lockGun() : me.shield && shieldGun(), angle = over ? over.angle : me.angle, back = lock && dist(chestOf(me), over.at), from = lock ? polar(over.at, angle, -back) : over ? over.at : chestOf(me), tip = (lock ? back : over ? 0 : GUN.hold) + MUZZLE, b = polar(from, angle, tip);   // 붙잡은 적의 어깨 너머로 쏠 때는 총을 쥔 손에서부터 나갑니다
-  if (!RULES.endless) me.rounds--;
-  Object.assign(me, { shot: { t: 0, tilt: tiltNow() }, raise: null });
+  spendShot();
   sparkAt(b, angle, 5, COLOR.orange);
   sound.shot();
   let far = wallAt(from, angle), foe = null;   // 가슴에서부터 살펴서, 총구보다 가까이 붙은 적도 맞습니다
@@ -214,8 +216,10 @@ function landItem({ x, y, angle, spin = 0, tool, rounds }) {
   const item = { x, y, angle: angle + spin, mine: true, tool, rounds };
   fence(item);
   if (rounds < 0) item.rounds = 0;            // 이미 부러진 것을 던졌으면 그대로 떨어집니다
-  else if (spent(item)) shatter(item, angle); // 마지막 한 번을 던진 일본도와 몽둥이는 떨어지며 부러집니다
-  else if (tool === 'bat' && rounds <= 0 && !RULES.endless) { splinter(item, item.angle); Object.assign(item, { tool: 'batStub', mine: false }); }
+  else if (spent(item)) {                     // 마지막 한 번을 던진 것은 떨어지며 부러집니다. 부러진 몽둥이는 다시 집을 수 없습니다
+    snapOff(tool, item, item.angle);
+    if (tool === 'bat') Object.assign(item, { tool: BREAK.bat.stub, mine: false });
+  }
   layKnife(item);
 }
 
@@ -252,7 +256,6 @@ function spread() {
 const SCOOP = { near: 64, grab: 0.2, end: 0.5 };   // 손을 뻗기 시작하는 거리, 무기를 쥐는 때, 자세를 다 잡는 때
 const TYPE_OF = { dagger: 'knife', bat: 'bat', katana: 'katana', pistol: 'gun' };   // 그 무기를 쥔 적의 종류
 const kindOf = o => o.stuck ?? o.tool;
-const SCRAP = ['shard', 'batTip', 'batStub'];   // 부러져 나온 조각. 집을 수 없습니다
 const looseArms = () => [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.stuck !== 'splinter' && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && !SCRAP.includes(o.tool))];   // 집을 수 있게 놓여 있는 무기. 부러진 일본도(내구도 0)도 집을 수 있습니다
 function scavenge() {                         // 누가 무엇을 주우러 갈지 정합니다. 총이 먼저이고, 그다음은 가까운 순서입니다
   const { me, foes } = fight, arms = looseArms(), taken = new Set(foes.map(f => f.act?.phase === 'pick' && f.act.item));

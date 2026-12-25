@@ -5,7 +5,7 @@
    칼을 쥐면 때리기가 긋기와 찌르기로 바뀌고 두 번에 쓰러뜨립니다. 다시 누르면 마우스 쪽으로 던지고, 맞은 적은 한 번에 쓰러집니다.
    쓰러진 적에게 꽂힌 칼과 빗나간 칼, 쓰러진 적이 놓친 칼은 가까이서 F로 집어 다시 씁니다(pickUp).
    총을 쥐면 때리기가 쏘기로 바뀌고, 맞은 적은 한 발에 쓰러집니다. 던진 총은 주먹 한 대만큼만 아픕니다.
-   몽둥이를 쥐면 때리기가 넓게 휘두르기로 바뀌어, 닿은 적을 모두 밀쳐 냅니다. 주먹만큼만 아프고, 닳지 않습니다. 던진 몽둥이도 한 대만큼 깎고 밀쳐 냅니다.
+   몽둥이를 쥐면 때리기가 넓게 휘두르기로 바뀌어, 닿은 적을 모두 밀쳐 냅니다. 주먹만큼만 아프고, 맞힌 수만큼 닳아 부러집니다(BREAK). 던진 몽둥이도 한 대만큼 깎고 밀쳐 냅니다.
    무엇을 쥐었든 파란 팔이 있으면 E는 던지지 않고 그 적을 붙잡습니다. 칼이나 몽둥이를 쥐고 붙잡으면 적의 무기는 바닥에 떨어집니다. 총을 쥐고 총 든 적을 붙잡으면 쥐던 총은 옆에 버리고 그 총으로 바꿉니다. 팔을 꺾어 붙든 채 F를 누르면 그 손의 무기와 맞바꿉니다(trade). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel || fight.me.stagger);   // 업어치거나 반격으로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
@@ -13,7 +13,7 @@ const guarded = () => holding() && !fight.me.duel?.plain && !fight.me.grab && !f
 const edged = () => bladed(fight.me.tool);
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const melee = () => !!fight.me.tool && fight.me.tool !== 'pistol';   // 칼이나 몽둥이를 쥐었는지
-const counted = tool => tool === 'pistol' || tool === 'katana' || tool === 'bat';   // 쓸 수 있는 수가 정해진 무기
+const counted = tool => tool === 'pistol' || tool in BREAK;   // 쓸 수 있는 수가 정해진 무기
 const armed = foe => !!foe.def.tool;          // 뺏을 무기를 든 적
 const steelAngle = (p, tool = fight.me.tool) => fight.me.angle - (tool === 'katana' ? 0.16 : tool === 'bat' ? 0.4 : 0.5) * (1 - p);   // 쥔 칼이나 몽둥이의 방향. 겨눌 때는 안쪽을 보고, 찌르면 곧아집니다
 const worth = (tool, rounds = 0) => tool !== fight.me.tool || !RULES.endless && rounds > fight.me.rounds;   // 쥔 것과 바꿀 만한 무기인지. 같은 무기는 더 오래 쓸 수 있을 때만입니다
@@ -80,11 +80,11 @@ function useHand() {
   const me = fight.me;
   if (fight.lost || holding()) return;
   fight.on = true;
-  if (me.shield) { if (me.shield.snap === undefined && !me.shield.spin && !me.shield.cast && !me.shield.trade) whirl(); return; }   // 붙잡은 적은 어떻게 붙잡았든 휘돌려 던집니다
+  if (me.shield) { if (!handsFull(me.shield)) whirl(); return; }   // 붙잡은 적은 어떻게 붙잡았든 휘돌려 던집니다
   const blue = blueNear();
   if (blue) letLoose();
   if (acting()) { me.queued = 'hand'; return; }
-  if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
+  if (aiming()) me.angle = mouseAngle();
   if (blue) me.angle = aimAt(me, blue);       // 파란 팔이 있으면 무엇을 쥐었든 던지지 않고 그 적을 붙잡습니다
   keepOpen();
   const mode = me.tool && !blue ? 'throw' : 'steal';
@@ -105,7 +105,7 @@ function useHand() {
 /* 크게 던지기: 당기는 동안에는(back까지) 마우스를 따라 겨누고, 팔이 앞으로 다 뻗는 순간 놓습니다(out). 옆으로 도는 휘두르기(Q)와 달리 보는 쪽의 한 줄 위에서만 움직입니다.
    총은 머리 뒤로 번쩍 치켜들었다가 위에서 아래로 곧게 내리꽂듯 뿌립니다.
    몽둥이는 어깨 뒤로 뺐다가 빙글빙글 돌게 뿌립니다. 맞은 적은 총에 맞은 것처럼 무기를 놓치고, 더 멀리 밀려납니다.
-   일본도는 칼끝을 앞으로 둔 채 팔을 어깨 뒤로 훅 빼며 몸을 틀었다가, 창처럼 온몸으로 던집니다. 던질 때마다 내구도가 하나 답니다. */
+   일본도는 칼끝을 앞으로 둔 채 팔을 어깨 뒤로 훅 빼며 몸을 틀었다가, 창처럼 온몸으로 던집니다. 몽둥이와 일본도는 던질 때마다 내구도가 하나 답니다. */
 const PITCH = {                               // end 풀려나는 때, twist 어깨가 틀어지는 각도, fly 날아가는 시간, path 다 당긴 손, 놓는 손, 놓고 난 손의 자리(앞으로, 옆으로)
   pistol: { back: 0.2, out: 0.27, end: 0.6, twist: 0.3, fly: 0.7, path: [[-44, 25], [80, 4], [58, -6]] },
   bat: { back: 0.2, out: 0.28, end: 0.62, twist: 0.6, fly: 0.75, path: [[-50, 32], [80, 4], [56, -14]] },
@@ -120,7 +120,7 @@ function pitchPose({ t, angle, tool, rest }) {   // 던지는 손의 자리, 치
 function pitchOn(dt) {
   const { me } = fight, w = me.pitch, t = w.t, { back, out, end, twist, fly } = PITCH[w.tool];
   w.t += dt;
-  if (w.t < back && !pointer.touch && pointer.seen) w.angle = mouseAngle();
+  if (w.t < back && aiming()) w.angle = mouseAngle();
   if (t < back && w.t >= back) sound.heave();
   me.angle = w.angle + twist * pitchPose(w).twist;
   if (t < out && w.t >= out) {

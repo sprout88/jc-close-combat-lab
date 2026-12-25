@@ -8,11 +8,11 @@ const HUG = { open: 0.08, hit: 0.19, pull: 0.29, end: 0.55, wide: 1, shut: 0.1, 
 const SHRUG = { time: 0.34, push: 36 };       // 뿌리치는 시간, 내가 떠밀리는 거리
 const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 잡는 순간 두 손이 있던 자리. 다음 동작이 거기서 이어집니다
 const hugAt = (side, p) => polar(chestOf(fight.me), fight.me.angle + side * mix(HUG.wide, HUG.shut, p), mix(64, 74, p));
-function hugHands({ t, p, off, reach }) {
+function hugHands({ t, p, reach }) {
   const { me } = fight, chest = chestOf(me), k = (from, till, curve) => Ease[curve](span(t, from, till)), hands = {};
   for (const side of [-1, 1]) {
     const rest = guardAt(me, side, chest), held = beside(chest, me.angle, 38, side * -8);   // held는 빈 품을 안아 두 손이 엇갈린 자리
-    hands[side] = blend(blend(blend(off ? rest : offBody(me, reach[side]), hugAt(side, p), k(0, HUG.open, 'quadOut')), held, k(HUG.hit, HUG.pull, 'cubicOut')), rest, k(HUG.pull, HUG.end, 'cubicInOut'));
+    hands[side] = blend(blend(blend(offBody(me, reach[side]), hugAt(side, p), k(0, HUG.open, 'quadOut')), held, k(HUG.hit, HUG.pull, 'cubicOut')), rest, k(HUG.pull, HUG.end, 'cubicInOut'));
   }
   return hands;
 }
@@ -58,6 +58,7 @@ function staggerOn(dt) {
    걸음과 도는 것이 느려집니다. 한 대라도 맞으면 놓칩니다. RULES.shield가 지나면 몸부림치다 나를 뿌리치고 빠져나가, 나는 떠밀려 잠깐 굳습니다(breakFree). 그 전에 끝내거나 던져야 합니다. 시체는 뿌리치지 않습니다.
    Q는 처형입니다. 맨손이면 목을 꺾고, 칼이면 가슴을 여러 번 찌르고, 총이면 머리를 쏘고, 빈 총이면 머리를 세 번 내리칩니다. 클릭은 칼이면 휘저어 앞의 적들을 물러나게 하고, 총이면 어깨 너머로 쏘고, 맨손이면 옆머리를 때립니다. 죽은 뒤에도 쥐고 있다가 Q로 치웁니다. 처형하는 동안에도 앞은 막히지만 발이 묶이고 무적은 아닙니다.
    다시 E를 누르면 보는 쪽으로 던집니다. 날아가는 길에 닿은 적은 모두 함께 넘어집니다. */
+const handsFull = s => s.snap !== undefined || !!(s.spin || s.cast || s.trade);   // 붙든 채로 끝내거나 던지거나 치우거나 맞바꾸는 중인지. 그동안 누른 것은 쌓아 두지 않습니다
 const SHIELD = { near: 44, pull: 0.16 };      // 나와 붙잡은 적의 거리, 끌어당기는 시간
 const HURL = { far: 270, time: 0.36, end: 0.32, wide: 28 };   // 던져서 날아가는 거리와 시간, 내가 풀려나는 때, 날아가는 몸 굵기의 절반
 const NECK = { wind: 0.17, crack: 0.23, end: 0.36 };   // 머리를 반대쪽으로 감는 때, 확 돌려 꺾는 때, 손을 놓는 때
@@ -95,8 +96,8 @@ function headshot(dt) {
   const { me } = fight, s = me.shield, { foe } = s, before = s.snap, now = (s.snap += dt), way = foe.angle - TAU / 4;   // way는 총알이 나가는 쪽
   if (before < HEADSHOT.fire && now >= HEADSHOT.fire) {
     const head = foeHead(foe);
-    if (!RULES.endless) me.rounds--;
-    Object.assign(me, { shot: { t: 0, tilt: tiltNow() }, queued: false });
+    spendShot();
+    me.queued = false;
     foe.flash = 0.12;
     sound.shot();
     splashAt(head, way, 18);
@@ -144,7 +145,7 @@ function pummel(dt) {
     me.tool === 'bat' ? sound.bonk(1.1 - i * 0.12) : sound.whip();
     sparkAt(foeHead(foe), way, 6 + i * 3, COLOR.ink);
     splashAt(foeHead(foe), way, 4 + i * 4);
-    if (i === n - 1) chip();
+    if (i === n - 1) wear();
   }
   foe.lean = polar(vec(0, 0), way, jolt);
   if (now < PUMMEL.start + PUMMEL.each * n + PUMMEL.rest) return;
@@ -250,7 +251,7 @@ const heldSlant = s => turnTo(s.lock.slant, s.foe.angle + s.lock.side * 1.9, Eas
 const tradable = ({ lock, foe }) => !!lock && armed(foe) && worth(foe.def.tool, foe.rounds);
 function trade() {
   const { me } = fight, s = me.shield;
-  if (!tradable(s) || s.snap !== undefined || s.spin || s.cast || s.trade || s.t < SHIELD.pull) return;
+  if (!tradable(s) || handsFull(s) || s.t < SHIELD.pull) return;
   if (s.jab) { s.jab.trade = true; return; }   // 뻗은 손이 돌아오면 바꿉니다
   me.queued = false;
   s.trade = { t: 0, mine: null };
@@ -301,7 +302,7 @@ const OWN = { wide: 0.45, dagger: { hit: 0.14, end: 0.5, deep: 27, from: 0.5 }, 
 const JAB = { hit: 0.09, end: 0.38, reach: 70, wide: 1.2, most: 4.1, swing: { hit: 0.17, end: 0.5, reach: 88 }, blade: 58, bat: 48 };   // most는 팔을 돌릴 수 있는 가장 큰 각도, blade는 칼을 쥐었을 때 손이 나가는 거리
 function towards(side) {                      // 때릴 쪽(마우스, 없으면 가까운 적)과, 남은 손 쪽으로 돌아간 각도(round)
   const { me } = fight, foe = nearest();
-  const { foe: mine } = me.shield, hold = aimAt(me, foeHead(mine)), seen = !pointer.touch && pointer.seen;
+  const { foe: mine } = me.shield, hold = aimAt(me, foeHead(mine)), seen = aiming();
   const way = seen ? mouseAngle() : foe && (mine.dead || dist(me, foe) < 170) ? aimAt(me, foe) : hold;   // 손가락으로 할 때는 가까이 온 적이 없으면 붙든 적을 때립니다
   return { own: !mine.dead && Math.abs(bend(hold, way)) < OWN.wide, way, round: ((side * (way - me.angle)) % TAU + TAU) % TAU };
 }
@@ -356,7 +357,7 @@ function jabHit() {                           // 모두 움직인 뒤에, 주먹
     for (let i = 1; i <= n; i++) {
       const p = mix(before, j.p, i / n), { at, angle } = jabPose(j, p);
       if (p < SWAT.cock) continue;
-      for (const foe of [...fight.foes]) if (!splintered() && !inHands(foe) && !j.hit.includes(foe) && touchesTool(foeHead(foe), 'bat', at, angle, HELD_SCALE)) { j.hit.push(foe); clout(foe, j.swing ? angle + j.side * (j.round < TAU / 4 ? -1 : 1) * TAU / 4 : j.way, SWING.bat); chip(); }
+      for (const foe of [...fight.foes]) if (!splintered() && !inHands(foe) && !j.hit.includes(foe) && touchesTool(foeHead(foe), 'bat', at, angle, HELD_SCALE)) { j.hit.push(foe); clout(foe, j.swing ? angle + j.side * (j.round < TAU / 4 ? -1 : 1) * TAU / 4 : j.way, SWING.bat); wear(); }
     }
     j.was = j.p;
     if (j.p >= 1) j.done = true;
@@ -405,7 +406,7 @@ function aimLock(dt) {                        // 총 쥔 손이 마우스를 따
 }
 function lockGun() {                          // 붙든 채 총을 쥔 손의 자리와 총의 방향
   const { me } = fight, s = me.shield, { side } = s.lock, { aim = me.angle, close = 0, low = 0, snap = 0 } = s, chest = chestOf(me), head = foeHead(s.foe), room = MUZZLE + HEAD_R * s.foe.size + LOCK_GUN.gap;
-  const out = armOut(side, aim), goal = pointer.at && vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom), fine = !pointer.touch && pointer.seen && dist(goal, me) > 130 ? clamp(bend(aim, aimAt(out, goal)), -0.3, 0.3) : 0;
+  const out = armOut(side, aim), goal = mouseSpot(), fine = aiming() && dist(goal, me) > 130 ? clamp(bend(aim, aimAt(out, goal)), -0.3, 0.3) : 0;
   const side0 = polar(chest, me.angle + side * TAU / 4, 36), touch = armTo(side, head, room), near = aimAt(touch, head);
   const ready = { at: blend(blend(out, touch, close), side0, low), angle: turnTo(turnTo(aim + fine, near, close), me.angle - side * 0.3, low) };
   if (s.how === slugOn) return { at: slugFist(s), angle: turnTo(ready.angle, aimAt(slugFist(s), head), Math.min(1, snap / SLUG.wind)) };
@@ -416,8 +417,8 @@ function lockGun() {                          // 붙든 채 총을 쥔 손의 �
 }
 function bang(angle, at) {                    // 붙든 적의 머리에 대고 쏩니다
   const { me } = fight, { foe } = me.shield, head = foeHead(foe);
-  if (!RULES.endless) me.rounds--;
-  Object.assign(me, { shot: { t: 0, tilt: tiltNow() }, raise: null, queued: false });
+  spendShot();
+  me.queued = false;
   foe.flash = 0.12;
   me.shield.jolt = { t: 0, way: angle };
   sparkAt(polar(at, angle, MUZZLE), angle, 5, COLOR.orange);
@@ -452,8 +453,9 @@ function hitHeld(way = fight.me.angle) {
   s.jolt = { t: 0, way };
   foe.flash = 0.12;
   foe.hp -= tool === 'katana' ? foe.hp : tool ? cutOf(foe) : 1;
-  if (tool) { foe.hp > 0 ? sound.stab() : sound.gut(); splashAt(foeHead(foe), way + (Math.random() - 0.5) * 0.5, foe.hp > 0 ? 10 : 18); wear(); }
-  else { sparkAt(foeHead(foe), way, 6, COLOR.ink); me.tool === 'bat' ? sound.bonk() : foe.hp > 0 ? sound.land() : sound.counter(); chip(); }
+  if (tool) { foe.hp > 0 ? sound.stab() : sound.gut(); splashAt(foeHead(foe), way + (Math.random() - 0.5) * 0.5, foe.hp > 0 ? 10 : 18); }
+  else { sparkAt(foeHead(foe), way, 6, COLOR.ink); me.tool === 'bat' ? sound.bonk() : foe.hp > 0 ? sound.land() : sound.counter(); }
+  wear();
   if (foe.hp <= 0) killHeld();
 }
 function killHeld() {                         // 붙든 채로 죽으면 바로 쓰러지지 않고 내 손에 늘어집니다. 방패 노릇은 그대로 하지만 끝낼 것이 없어 Q는 옆으로 치우기가 되고, 놓으면 그 자리에 쓰러집니다
@@ -492,7 +494,7 @@ function sockOn(dt) {
 const WHIRL = { time: 0.2, more: 0.14, coil: 0.55, lean: 16 };   // more는 반 바퀴를 돌 때 더 걸리는 시간
 function whirl() {
   const { me } = fight, s = me.shield, foe = nearest();
-  const way = !pointer.touch && pointer.seen ? mouseAngle() : foe ? aimAt(me, foe) : me.angle, turn = bend(me.angle, way);
+  const way = aiming() ? mouseAngle() : foe ? aimAt(me, foe) : me.angle, turn = bend(me.angle, way);
   s.wave = s.sock = null;
   s.spin = { t: 0, from: me.angle, turn, way, time: WHIRL.time + WHIRL.more * Math.abs(turn) / Math.PI, coil: WHIRL.coil * (Math.abs(turn) < 0.3 ? s.lock?.side ?? 1 : Math.sign(turn)) * (1 - Math.abs(turn) / Math.PI) };
   sound.drag();
@@ -522,7 +524,7 @@ function slugOn(dt) {
   sound.crack();
   sparkAt(at, way, 26, COLOR.ink);
   splashAt(foeHead(foe), way, 8);
-  chip();
+  wear();
   Object.assign(me, { shield: null, hurl: { t: 0, lean: SLUG.lean, loose: -side, edge: me.tool === 'bat' ? edgeNow() : undefined, from: { [side]: inBody(me, me.tool === 'bat' ? at : polar(at, way, SLUG.through)), [-side]: s.grip } } });   // 뻗은 주먹은 잠깐 그대로 두었다가 거두고, 붙들던 손(loose)은 곧바로 가슴 앞으로 당깁니다
   foe.caught = false;
   drop(foe, 'shot', way);
@@ -542,7 +544,7 @@ function seize(foe, lock = false) {           // lock이면 돌려세우는 대�
   sound.land();
 }
 function shieldGun() {                        // 붙잡은 적의 오른쪽 어깨 옆으로 내민 총. 손에서 마우스를 똑바로 겨누되, 몸이 보는 쪽에서 크게 벗어나지는 않습니다
-  const { me } = fight, at = beside(chestOf(me), me.angle, 62, 38), goal = !pointer.touch && pointer.seen ? vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom) : polar(me, me.angle, 320);
+  const { me } = fight, at = beside(chestOf(me), me.angle, 62, 38), goal = aiming() ? mouseSpot() : polar(me, me.angle, 320);
   const angle = dist(goal, me) < 130 ? me.angle : me.angle + clamp(bend(me.angle, aimAt(at, goal)), -0.6, 0.6);
   return { at, angle };
 }
@@ -623,7 +625,7 @@ function flyOn(foe, dt) {
     fly.hit.push(o);
     if (o.type === 'gun') disarm(o, true);   // 부딪혀 놓친 총이 내 쪽으로 튀어 옵니다
     const way = fly.turn + clamp(bend(fly.turn, aimAt(was, o)), -0.6, 0.6);   // 비켜 맞은 쪽으로 비스듬히 넘어집니다
-    Object.assign(o, { flash: 0.12, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, push: polar(vec(0, 0), way, 110), flung: true });
+    jolt(o, { push: polar(vec(0, 0), way, 110), flung: true });
     topple(o, way);
     sparkAt(foeHead(o), way, 9, COLOR.ink);
     sound.counter();

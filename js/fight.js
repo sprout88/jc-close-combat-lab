@@ -42,7 +42,7 @@ const RULES = {
 
 const fight = {
   zoom: 0.9, speed: 1,                        // 도구에서 고치는 값: 확대, 게임의 빠르기(나와 적의 시간에 모두 곱함)
-  me: null, foes: [], shots: [], bodies: [], knives: [], ghosts: [],   // knives는 바닥에 떨어진 칼과 총. 내 것(mine)과 적이 놓친 것입니다. tool은 무엇인지, rounds는 남은 총탄(일본도는 남은 내구도), ghosts는 탄이 지나온 자리의 잔상
+  me: null, foes: [], shots: [], bodies: [], knives: [], ghosts: [],   // knives는 바닥에 떨어진 칼과 총. 내 것(mine)과 적이 놓친 것입니다. tool은 무엇인지, rounds는 남은 총탄이나 내구도, ghosts는 탄이 지나온 자리의 잔상
   beat: 0, lost: false, wait: 0, on: false, rested: false, away: false, tuning: false, hurt: 0,   // on은 싸움이 시작됐는지, rested는 대치를 시작한 뒤 걷는 키를 다 뗀 적이 있는지
 };
 const vec = (x, y) => ({ x, y });
@@ -108,10 +108,11 @@ function placeFoe(type) {                     // 싸움터 어디든 고르게 �
 }
 function faceOff(dt) {                        // 대치하는 동안: 손을 든 채 마우스 쪽을 봅니다. 무기를 내려놓는 것(F)은 싸움을 시작하지 않습니다
   const { me } = fight;
-  if (!pointer.touch && pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, 14));
+  if (aiming()) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, 14));
   layOn(dt);
   runItems(dt);
 }
 
 const HALT = { act: null, swept: null, turn: false };   // 하던 공격을 그만두는 적
+const jolt = (foe, more) => Object.assign(foe, { flash: 0.12, ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, ...more });   // 맞은 적: 하던 것이 끊기고 그 자리에 멈춥니다. more는 비틀거리는 시간(stun)과 밀리는 쪽(push) 같은 것
 const closeArms = () => { for (const foe of fight.foes) foe.open = 0; };   // 파란 팔이 모두 꺼집니다

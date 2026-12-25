@@ -41,7 +41,7 @@ const DAY = {                                 // 흰 종이에 먹. dead는 쓰�
 const NIGHT = {                               // 검은 종이에 분필
   ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c', limb: '#8c8c8c', mine: '#d97800',
 };
-const COLOR = { ...DAY, black: '#0b0b0b', orange: '#ff8c00', red: '#f01414', blue: '#1e78ff' };   // 싸움터를 그릴 때 쓰는 지금의 색
+const COLOR = { ...DAY, orange: '#ff8c00', red: '#f01414', blue: '#1e78ff' };   // 싸움터를 그릴 때 쓰는 지금의 색
 const mood = { night: false, k: 0 };   // 뒤집기를 켰는지, 뒤집힌 정도(0~1)
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 function dye(k) {                             // 흑백만 DAY와 NIGHT 사이로 옮깁니다. 색은 그대로입니다

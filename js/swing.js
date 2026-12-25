@@ -10,14 +10,14 @@ function kick() {
   if (me.shield?.foe.dead) { if (!me.shield.spin && !me.shield.cast && !me.shield.trade) castAway(); return; }   // 시체는 옆으로 휙 치웁니다
   if (me.shield) {                            // 붙잡은 적을 처형합니다
     const s = me.shield;
-    if (s.snap === undefined && !s.spin && !s.trade) Object.assign(s, { snap: 0, wave: null, sock: null, long: me.tool === 'katana' && !broken(), fist: s.lock && reachOf(me), edge: s.lock && edgeNow(), how: finisher(s.lock) });
+    if (!handsFull(s)) Object.assign(s, { snap: 0, wave: null, sock: null, long: me.tool === 'katana' && !broken(), fist: s.lock && reachOf(me), edge: s.lock && edgeNow(), how: finisher(s.lock) });
     return;
   }
   if (holding()) return;                      // 업어치거나 뺏거나 끝내는 동안 누른 것은 쌓아 두지 않습니다
   const target = blueNear();
   if (target) letLoose();
   if (acting()) { me.queued = 'kick'; return; }
-  if (!pointer.touch && pointer.seen) me.angle = mouseAngle();
+  if (aiming()) me.angle = mouseAngle();
   else if (foe) me.angle = aimAt(me, foe);
   keepOpen();
   if (me.tool && !target) { swingWith({ katana: 'fend', bat: 'stir' }[me.tool] ?? me.tool); return; }
@@ -49,46 +49,38 @@ const SWING = {                               // back 뒤로 다 빼는 때, hit
   bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, lean: 8, hurt: 1, stun: 0.6, push: 210 },
   stir: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, lean: 8, hurt: 1, stun: 0.5, push: 150, scare: 260 },
 };
-/* 일본도는 내구도(FOES.katana.ammo)가 다하면 부러집니다. 한 명을 벨 때마다, 그리고 던질 때마다 하나씩 답니다. 부러지는 순간 날이 튀어 날아가고, 그 뒤로도 짧게 남은 날로 계속 싸울 수 있습니다. 베는 힘은 같지만 닿는 거리가 아주 짧습니다(STUBBY). 더 닳지는 않습니다. */
+/* 내구도: 일본도와 몽둥이는 한 명을 맞힐 때마다, 그리고 던질 때마다 하나씩 닳고(wear), 다하면 맞히는 순간 부러져 끝이 튀어 날아갑니다(snapOff). 몽둥이로 한 번에 셋을 맞히면 셋이 닳습니다.
+   일본도는 짧게 남은 날로 계속 싸울 수 있습니다. 베는 힘은 같지만 닿는 거리가 아주 짧고(STUBBY), 더 닳지는 않습니다.
+   몽둥이는 그 뒤로 지나가는 적이 맞지 않고, 하던 동작을 마치면 남은 손잡이를 버려 맨손이 됩니다(dropStub). */
+const BREAK = {                               // tip과 stub은 날아가는 끝과 남는 자루의 그림, at은 쥔 자리에서 부러진 끝까지, fly는 날아가는 거리, sparks는 튀는 조각의 수
+  katana: { tip: 'shard', stub: 'stump', at: 66, fly: 110, sparks: 12, sound: 'snapped' },
+  bat: { tip: 'batTip', stub: 'batStub', at: 60, fly: 90, sparks: 14, sound: 'cracked' },
+};
+const SCRAP = [BREAK.katana.tip, BREAK.bat.tip, BREAK.bat.stub];            // 부러져 나온 조각. 집을 수 없습니다
 const STUBBY = 0.62;                          // 부러진 칼을 휘두를 때 손이 나가는 거리의 비율. 날이 짧은 만큼 몸 가까이에서 휘두릅니다
 const edgeId = () => broken() ? 'nub' : 'edge';
-const spent = ({ tool, rounds }) => tool === 'katana' && rounds <= 0 && !RULES.endless;   // 다 써서 부러질 일본도
-const broken = () => !RULES.endless && fight.me.tool === 'katana' && fight.me.rounds <= 0;
+const spent = ({ tool, rounds }) => tool in BREAK && rounds <= 0 && !RULES.endless;   // 다 써서 부러질(부러진) 무기
+const broken = () => fight.me.tool === 'katana' && spent(fight.me);
+const splintered = () => fight.me.tool === 'bat' && spent(fight.me);
 function wear() {
   const { me } = fight;
-  if (me.tool !== 'katana' || RULES.endless || me.rounds <= 0 || --me.rounds > 0) return;
-  const { at, angle } = me.duel ? duelPose(me.duel) : me.swing ? swingPose(me.swing) : me.shield.how === slitOn ? slitPose(me.shield) : me.shield.jab ? jabPose(me.shield.jab) : runPose(me.shield.snap);
-  shatter(at, angle);
+  if (!(me.tool in BREAK) || RULES.endless || me.rounds <= 0 || --me.rounds > 0) return;
+  snapOff(me.tool, myGrip(me, handsOf(me, chestOf(me))), mySlant(me));
 }
-/* 몽둥이도 내구도(FOES.bat.ammo)가 있습니다. 한 명을 맞힐 때마다, 그리고 던질 때마다 하나씩 답니다. 한 번에 셋을 맞히면 셋이 닳습니다.
-   다하면 맞히는 순간 부러져 굵은 끝이 날아가고(그 뒤로 지나가는 적은 맞지 않습니다), 하던 동작을 마치면 남은 손잡이를 버려 맨손이 됩니다(dropStub). */
-const splintered = () => !RULES.endless && fight.me.tool === 'bat' && fight.me.rounds <= 0;
-function chip() {
-  const { me } = fight;
-  if (me.tool !== 'bat' || RULES.endless || me.rounds <= 0) return;
-  if (--me.rounds <= 0) splinter(myGrip(me, handsOf(me, chestOf(me))), mySlant(me));
-}
-function splinter(at, angle) {                // at은 쥔 자리
-  const from = polar(at, angle, 60), to = polar(from, angle + (Math.random() - 0.5) * 1.6, 90 + Math.random() * 50);
+function snapOff(tool, grip, angle) {
+  const { tip, at, fly, sparks, sound: crack } = BREAK[tool], from = polar(grip, angle, at), to = polar(from, angle + (Math.random() - 0.5) * 1.6, fly + Math.random() * 50);
   fence(to);
-  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, hop: 0.5, turn: angle, tool: 'batTip', rounds: 0 });
-  sparkAt(polar(at, angle, 36), angle, 14, COLOR.orange);
-  sound.cracked();
+  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, hop: 0.5, turn: angle, tool: tip, rounds: 0 });
+  sparkAt(polar(grip, angle, 36), angle, sparks, COLOR.orange);
+  sound[crack]();
 }
 function dropStub() {
   const { me } = fight;
   if (!splintered()) return;
   const angle = restSlant(), from = myGrip(me, handsOf(me, chestOf(me))), to = beside(me, me.angle, 10, 55);
   fence(to);
-  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, tool: 'batStub', rounds: 0 });
+  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, tool: BREAK.bat.stub, rounds: 0 });
   me.tool = null;
-}
-function shatter(at, angle) {                 // 날이 부러져 튀어 날아갑니다. at은 쥔 자리
-  const from = polar(at, angle, 66), to = polar(from, angle + (Math.random() - 0.5) * 1.6, 110 + Math.random() * 50);
-  fence(to);
-  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, hop: 0.5, turn: angle, tool: 'shard', rounds: 0 });
-  sparkAt(polar(at, angle, 36), angle, 12, COLOR.orange);
-  sound.snapped();
 }
 function swingWith(tool) {                    // tool은 SWING의 이름
   const { me } = fight;
@@ -279,7 +271,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
       if (hurt > 9) { slay(foe, way); continue; }
       if (w.tool === 'slice') { foe.open ? sever(foe) : fatal(foe) ? foe.down ? land(foe, w.angle, 'stab') : gut(foe, w.angle) : gash(foe, way, push); return; }
       clout(foe, way, SWING[w.tool]);
-      chip();
+      wear();
       if (splintered()) return;
     }
   }
@@ -287,7 +279,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
 function clout(foe, way, { hurt, stun, push, flee }) {   // flee면 넘어지는 대신 겁먹고 물러납니다. 휘두른 무기에 맞아 way 쪽으로 비스듬히 밀려납니다. 단검에 맞으면 피를 흘리고, 총이나 몽둥이에 맞으면 튕겨 나갑니다
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
   foe.hp -= hurt;
-  Object.assign(foe, { flash: 0.12, open: 0, stun: Math.max(stun, foe.def.daze), ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
+  jolt(foe, { open: 0, stun: Math.max(stun, foe.def.daze), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   if (flee) foe.scared = fear();
   if (knife) foe.bleed ||= 0.001;
   else sparkAt(head, way, bat ? 10 : 16, COLOR.ink);
@@ -319,7 +311,7 @@ function kickHit() {
     if (!foe) continue;
     Object.assign(k, { done: true, far: mix(k.was, k.p, i / n) });
     foe.hp--;
-    Object.assign(foe, { flash: 0.12, open: 0, stun: KICK.flinch, scared: fear(), ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, push: polar(vec(0, 0), k.angle, KICK.push) });
+    jolt(foe, { open: 0, stun: KICK.flinch, scared: fear(), push: polar(vec(0, 0), k.angle, KICK.push) });
     sparkAt(at, k.angle, 10, COLOR.ink);
     sound.counter();
     if (foe.hp <= 0) drop(foe);

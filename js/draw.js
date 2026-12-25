@@ -148,7 +148,7 @@ function slideOf(o) {
   if (o.clip <= 0) { const k = o.reload / def.reload; return k > LOAD.home ? 1 - clamp((k - LOAD.home) / 0.02, 0, 1) : t !== null ? Math.min(1, t / 0.03) : 1; }   // 다 쏘면 밀린 채로 멈췄다가, 재장전이 끝날 때 닫힙니다
   return t === null ? 0 : slideAt(t);
 }
-const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : broken() ? 'stump' : splintered() ? 'batStub' : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
+const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 11 : FIST_R;
 function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔의 어깨, 팔꿈치, 손. 그림과 판정이 함께 씁니다
   const twist = clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다
@@ -377,7 +377,7 @@ function myGrip(o, hands) {                   // 무기를 쥔 자리. 칼을 �
 function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   const trail = trailOf(o);
   if (o.duel?.kind === 'kote' && !broken()) drawChop(o.duel);
-  if (trail && !broken() && !splintered()) drawTrail(o, trail);
+  if (trail && !spent(o)) drawTrail(o, trail);
   if (o.swing?.sheath > 0.5) drawSheath(o);
   if (!o.tool) return;
   const gun = o.tool === 'pistol', grip = myGrip(o, hands), stuck = o.gut && gutPose(o.gut).stuck, pose = o.pitch ? pitchPose(o.pitch) : o.duel ? duelPose(o.duel) : o.flow ? flowPose(o.flow) : o.swing ? swingPose(o.swing) : {};
@@ -606,13 +606,13 @@ function drawGhost({ a, b, r, age }) {        // 지나온 자리에만 남는 �
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
-const lying = o => o.tool === 'pistol' ? 'laid' : spent(o) ? 'stump' : o.tool;   // 손을 떠난 총은 옆으로 눕습니다
+const lying = o => o.tool === 'pistol' ? 'laid' : spent(o) ? BREAK[o.tool].stub : o.tool;   // 손을 떠난 총은 옆으로 눕습니다
 function drawShot(s) {
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(s.angle + (s.spin ?? 0));
   ctx.scale(HELD_SCALE, HELD_SCALE);
-  withPen({ ink: COLOR.orange }, () => inHand(ctx, s.rounds < 0 ? 'stump' : s.tool === 'katana' ? 'katana' : lying(s), s.rounds === 0 ? 1 : 0));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, s.tool === 'pistol' ? 'laid' : s.rounds < 0 ? BREAK[s.tool].stub : s.tool, s.rounds === 0 ? 1 : 0));
   ctx.restore();
 }
 
@@ -765,8 +765,8 @@ const lootName = item => ({ dagger: '칼', pistol: '총', katana: spent(item) ? 
 const withName = name => name + (name === '총' ? '으로' : '로');   // '총으로', '칼로'
 const NONE = ['—', 'off'];
 const FINISH = new Map([[slitOn, '목 찢기'], [pressOn, '머리 쏘기'], [slugOn, '세게 때리기'], [shank, '가슴 찌르기'], [runThrough, '꿰뚫기'], [headshot, '머리 쏘기'], [pummel, '머리 내리치기'], [snapNeck, '목 꺾기']]);
-function holdMoves({ lock, foe, snap, spin, cast, trade: swapping }) {   // 적을 붙든 동안
-  const { tool } = fight.me, busy = snap === undefined && !spin && !cast && !swapping ? undefined : 'off', how = finisher(lock);
+function holdMoves(shield) {   // 적을 붙든 동안
+  const { lock, foe } = shield, { tool } = fight.me, busy = handsFull(shield) ? 'off' : undefined, how = finisher(lock);
   const hit = {
     dagger: [lock ? '한 손으로 찌르기' : '칼 휘젓기', busy],
     bat: [lock ? '한 손으로 후려치기' : '몽둥이 휘젓기', busy],

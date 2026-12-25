@@ -61,7 +61,7 @@ function brushHit(w, i) {
   sparkAt(at, turn, 12, COLOR.orange);
   sound.counter();
   foe.hp -= hurt;
-  Object.assign(foe, { held: null, open: 0, flash: 0.12, stun: foe.def.daze, rest: 0.3 + Math.random() * 0.5, push: polar(vec(0, 0), turn, push), flung: true });
+  jolt(foe, { held: null, open: 0, stun: foe.def.daze, push: polar(vec(0, 0), turn, push), flung: true });
   if (foe.hp > 0) { topple(foe, turn); return; }
   drop(foe, 'shot', turn);
   fight.bodies.at(-1).fling = push;
@@ -97,7 +97,7 @@ function kaliHit(w, i) {
   w.done = true;
   splashAt(foeHead(foe), way, 14);
   sound.counter();
-  chip();
+  wear();
   drop(foe);
   fight.bodies.at(-1).angle = way - side * 0.5;   // 맞은 쪽으로 고꾸라집니다
 }
