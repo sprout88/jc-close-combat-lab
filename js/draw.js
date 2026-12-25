@@ -298,12 +298,12 @@ function lameInk(o, side) {                   // 못 쓰는 팔은 옅은 노란
   const glow = 0.5 - 0.5 * Math.cos((LAME.pain - o.pain) * TAU * PAIN_INK.beat), fade = Math.min(1, o.pain / 0.25);   // 끝날 때는 늘 켜진 색으로 스며듭니다
   return `color-mix(in srgb, ${PAIN_INK.glow} ${Math.round(mix(1, 0.45 + 0.55 * glow, fade) * 100)}%, ${COLOR.dead})`;
 }
-function drawLodged(at, angle) {              // 몸에 꽂힌 내 칼. 자루만 보입니다
+function drawLodged(at, angle, tool) {        // 몸에 꽂힌 내 단검이나 일본도. 자루만 보입니다
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.rotate(angle + 0.3);
   ctx.scale(HELD_SCALE, HELD_SCALE);
-  withPen({ ink: COLOR.orange }, () => inHand(ctx, 'hilt'));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, tool === 'katana' ? 'longHilt' : 'hilt'));
   ctx.restore();
 }
 function drawLameArm(o, side) {
@@ -450,7 +450,7 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
 }
 function drawArms(o) {                        // 판정이 있는 맨주먹과 무기
   if (o.down) {                               // 넘어져도 무기는 쥐고 있던 손에 있습니다. 뒤로 누우면 좌우가 뒤집힙니다
-    if (o.lodged) drawLodged(beside(o, o.down.angle, 12 * BODY_K, 0), o.lodged.angle);   // 누운 몸통에 꽂힌 칼
+    if (o.lodged) drawLodged(beside(o, o.down.angle, 12 * BODY_K, 0), o.lodged.angle, o.lodged.tool);   // 누운 몸통에 꽂힌 칼
     if (!o.def.tool) return;
     const side = o.hand * (Math.cos(o.down.angle - o.angle) < 0 ? -1 : 1), [x, y] = downPose(o.down).arms[side > 0 ? 1 : 0][1], at = beside(o, o.down.angle, x * BODY_K, y * BODY_K);
     ctx.save();
@@ -464,7 +464,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   const hands = handsOf(o, chestOf(o)), hot = hotOf(o), tool = o.def?.tool;
   sized(ctx, o, () => {
     for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
-    if (o.lodged) drawLodged(hiltAt(o), o.lodged.angle);
+    if (o.lodged) drawLodged(hiltAt(o), o.lodged.angle, o.lodged.tool);
     if (o.open) drawOpenArm(o);
     const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : plainFill(o)); };
     const jab = o === fight.me && o.shield?.jab;
@@ -892,7 +892,7 @@ function plainMoves() {
   const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);
   const hit = {
     dagger: () => ['긋기'],
-    katana: () => reeling() ? ['팔 올려 베기', 'hot'] : ['내려치기'],
+    katana: () => ['내려치기'],
     bat: () => ['크게 휘두르기'],
     pistol: () => loaded() ? ['쏘기'] : ['빈 총', 'off'],
   }[tool]?.() ?? ['때리기'];

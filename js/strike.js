@@ -24,7 +24,7 @@ function strike() {
   if (aiming()) me.angle = mouseAngle();
   if (me.shot) { me.queued = true; return; }
   if (me.tool === 'pistol') { shoot(); return; }
-  if (me.tool === 'katana') { const late = reeling(); late ? duel(late, true) : swingWith('katana'); return; }
+  if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 하나 깎고 피를 흘리게 합니다
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
   me.hand = me.tool ? 1 : -me.hand;              // 칼은 오른손에 있습니다

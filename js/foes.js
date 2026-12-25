@@ -78,7 +78,7 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
       if (!def.tool) { foe.act.done = true; continue; }   // 주먹은 붙든 적에게서 멈춥니다
       foe.act.pierced = true;                             // 칼, 몽둥이, 일본도는 붙든 적을 꿰뚫고 나까지 닿습니다. 총은 fire에서 막힙니다
     }
-    if (hits(head)) { foe.act.done = true; if ((foe.act.struck = takeHit(foe.angle, def.hurt, def.tool === 'dagger')) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
+    if (hits(head)) { foe.act.done = true; if ((foe.act.struck = takeHit(foe.angle, def.hurt, bladed(def.tool))) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
   }
 }
 // 내딛기. 칼은 찌르는 직선을 따라, 나머지는 보는 쪽으로 나갑니다. 나와 부딪힐 만큼은 나가지 않습니다. 몽둥이는 굵은 끝이 내 머리에 오도록 발을 앞뒤로 맞추므로, 당기기 시작한 뒤에 파고들어야 삽니다. 일본도는 물러서지 않으므로 처음부터 붙어 있어도 맞지 않습니다

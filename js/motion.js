@@ -123,7 +123,6 @@ const MOTIONS = {
   '일본도': [
     ['내려치기', '클릭', act('katana', [['fist', 120]], 'tap')],
     ['휘저어 쫓기', 'Q', act('katana', [['fist', 190, -0.7], ['fist', 180, 0], ['fist', 210, 0.8]], 'kick', 45)],
-    ['거두는 팔 올려 베기', '클릭', function* () { const [foe] = stage('katana', [['fist', SPAN.fist]], { hp: 99 }); yield* lunge(foe); yield* till(() => foe.act?.phase === 'back'); yield* push('tap', 3); yield* till(idle); }],
     ['빈손으로 붙들기', '비켜선 뒤 E', answer('katana', 'fist', 'hand', 55), MIRROR],
     ['붙든 채 일본도로 찌르기', '비켜선 뒤 E → 클릭', function* () { const [foe] = stage('katana', [['fist', SPAN.fist], ['fist', 165, 2.2]]); yield* evade(foe); yield* push('hand', 28); lookAt(2.2); yield* push('tap', 50); }],
     ['붙든 적 꿰찌르기', '비켜선 뒤 E → 클릭', function* () { const [foe] = stage('katana', [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hand', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 60); }],

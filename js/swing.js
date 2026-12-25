@@ -45,8 +45,8 @@ const SWING = {                               // back 뒤로 다 빼는 때, hit
   dagger: { back: 0.07, hit: 0.5, end: 0.64, curve: 'line', arc: 1, near: 52, far: 62, twist: 0.2, hurt: 1, stun: 0.5, push: 110, scare: 240 },
   slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 50, far: 56, twist: 0.3, push: 8, one: true },   // 깎는 것은 출혈입니다(wound). 바로 이어서 찌를 수 있게 조금만 밉니다
   pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 48, far: 80, twist: 0.6, hurt: 1, stun: 0.4, push: 170, scare: 240, one: true, flee: true },
-  katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 99, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
-  fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 99, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
+  katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 1, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
+  fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 1, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
   bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, hurt: 1, stun: 0.6, push: 210 },
   stir: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 1, stun: 0.5, push: 150, scare: 260 },
 };
@@ -240,7 +240,12 @@ function dismember(w) {                       // rend는 팔 하나를 잘라 �
   splashAt(slit, way, whole ? 24 : 12);
   sound.cut();
   if (whole) sound.rip();
-  if (!whole) { hurtArm(foe, side, turn, true); wear(); return; }   // 손목을 벤 적은 놓아줍니다. 그 팔은 영영 못 씁니다
+  if (!whole) {                               // 손목을 벤 적은 단검처럼 즉발로 하나 깎이고 피를 흘리며, 놓아줍니다. 그 팔은 영영 못 씁니다
+    wound(foe);
+    if (--foe.hp <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); } else hurtArm(foe, side, turn, true);
+    wear();
+    return;
+  }
   drop(foe, 'shot', turn);
   const body = fight.bodies.at(-1);
   {
