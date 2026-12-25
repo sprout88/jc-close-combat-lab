@@ -42,7 +42,7 @@ const NIGHT = {                               // 검은 종이에 분필
   ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c', limb: '#8c8c8c', mine: '#d97800', wood: '#152b25', plank: '#214038',
 };
 const BRICK = { face: '#4f8a7b', edge: '#33594f' };   // 벽과 그 안쪽 모서리. 둘레의 검은 띠와도, 뜻이 있는 색들과도 헷갈리지 않는 청록입니다. 뒤집어도 그대로입니다
-const COLOR = { ...DAY, orange: '#ff8c00', red: '#f01414', blue: '#1e78ff', green: '#22a852' };   // 싸움터를 그릴 때 쓰는 지금의 색
+const COLOR = { ...DAY, orange: '#ff8c00', red: '#f01414', blue: '#1e78ff', hurt: '#9b4dca' };   // 싸움터를 그릴 때 쓰는 지금의 색
 const mood = { night: false, k: 0 };   // 뒤집기를 켰는지, 뒤집힌 정도(0~1)
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 function dye(k) {                             // 흑백만 DAY와 NIGHT 사이로 옮깁니다. 색은 그대로입니다

@@ -110,7 +110,7 @@ function runAct(foe, dt) {
   foe.turn = false;
   foe.rest = 0.3 + Math.random() * 0.6;
   foe.hand *= def.tool ? 1 : -1;              // 주먹은 번갈아 씁니다
-  if (foe.lame?.side === foe.hand) foe.hand = -foe.hand;   // 다친 팔로는 때리지 않습니다
+  if (lameOn(foe, foe.hand)) foe.hand = -foe.hand;   // 다친 팔로는 때리지 않습니다
 }
 /* 총: 쏘는 순간 겨눈 줄에서 처음 닿는 것이 바로 맞습니다. 총알은 날아다니지 않고, 지나간 자국만 잠깐 남습니다. 총마다 남은 총탄이 있고, 빼앗거나 주우면 그대로 이어서 씁니다.
    총탄이 떨어진 적은 총을 버리고 주먹으로 싸웁니다. */
@@ -266,7 +266,7 @@ function scavenge() {                         // 누가 무엇을 주우러 갈�
   const { me, foes } = fight, arms = looseArms(), taken = new Set(foes.map(f => f.act?.phase === 'pick' && f.act.item));
   for (const f of foes) f.goal = null;
   if (fight.lost || play.mode === 'tutorial' && lessonNow().calm) return;
-  const free = foes.filter(f => f.type !== 'gun' && !f.stun && !f.act && !f.open && !f.shrug && !(f.scared > 0) && !f.caught), pairs = [];
+  const free = foes.filter(f => f.type !== 'gun' && !crippled(f) && !f.stun && !f.act && !f.open && !f.shrug && !(f.scared > 0) && !f.caught), pairs = [];
   for (const item of arms) {
     const gun = kindOf(item) === 'pistol', mine = dist(me, item);
     if (gun && !(item.rounds > 0 || cheating('endless'))) continue;
@@ -283,7 +283,7 @@ function fetchArm(foe, dt) {                  // 무기 쪽으로 달려가, 손
   foe.angle = turnTo(foe.angle, to, k);
   if (far < SCOOP.near && (far < 20 || Math.abs(bend(foe.angle, to)) < 0.5)) {
     if (foe.def.tool) disarm(foe);            // 쥐던 것은 옆에 버립니다
-    Object.assign(foe, { goal: null, hand: foe.lame?.side === 1 ? -1 : 1, vx: 0, vy: 0, round: 0, stuck: 0, rest: 0.3 + Math.random() * 0.5, act: { phase: 'pick', t: 0, item: goal, spot: vec(goal.x, goal.y), got: false } });
+    Object.assign(foe, { goal: null, hand: lameOn(foe, 1) ? -1 : 1, vx: 0, vy: 0, round: 0, stuck: 0, rest: 0.3 + Math.random() * 0.5, act: { phase: 'pick', t: 0, item: goal, spot: vec(goal.x, goal.y), got: false } });
     return;
   }
   const path = around(foe, to, dt), speed = far < SCOOP.near - 10 ? 0 : (foe.def.walk + 80) * pace;
@@ -316,7 +316,7 @@ function direct(dt) {
   }
   fight.beat -= dt;
   if (guarded() || fight.beat > 0 || foes.filter(f => f.turn).length >= rush) return;
-  const next = foes.filter(f => dares(f) && !f.turn && !f.stun && f.rest <= 0 && !(f.clip <= 0) && !(f.scared > 0) && !f.goal && !f.act).sort((a, b) => dist(a, me) - dist(b, me));
+  const next = foes.filter(f => dares(f) && !crippled(f) && !f.turn && !f.stun && f.rest <= 0 && !(f.clip <= 0) && !(f.scared > 0) && !f.goal && !f.act).sort((a, b) => dist(a, me) - dist(b, me));
   if (!next.length) return;
   next[Math.floor(Math.random() * Math.min(2, next.length))].turn = true;
   fight.beat = beat;
@@ -332,12 +332,14 @@ function foresee(foe) {
   return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
 }
 const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
-/* 상태이상(파란 팔에 Q): 한쪽 팔(lame.side)을 못 씁니다. 그 팔은 초록색으로 축 늘어지고, 다른 손으로만 때립니다.
-   다친 직후에는 그 자리에서 팔을 움켜쥐고 아파하며 굳어 있습니다(LAME.pain). 맨손과 몽둥이와 총에 맞은 팔은 LAME.time 동안 못 쓰다가 돌아옵니다. 칼과 일본도에 베인 손목은 영영 못 쓰고, 피를 흘려 영영 느립니다(bleed). */
-const LAME = { time: 5, pain: 1.6, fling: 170 };   // 못 쓰는 시간(초), 아파하며 굳어 있는 시간(초), 놓친 무기가 내 뒤로 떨어지는 거리(나에게서)
-function lame(foe, side, forever = false) {
-  foe.lame = { side, left: forever ? Infinity : LAME.time };
-  if (forever) foe.bleed ||= 0.001;
+/* 상태이상(파란 팔에 Q): 다친 팔(lame[side])은 영영 못 씁니다. 그 팔은 보라색으로 축 늘어지고, 다른 손으로만 때립니다. 칼과 일본도에 베였으면 피를 흘려 영영 느립니다(bleed).
+   다친 직후에는 그 자리에서 팔을 움켜쥐고 아파하며 굳어 있습니다(LAME.pain). 두 팔을 다 다친 적(crippled)은 무기를 줍지도 때리지도 못하고 그 자리에 서 있습니다. */
+const LAME = { pain: 1.6, fling: 170 };       // 아파하며 굳어 있는 시간(초), 놓친 무기가 내 뒤로 떨어지는 거리(나에게서)
+const lameOn = (foe, side) => !!foe.lame?.[side];
+const crippled = foe => lameOn(foe, -1) && lameOn(foe, 1);
+function lame(foe, side, cut = false) {       // last는 방금 다친 팔
+  foe.lame = { ...foe.lame, [side]: true, last: side };
+  if (cut) foe.bleed ||= 0.001;
   if (foe.hand === side) foe.hand = -side;
 }
 function hurtArm(foe, side, way, forever = false) {   // 팔을 다쳐 놓아준 적. 쥐고 있던 무기는 멀리 튕겨 나가고, 비틀거리며 조금 밀려납니다
@@ -403,7 +405,6 @@ function moveFoe(foe, dt) {
   if (foe.fly) { flyOn(foe, dt); return; }
   const pace = paceOf(foe);
   if (foe.bleed) bleed(foe, dt);
-  if (foe.lame && (foe.lame.left -= dt) <= 0) foe.lame = null;   // 잠깐 못 쓰던 팔이 돌아옵니다
   if (foe.pain) foe.pain = foe.stun ? Math.max(0, foe.pain - dt) : 0;   // 다시 맞아 비틀거림이 끝나도 아파하기는 끝납니다
   const me = fight.me, { def } = foe, far = dist(foe, me), to = aimAt(foe, me), was = vec(foe.x, foe.y);
   shoved(foe, dt);
@@ -413,6 +414,7 @@ function moveFoe(foe, dt) {
   else if (foe.act?.phase !== 'wind') foe.level = Math.max(0, foe.level - dt / 0.3);   // 대치가 끝나면, 바로 쏘지 않는 적은 총구를 내립니다
   if (foe.open) foe.open = Math.max(0, foe.open - dt);   // RULES.gape가 지날 때까지 파랗습니다(ripen)
   if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); foe.reload = foe.shrug = 0; }   // 맞으면 재장전도 처음부터 다시 합니다
+  else if (crippled(foe)) Object.assign(foe, { turn: false, goal: null, still: true, vx: 0, vy: 0, angle: turnTo(foe.angle, to, easeTo(dt, 3)) });   // 두 팔을 다 다친 적은 제자리에서 나를 바라보기만 합니다
   else if (foe.act) runAct(foe, dt * pace);
   else if (foe.shrug) { foe.angle = turnTo(foe.angle, to + foe.hand * 0.6 * shrugOf(foe), easeTo(dt, 40)); }   // 몸을 홱 틀어 뿌리칩니다
   else if (foe.scared > 0) { foe.scared -= dt; backOff(foe, dt, to); }

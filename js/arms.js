@@ -257,7 +257,7 @@ function cutOn(dt) {
   next();
 }
 /* 총으로 손목 치기: 총을 쥐고 파란 팔에 Q를 누르면, 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 손목을 깡(one) 때리고 놓아줍니다. 총탄은 줄지 않습니다.
-   그 팔은 잠깐 못 쓰고, 쥐고 있던 무기는 멀리 튕겨 나갑니다(hurtArm). 휘두른 총은 반대쪽으로 넘어갔다가 돌아옵니다. */
+   그 팔은 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). 휘두른 총은 반대쪽으로 넘어갔다가 돌아옵니다. */
 const WHIP = { pull: 0.12, one: 0.17, over: 0.28, two: 0.34, swing: 0.43, end: 0.57, near: 98, wide: 1.05, touch: 0.3, twist: 0.28 };   // 팔을 당기며 총을 빼 드는 때, 처음 맞는 때, 반대쪽으로 다 넘어간 때, 되돌아와 맞는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 양쪽으로 벌어지는 각도, 머리에 닿는 각도, 어깨가 틀어지는 각도
 function whip(foe) {
   const me = fight.me, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], side = foe.openHand;   // side는 총을 휘두르는 손. 잡은 팔의 반대쪽입니다

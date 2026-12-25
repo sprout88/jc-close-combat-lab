@@ -5,8 +5,8 @@
 const KICK = { hit: 0.06, end: 0.28, free: 0.6, hip: 30, reach: 99, push: 90, flinch: 0.25, scare: 240, stun: 0.6 };   // 다 뻗는 때, 다리를 다 거두는 때, 몸을 다시 세워 풀려나는 때, 골반을 내미는 거리, 발이 나가는 거리, 미는 거리, 닿은 적이 물러나기 전에 움찔하는 시간, 겁먹는 거리, 던진 무기나 메친 몸에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값)
 const finishHeld = s => Object.assign(s, { snap: 0, wave: null, sock: null, long: fight.me.tool === 'katana' && !broken(), fist: s.lock && reachOf(fight.me), edge: s.lock && edgeNow(), how: finisher(s.lock) });   // 붙든 적을 끝내기 시작합니다. 다 끌어당긴 뒤에 나갑니다
 /* 파란 팔에 Q: 쥔 것에 따라 그 팔을 못 쓰게 만들고 놓아줍니다(hurtArm). 쥐고 있던 무기는 멀리 튕겨 나갑니다.
-     맨손 팔을 우드득 꺾어 부러뜨림(crack)  몽둥이 손목을 내리침(kali)  총 총알 없이 손목을 내리침(whip): 잠깐 못 쓰고 느려졌다가 돌아옵니다
-     칼 손목을 쭉 그음(sever)  일본도 손목을 촵 벰(duel의 kote): 영영 못 쓰고, 피를 흘리며 영영 느립니다 */
+     맨손 팔을 우드득 꺾어 부러뜨림(crack)  몽둥이 손목을 내리침(kali)  총 총알 없이 손목을 내리침(whip): 그 팔을 영영 못 씁니다
+     칼 손목을 쭉 그음(sever)  일본도 손목을 촵 벰(duel의 kote): 그 팔을 영영 못 쓰고, 피를 흘리며 영영 느립니다. 두 팔을 다 다치면 제자리에 서 있습니다 */
 function maimArm(foe) {
   const { tool } = fight.me;
   if (tool === 'katana') duel(foe);

@@ -125,11 +125,11 @@ function theirHands(o, chest, hands) {
     const v = pullOf(o), p = o.act?.phase === 'out' ? (v + 1) / 2 : Math.max(0, v), far = v < 0 && o.act.phase === 'wind' ? mix(44, 54, -v) : o.act?.phase === 'out' ? 54 : 44;
     hands[-o.hand] = beside(chest, o.angle, mix(far, 2, p), -o.hand * mix(9, 30, p));
   }
-  if (o.lame) hands[o.lame.side] = beside(chest, o.angle, 4, o.lame.side * 32);   // 다친 팔은 옆에 축 늘어집니다
-  if (o.lame && o.pain > 0) {                 // 아파하는 동안: 다친 팔을 가슴께로 끌어안고, 다른 손으로 움켜쥔 채 부들부들 떱니다
-    const { side } = o.lame, shake = Math.sin(o.pain * 47) * 2.2;
+  for (const side of [-1, 1]) if (lameOn(o, side)) hands[side] = beside(chest, o.angle, 4, side * 32);   // 다친 팔은 옆에 축 늘어집니다
+  if (o.lame && o.pain > 0) {                 // 아파하는 동안: 방금 다친 팔을 가슴께로 끌어안고, 성한 손이 있으면 움켜쥔 채 부들부들 떱니다
+    const side = o.lame.last, shake = Math.sin(o.pain * 47) * 2.2;
     hands[side] = beside(chest, o.angle, 18 + shake, side * 22);
-    hands[-side] = beside(chest, o.angle, 26 - shake, side * 4);
+    if (!lameOn(o, -side)) hands[-side] = beside(chest, o.angle, 26 - shake, side * 4);
   }
   if (o.shrug > 0) for (const side of [-1, 1]) if (o.type === 'fist' && !o.act || o.type !== 'katana' && side !== o.hand) hands[side] = blend(hands[side], beside(chest, o.angle, 42, side * 52), shrugOf(o));   // 때리거나 무기를 쥔 손은 빼고 뿌리칩니다
   return hands;
@@ -267,17 +267,17 @@ function drawOpenArm(o) {                     // 빗나간 팔. 파란 동안 �
   }
   paint(ctx, disc(hand.x, hand.y, handR(o)), openInk(o), 0);
 }
-function drawLameArm(o) {                     // 못 쓰는 팔은 초록색입니다
-  const { shoulder, joint, hand } = armsOf(o)[o.lame.side];
+function drawLameArm(o, side) {               // 못 쓰는 팔은 보라색입니다
+  const { shoulder, joint, hand } = armsOf(o)[side];
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [edge, color] of [[5, pen.paper], [0, COLOR.green]]) {
+  for (const [edge, color] of [[5, pen.paper], [0, COLOR.hurt]]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = ARM_R * 2 + edge;
     ctx.beginPath();
     for (const p of [shoulder, joint, hand]) ctx.lineTo(p.x, p.y);
     ctx.stroke();
   }
-  paint(ctx, disc(hand.x, hand.y, handR(o)), COLOR.green, 0);
+  paint(ctx, disc(hand.x, hand.y, handR(o)), COLOR.hurt, 0);
 }
 function drawPunchTrail(jab, chest) {         // 크게 휘두른 주먹이 지나간 자리. 꼬리로 갈수록 가늘어집니다
   const top = jab.done ? jab.far : jab.p, trail = Array.from({ length: TRAIL_N }, (_, i) => [jabFist(jab, Math.max(0, top - 0.5 * (1 - i / (TRAIL_N - 1)))), i / (TRAIL_N - 1)]), edge = way => trail.map(([at, k]) => polar(at, aimAt(chest, at), way * 11 * k));
@@ -423,9 +423,9 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   }
   const hands = handsOf(o, chestOf(o)), hot = hotOf(o), tool = o.def?.tool;
   sized(ctx, o, () => {
-    if (o.lame) drawLameArm(o);
+    for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
     if (o.open) drawOpenArm(o);
-    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : o.lame?.side === side ? COLOR.green : hot && side === o.hand ? COLOR.red : fillOf(o)); };
+    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? COLOR.hurt : hot && side === o.hand ? COLOR.red : fillOf(o)); };
     const jab = o === fight.me && o.shield?.jab;
     if (jab?.swing && jab.tool !== 'bat' && !(jab.done && jab.t > JAB.swing.hit + 0.14)) drawPunchTrail(jab, chestOf(o));
     if (gun) fists();   // 위에서 보면 총이 쥔 손을 덮습니다

@@ -27,7 +27,7 @@ function flowOn(dt) {
 }
 const flowPose = w => ({ brush: brushPose, kali: kaliPose, wrench: wrenchPose, snatch: snatchPose, crack: crackPose })[w.kind](w);
 /* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 두 손으로 손목을 움켜쥐고 손목 꺾어 뺏기처럼 바깥으로 비틀다가, 우드득 꺾고 놓아줍니다.
-   적은 그 팔을 잠깐 못 쓰고 느려지며, 쥐고 있던 무기는 멀리 튕겨 나갑니다(hurtArm). */
+   적은 그 팔을 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). */
 function crackPose(w) {
   const { me } = fight, { t } = w, { hits: [, snap], end } = FLOW.crack, pose = wrenchPose({ ...w, t: t * FLOW.wrench.hits[1] / snap, done: false }), k = Ease.cubicInOut(span(t, snap, end)), chest = chestOf(me);
   return { ...pose, hands: { [-1]: lerp(pose.hands[-1], guardAt(me, -1, chest), k), 1: lerp(pose.hands[1], guardAt(me, 1, chest), k) } };
