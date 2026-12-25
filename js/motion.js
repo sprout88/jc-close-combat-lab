@@ -37,7 +37,20 @@ function* lunge(foe) {                        // 그 적이 공격합니다. 뻗
   Object.assign(foe, { rest: 0, turn: true });
   yield* till(() => foe.act?.phase === 'wind' && foe.act.t >= foe.def.wind[0] - 0.06);
 }
-function* evade(foe) {                        // 공격을 흘려 팔이 파래질 때까지. 총은 비틀어 엽니다
+function* sidestep(foe) {                     // 뻗기 직전에 비켜서서 빗나가게 합니다. 옆으로 넓은 몽둥이는 안쪽으로 파고듭니다
+  Object.assign(foe, { rest: 0, turn: true });
+  yield* till(() => foe.act?.phase === 'wind' && foe.act.t >= foe.def.wind[0] - 0.26);
+  const way = foe.type === 'bat' ? vec(1, 0) : vec(0, -1);
+  Object.assign(stick, way);
+  yield* till(() => foe.act?.phase !== 'wind', 60);
+  yield* rest(3);
+  Object.assign(stick, dist(fight.me, foe) > RULES.grasp ? polar(vec(0, 0), aimAt(fight.me, foe), 1) : vec(0, 0));   // 멀리서 치는 일본도에게는 한 걸음 다가가야 열립니다
+  yield* till(() => foe.open > 0, 60);
+  stick.x = stick.y = 0;
+  yield* rest(5);
+}
+function* evade(foe) {                        // 공격을 흘려 팔이 파래질 때까지. Space로 피할 때 총은 비틀어 엽니다
+  if (RULES.auto) { yield* sidestep(foe); return; }
   if (foe.type === 'gun') yield* rest(20);
   else yield* lunge(foe);
   yield* push('dodge');
@@ -189,9 +202,12 @@ const MOTIONS = {
 };
 const LAB_LIST = Object.entries(MOTIONS).flatMap(([group, list]) => list.map(([name, keys, play, mirror = false]) => ({ group, name, keys, play, mirror })));
 
+const byDodge = m => m.keys === 'Space';      // Space 회피 그 자체를 보여 주는 동작은 언제나 예전 조작으로 돌립니다
+
 /* ───────── 재생 ───────── */
 function labReset() {
   const { w, h } = ring();
+  RULES.auto = lab.kept.rules.auto && !byDodge(LAB_LIST[lab.i]);
   callFoes();
   Object.assign(fight, { foes: [], on: true, rested: true, away: false, tuning: false, beat: 0 });
   Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0 });
@@ -268,7 +284,7 @@ function labStep(by) {
 function showLab() {
   const m = LAB_LIST[lab.i];
   put($('labName'), m.name);
-  put($('labKeys'), m.keys || '누르는 키 없음');
+  put($('labKeys'), byDodge(m) && lab.kept.rules.auto ? 'Space (Space 회피를 켰을 때만)' : (lab.kept.rules.auto ? m.keys.replace(/^Space → /, '비켜선 뒤 ') : m.keys) || '누르는 키 없음');
   $('labAt').max = lab.end;
   $('labMarks').replaceChildren(...lab.all.map(({ n, key }) => Object.assign(document.createElement('span'), { textContent: key, style: `left:${n / lab.end * 100}%` })));
   [...$('labMarks').children].forEach((el, i) => { el.dataset.n = lab.all[i].n; });

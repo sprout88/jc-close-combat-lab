@@ -25,7 +25,8 @@ const RULE_KNOBS = [
   { path: ['rush'], label: '동시에 덤비는 수', min: 0, max: 30, step: 1, unit: '명' },
   { path: ['beat'], label: '공격 사이의 간격', min: 0, max: 8, step: 0.05, unit: '초' },
   { path: ['lead'], label: '내 걸음을 내다보기', min: 0, max: 2, step: 0.05, unit: '배' },
-  { path: ['dodge'], label: '회피 무적 시간', min: 0.05, max: 4, step: 0.05, unit: '초' },
+  { path: ['grasp'], label: '팔이 저절로 열리는 거리', min: 60, max: 400, step: 5 },
+  { path: ['dodge'], label: '회피 무적 시간 (Space 회피일 때)', min: 0.05, max: 4, step: 0.05, unit: '초' },
   { path: ['slow'], label: '베인 적의 빠르기', min: 0.05, max: 1, step: 0.05, unit: '배' },
   { path: ['lie'], label: '넘어져 누워 있는 시간', min: 0, max: 8, step: 0.1, unit: '초' },
   { path: ['shield'], label: '인간 방패가 버티는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
@@ -38,7 +39,7 @@ const read = (o, path) => path.reduce((v, key) => v[key], o);
 const write = (o, path, v) => { read(o, path.slice(0, -1))[path.at(-1)] = v; };
 const SHELVES = [                             // 저장하고 되돌리는 단위. more는 패널에 슬라이더가 없는 값입니다
   ...Object.keys(FOES).map(id => ({ id, o: FOES[id], knobs: FOE_KNOBS.filter(k => k.only ? k.only.includes(id) : !k.except?.includes(id)) })),
-  { id: 'lab', o: RULES, knobs: RULE_KNOBS, more: [{ path: ['immortal'] }, { path: ['endless'] }] },
+  { id: 'lab', o: RULES, knobs: RULE_KNOBS, more: [{ path: ['auto'] }, { path: ['immortal'] }, { path: ['endless'] }] },
   { id: 'count', o: LINEUP, knobs: Object.keys(FOES).map(COUNT_KNOB) },
   { id: 'view', o: fight, knobs: [], more: [{ path: ['speed'], min: 0.1, max: 1.6 }, { path: ['zoom'], min: 0.6, max: 1.5 }] },   // 위쪽 도구의 게임 빠르기와 확대
 ];
@@ -169,6 +170,7 @@ function buildPanel() {
     return b;
   }));
   showFoe(picked);
+  $('auto').checked = RULES.auto;
   $('immortal').checked = RULES.immortal;
   $('endless').checked = RULES.endless;
   $('ruleKnobs').replaceChildren(...RULE_KNOBS.map(k => knob(shelfOf('lab'), k)));
@@ -188,7 +190,7 @@ $('copyTune').addEventListener('click', async () => {   // 코드의 처음 값�
   const text = JSON.stringify(tuned());
   try { await navigator.clipboard.writeText(text); put($('copyTune'), '복사했습니다'); setTimeout(() => put($('copyTune'), '지금 값 복사'), 1500); } catch { prompt('복사하세요', text); }
 });
-for (const id of ['immortal', 'endless']) $(id).addEventListener('change', e => { RULES[id] = e.target.checked; saveTune(); });
+for (const id of ['auto', 'immortal', 'endless']) $(id).addEventListener('change', e => { RULES[id] = e.target.checked; saveTune(); });
 
 /* ───────── 열고 닫기, 멈추기 ───────── */
 function setPanel(on) {

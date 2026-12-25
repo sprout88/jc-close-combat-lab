@@ -251,7 +251,7 @@ function drawTorso(o, alpha = 1) {
   flat.clearRect(0, 0, flat.canvas.width, flat.canvas.height);
 }
 const TRAIL_N = 12;                           // 휘두른 자국을 이루는 마디의 수
-const openInk = foe => foe.type === 'gun' ? COLOR.green : COLOR.blue;   // 권총 든 적의 팔은 흘리지 않아도 열려서 색을 달리합니다
+const openInk = foe => foe.type === 'gun' && !RULES.auto ? COLOR.green : COLOR.blue;   // 권총 든 적의 팔은 흘리지 않아도 열려서 색을 달리합니다. 저절로 열릴 때는 모두 같은 조건이라 같은 색입니다
 function drawOpenArm(o) {                     // 흘려낸 팔. 파란 동안 스웨이 공격이 닿습니다
   const { shoulder, joint, hand } = armsOf(o)[o.openHand];
   ctx.lineCap = ctx.lineJoin = 'round';
@@ -753,6 +753,8 @@ function movesNow() {
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));
 function showMoves() {
+  $('moves').lastChild.style.display = RULES.auto ? 'none' : '';   // Space를 쓰지 않습니다
+  put($('touchHelp'), RULES.auto ? '왼손 이동 · 오른손 톡 때리기' : '왼손 이동 · 오른손 톡 때리기 · 밀면 회피(잠깐 무적)');
   movesNow().forEach(([name, state = ''], i) => {
     const row = $('moves').children[i];
     put(row.lastChild, name);

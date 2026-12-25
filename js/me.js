@@ -211,6 +211,14 @@ function openUp(foe) {
   if (foe.act && foe.act.phase !== 'wind') foe.act.missed = true;
   sound.ready();
 }
+/* 저절로 열리는 팔(RULES.auto): 적의 공격이 빗나가고 팔을 거두는 동안 내가 가까이(RULES.grasp) 있으면 팔이 파래집니다. 총 든 적은 쏘고 난 뒤와 재장전하는 동안입니다.
+   공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. */
+function ripen(foe) {
+  const { me } = fight, { act } = foe, loading = !act && foe.type === 'gun' && foe.clip <= 0;
+  if (!RULES.auto || fight.lost || me.shield || holding() || foe.stun || foe.shrug || dist(me, foe) > RULES.grasp) return;
+  if (loading && foe.open) foe.open = Math.max(foe.open, 0.1);
+  else if (loading || act?.phase === 'back' && !act.struck && !act.missed) openUp(foe);
+}
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });
 }

@@ -28,6 +28,8 @@ const STUB = Object.setPrototypeOf({ name: '부러진 일본도', near: 108, sta
 const RULES = {
   rush: 2, beat: 0.4,                         // 동시에 덤비는 수, 다음 공격까지의 간격(초)
   lead: 1,                                    // 내가 걷는 앞을 내다보고 노리는 정도
+  auto: true,                                 // 빗나간 적에게 가까이 있으면 팔이 저절로 열립니다(ripen). 끄면 예전처럼 Space로 회피해서 엽니다
+  grasp: 150,                                 // 그때 팔이 열리는 거리
   dodge: 0.55,                                // 회피하는 동안 맞지 않는 시간(초)
   slow: 0.6,                                  // 베여서 피 흘리는 적의 빠르기(배)
   lie: 0.9,                                   // 넘어져 누워 있는 시간(초)

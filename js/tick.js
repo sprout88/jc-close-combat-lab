@@ -90,7 +90,7 @@ function tickFight(dt) {
   trigger.tap = false;
   trigger.dodge = trigger.kick = trigger.hand = trigger.pick = false;
   if (!paused) {
-    if (dodge) slip();
+    if (dodge && !RULES.auto) slip();
     if (tap) strike();
     if (foot) kick();
     if (hand) useHand();

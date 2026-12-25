@@ -76,7 +76,7 @@ function touchMove(e) {
     Object.assign(t, spot(e));
     const dx = t.x - t.x0, dy = t.y - t.y0, far = Math.hypot(dx, dy), k = far > 6 ? Math.min(1, far / 50) / far : 0;
     if (side === 'walk') Object.assign(stick, { x: dx * k, y: dy * k });
-    else if (far > 30 && !t.flung) { t.flung = true; trigger.dodge = true; }
+    else if (far > 30 && !t.flung && !RULES.auto) { t.flung = true; trigger.dodge = true; }
   }
 }
 function touchUp(e) {
