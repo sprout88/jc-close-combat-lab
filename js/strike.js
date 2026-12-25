@@ -42,9 +42,11 @@ function myFist(p) {
 function gash(foe, way, push) {               // 칼에 그인 적: 하던 것이 끊기고 비틀거리며 조금 밀려납니다. way는 칼이 지나간 쪽
   const from = aimAt(fight.me, foe);
   wound(foe);
+  foe.hp -= 1;                                // 즉발로 하나 깎고, 피를 흘려 나중에 하나 더 깎입니다
   jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   splashAt(foeHead(foe), way, 12);
   sound.cut();
+  if (foe.hp <= 0) { foe.wound = null; drop(foe, 'shot', way); return; }
   if (foe.down) topple(foe, foe.down.angle);
 }
 /* 찌르는 법. 찌를 때마다 바로 전과 다른 하나가 무작위로 나오고, 맞은 뒤에도 그 꼴 그대로 이어집니다.

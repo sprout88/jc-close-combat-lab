@@ -280,7 +280,8 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
 }
 function clout(foe, way, { hurt, stun, push, flee }) {   // flee면 넘어지는 대신 겁먹고 물러납니다. 휘두른 무기에 맞아 way 쪽으로 비스듬히 밀려납니다. 단검에 맞으면 피를 흘리고, 총이나 몽둥이에 맞으면 튕겨 나갑니다
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
-  if (knife) wound(foe, hurt); else foe.hp -= hurt;   // 칼은 피를 흘리게 합니다
+  if (knife) wound(foe);                      // 칼은 즉발로 깎고 피도 흘리게 합니다
+  foe.hp -= hurt;
   jolt(foe, { stun: Math.max(stun, foe.def.daze), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   if (flee) foe.scared = fear();
   if (foe.hp > 0) stayOpen(foe);

@@ -332,13 +332,14 @@ function foresee(foe) {
   return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
 }
 const paceOf = foe => foe.bleed || foe.wound ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
-/* 출혈: 칼에 베이면 한 번에 깎이지 않고, 피를 흘리며 붉게 깜빡이다가 BLEED.tick마다 하나씩 깎입니다. 그동안 느립니다. 나와 적이 똑같습니다.
-   이어서 또 베이면 남은 수에 더해집니다. 다 깎이면 피가 멎고 빠르기가 돌아옵니다. 손목을 베인 적(bleed)은 그와 따로 영영 느립니다. */
-const BLEED = { per: 2, tick: 1 };            // 한 번 베일 때 깎일 수, 하나씩 깎이는 간격(초)
-function wound(o, n = BLEED.per) {            // 베인 순간 피가 확 솟고, 곧바로 피 흘리는 상태가 됩니다
+/* 출혈: 칼에 베이면 그 자리에서 하나 깎이고(즉발, 부른 쪽이 깎습니다), 피를 흘리며 붉게 깜빡이다가 BLEED.tick 뒤에 한 번 더 하나 깎입니다. 그동안 느립니다. 나와 적이 똑같습니다.
+   출혈은 겹치지 않습니다. 피 흘리는 동안 몇 번을 더 베여도 즉발로만 깎이고, 출혈은 한 번뿐입니다. 손목을 베인 적(bleed)은 그와 따로 영영 느립니다. */
+const BLEED = { tick: 1 };                    // 출혈로 하나 깎이기까지의 시간(초)
+function wound(o) {                           // 베인 순간 피가 확 솟고, 피 흘리는 중이 아니면 피 흘리는 상태가 됩니다
   const head = o === fight.me ? headOf(o) : foeHead(o);
   for (let i = 0; i < 3; i++) splashAt(head, Math.random() * TAU, 9);
-  o.wound = { left: (o.wound?.left ?? 0) + n, t: o.wound?.t ?? 0 };
+  if (o.wound) return;
+  o.wound = { left: 1, t: 0 };
   o.drip = 0.2;                               // 바로 바닥에 떨어지기 시작합니다
 }
 function woundOn(o, dt) {                     // 하나씩 깎습니다. 다 깎여 쓰러지면 true

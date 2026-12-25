@@ -57,11 +57,11 @@ function runBodies(dt) {
   for (const o of fight.bodies) if (!o.toss) sink(o, o, dt);
   if (fight.me.down) sink(fight.me.down, fight.me, dt);
 }
-function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 무기마다 다릅니다. cut이면 칼에 베인 것이라, 한 번에 깎이지 않고 피를 흘리며 하나씩 깎입니다(woundOn)
+function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 무기마다 다릅니다. cut이면 칼에 베인 것이라, 하나는 피를 흘려 나중에 깎입니다(wound). 이미 피 흘리는 중이면 그 하나는 없습니다
   const me = fight.me;
   if (guarded() || fight.lost) return false;
-  if (cut) wound(me, hurt);
-  else if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
+  if (cut) { hurt = Math.max(1, hurt - 1); wound(me); }   // 칼은 하나 덜 즉발로 깎고, 출혈은 겹치지 않습니다
+  if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
   closeArms();   // 맞으면 기회도 사라집니다
   me.flash = 0.15;                            // 맞은 뒤에 봐주는 시간은 없습니다. 여럿이 한꺼번에 때리면 맞은 만큼 모두 답니다
