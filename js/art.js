@@ -2,7 +2,7 @@
 
 const shapeOf = d => new Path2D(d);
 const disc = (x, y, r) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return p; };
-const pen = { ink: DAY.ink, paper: DAY.white };   // 지금 쓰는 색. 뒤집힌 싸움터에서는 바꿔 끼웁니다
+const pen = { ink: DAY.ink, paper: DAY.white, left: 1 };   // 지금 쓰는 색. 뒤집힌 싸움터에서는 바꿔 끼웁니다. left는 무기에 남은 총탄이나 내구도의 비율로, 줄어든 만큼 무기의 속이 비어 보입니다
 function withPen(colors, draw) {
   const kept = { ...pen };
   Object.assign(pen, colors);
@@ -117,28 +117,43 @@ TOOLS.empty = { ...TOOLS.laid, x: 32, y: 48 };   // 손에 쥔 빈 총. 한눈�
 for (const t of Object.values(TOOLS)) { t.body = shapeOf(t.body); t.slit = shapeOf(t.slit); for (const key of ['base', 'port', 'hole']) if (t[key]) t[key] = shapeOf(t[key]); }
 
 const THIN = 2.4;                               // 총 안쪽의 얇은 선(그림 칸 안에서)
+const HOLLOW = { gun: 0.55, sword: 0.2 };     // 속이 빈 무기에 남는 테두리의 두께. 날은 가늘어서 두꺼우면 속이 안 보입니다
 const SLIDE = 22;                             // 권총의 슬라이드가 밀리는 거리(그림 칸 안에서)
 function inHand(g, id, back = 0) {            // (0, 0)이 손입니다. back은 슬라이드가 뒤로 밀린 정도(0~1)
-  const t = TOOLS[id];
+  const t = TOOLS[id], fill = (shape, edge) => {
+    if (pen.left >= 1) { paint(g, shape, pen.ink, edge); return; }
+    paint(g, shape, pen.paper, edge);
+    g.save();
+    g.save();
+    g.globalAlpha *= pen.left;
+    paint(g, shape, pen.ink, 0);
+    g.restore();
+    g.clip(shape);                            // 테두리는 안쪽으로만 그려, 굵기가 달라 보이지 않습니다
+    g.lineWidth = (t.base ? HOLLOW.gun : HOLLOW.sword) * 2 / t.k;
+    g.strokeStyle = pen.ink;
+    g.stroke(shape);
+    g.restore();
+    g.strokeStyle = pen.paper;
+  };
   g.save();
   g.scale(t.k, t.k);
   g.translate(-t.x, -t.y);
   if (t.base) {                               // 흰 테는 총 전체의 바깥에만 두르고, 총열과 슬라이드 사이는 얇은 선으로 가릅니다
     g.save();
     g.translate(-SLIDE * back, 0);
-    paint(g, t.body, pen.ink, 2.4 / t.k);
+    fill(t.body, 2.4 / t.k);
     g.restore();
-    paint(g, t.base, pen.ink, 2.4 / t.k);
+    fill(t.base, 2.4 / t.k);
     if (t.hole) paint(g, t.hole, pen.paper, 0);
     g.translate(-SLIDE * back, 0);
-    paint(g, t.body, pen.ink, THIN * 2);
+    fill(t.body, THIN * 2);
     g.lineWidth = THIN;
     g.stroke(t.port);
     g.save();
     g.globalAlpha *= back;
     paint(g, t.port, pen.paper, 0);
     g.restore();
-  } else paint(g, t.body, pen.ink, 2.4 / t.k);
+  } else fill(t.body, 2.4 / t.k);
   paint(g, t.slit, pen.paper, 0);
   g.restore();
 }
