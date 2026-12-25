@@ -9,7 +9,7 @@
    꺾어 붙든 적을 방패로 돌려세울 때, 칼이나 몽둥이를 쥐고 있으면 적의 무기는 바닥에 떨어집니다. 총을 쥐고 총 든 적을 붙잡으면 쥐던 총은 옆에 버리고 그 총으로 바꿉니다. 팔을 꺾어 붙든 채 F를 누르면 그 손의 무기와 맞바꿉니다(trade). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel || fight.me.stagger);   // 업어치거나 반격으로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
-const guarded = () => holding() && !fight.me.duel?.plain && !fight.me.grab && !fight.me.gut && !fight.me.flow && !fight.me.stagger;   // 그중 맞지 않는 동안. 업어치는 동안과 무기를 뺏는 동안(flow)과 거두는 팔을 베는 동안과 칼로 찌르고 뽑는 동안과 뿌리쳐져 굳은 동안은 다른 적에게 그대로 드러납니다
+const guarded = () => false;                  // 맞지 않는 동작은 이제 없습니다. 업어치기도, 뺏기도, 파란 팔에 Q도 다른 적에게 그대로 드러납니다
 const edged = () => bladed(fight.me.tool);
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const melee = () => !!fight.me.tool && fight.me.tool !== 'pistol';   // 칼이나 몽둥이를 쥐었는지
@@ -206,8 +206,8 @@ function gutOn(dt) {
   me.gut = null;
   next();
 }
-/* 손목 찢기: 칼을 쥐고 파란 팔에 클릭하면, 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
-   버티는 것을 부들부들 끌다가(bite), 확 찢어 끊습니다(slash). 적은 팔을 움켜쥐고 잠깐 버티다가 쓰러집니다.
+/* 손목 찢기: 칼을 쥐고 파란 팔에 Q를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
+   버티는 것을 부들부들 끌다가(bite), 확 찢어 끊고 놓아줍니다(slash). 적은 그 팔을 영영 못 쓰고 피를 흘립니다(hurtArm).
    업어치기와 달리 다른 적의 파란 팔은 꺼지지 않아 이어서 그을 수 있습니다. */
 const CUT = { pull: 0.13, bite: 0.31, slash: 0.38, end: 0.52, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 버티던 것이 터지는 때, 다 찢는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
 function bladeOnArm(at, angle, foe) {
@@ -250,14 +250,14 @@ function cutOn(dt) {
   }
   if (!w.done && w.t >= CUT.slash) {
     w.done = true;
-    drop(foe, 'sever', foe.angle);
+    hurtArm(foe, side, turn, true);           // 손목을 찢고 놓아줍니다. 그 팔은 영영 못 씁니다
   }
   if (w.t < CUT.end) return;
   me.cut = null;
   next();
 }
-/* 총으로 때리기: 총을 쥐고 파란 팔에 클릭하면, 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 머리를 좌우로 깡(one), 깡(two) 때립니다. 온몸으로 한 번 크게 돌리는 Q와 달리, 팔만으로 짧게 오갑니다.
-   버티는 수와 상관없이 끝나고, 총탄은 줄지 않습니다. 그동안 무적입니다. */
+/* 총으로 손목 치기: 총을 쥐고 파란 팔에 Q를 누르면, 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 손목을 깡(one) 때리고 놓아줍니다. 총탄은 줄지 않습니다.
+   그 팔은 잠깐 못 쓰고, 쥐고 있던 무기는 멀리 튕겨 나갑니다(hurtArm). 휘두른 총은 반대쪽으로 넘어갔다가 돌아옵니다. */
 const WHIP = { pull: 0.12, one: 0.17, over: 0.28, two: 0.34, swing: 0.43, end: 0.57, near: 98, wide: 1.05, touch: 0.3, twist: 0.28 };   // 팔을 당기며 총을 빼 드는 때, 처음 맞는 때, 반대쪽으로 다 넘어간 때, 되돌아와 맞는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 양쪽으로 벌어지는 각도, 머리에 닿는 각도, 어깨가 틀어지는 각도
 function whip(foe) {
   const me = fight.me, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], side = foe.openHand;   // side는 총을 휘두르는 손. 잡은 팔의 반대쪽입니다
@@ -276,22 +276,16 @@ function whipPose({ t, from, far, turn, side }) {   // 총을 쥔 손(at)과 그
 function whipOn(dt) {
   const me = fight.me, w = me.whip, { foe, turn, side, start, to } = w, was = w.t;
   w.t += dt;
-  const { hold, q, s } = whipPose(w), last = w.t >= WHIP.two;
+  const { hold, q, s } = whipPose(w);
   me.angle = turn + side * WHIP.twist * s;
   if (!w.done) Object.assign(foe, { held: hold, open: 1, angle: turnTo(foe.angle, w.look + side * w.spun, easeTo(dt, 30)), x: mix(start.x, to.x, q), y: mix(start.y, to.y, q) });
-  if (!w.done && (last || was < WHIP.one && w.t >= WHIP.one)) {
-    const head = foeHead(foe), way = turn + (last ? side : -side) * TAU / 4, at = polar(head, way + Math.PI, HEAD_R * foe.size);   // way는 총이 지나가는 쪽, at은 맞은 자리
-    sparkAt(at, way, 10, COLOR.orange);
-    splashAt(head, way, last ? 14 : 7);
-    sound.clang(last ? 0.9 : 1.1);
-    if (last) {
-      w.done = true;
-      drop(foe);
-      Object.assign(fight.bodies.at(-1), { angle: way - side * 0.5 });   // 마지막에 맞은 쪽으로 고꾸라집니다
-    } else {                                  // 고개가 홱 돌아가고, 몸도 따라 틀어집니다
-      w.spun = 0.55;
-      Object.assign(foe, { flash: 0.1, lean: polar(foe.lean, way, 20) });
-    }
+  if (!w.done && was < WHIP.one && w.t >= WHIP.one) {
+    const way = turn - side * TAU / 4;          // 총이 지나가는 쪽
+    sparkAt(hold, way, 10, COLOR.orange);
+    sound.clang(1.1);
+    sound.crack();
+    w.done = true;
+    hurtArm(foe, side, turn);
   }
   if (w.t < WHIP.end) return;
   me.whip = me.raise = null;

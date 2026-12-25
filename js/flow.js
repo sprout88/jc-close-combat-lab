@@ -1,6 +1,6 @@
 // 이어지는 반격: 밀어내며 치기와 칼리 막대기 반격(클릭), 손목 꺾어 뺏기와 총 뺏기(F)
 
-/* 파란 팔에 클릭하면 brush와 kali, F를 누르면 wrench와 snatch가 나갑니다(counter). 무적이 아니라서, 그동안 다른 적에게 맞으면 체력이 줄지만 뺏기는 끝까지 갑니다. 클릭은 적의 무기를 뺏지 않고, F는 뺏기만 하고 깎지 않습니다. 칼리는 버티는 수와 상관없이 끝내고, 밀어내며 치기는 끝내지 않고 멀리 밀어 넘어뜨립니다.
+/* 파란 팔에 Q를 누르면 맨손은 crack, 몽둥이는 kali가 나가고(maimArm), F를 누르면 wrench와 snatch가 나갑니다(counter). brush는 쓰이지 않습니다. 무적이 아니라서, 그동안 다른 적에게 맞으면 체력이 줄지만 뺏기는 끝까지 갑니다. 클릭은 적의 무기를 뺏지 않고, F는 뺏기만 하고 깎지 않습니다. 칼리는 버티는 수와 상관없이 끝내고, 밀어내며 치기는 끝내지 않고 멀리 밀어 넘어뜨립니다.
    side는 먼저 때리는 내 손의 쪽입니다. 적의 뻗은 팔은 그 반대쪽에 있어서, 반대쪽 손(-side)이 그 팔을 다룹니다.
    자리는 모두 가슴에서 적 쪽으로 앞(ahead), 때리는 손 쪽으로 옆(aside)입니다. */
 const inFlow = (w, ahead, aside) => beside(chestOf(fight.me), w.turn, ahead, w.side * aside);
@@ -20,18 +20,35 @@ function flowOn(dt) {
     Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
     foe.held = flowPose(w).hold;
   }
-  hits.forEach((at, i) => { if (was < at && w.t >= at) ({ brush: brushHit, kali: kaliHit, wrench: wrenchHit, snatch: snatchHit })[kind](w, i); });
+  hits.forEach((at, i) => { if (was < at && w.t >= at) ({ brush: brushHit, kali: kaliHit, wrench: wrenchHit, snatch: snatchHit, crack: crackHit })[kind](w, i); });
   if (w.t < end) return;
   me.flow = null;
   next();
 }
-const flowPose = w => ({ brush: brushPose, kali: kaliPose, wrench: wrenchPose, snatch: snatchPose })[w.kind](w);
+const flowPose = w => ({ brush: brushPose, kali: kaliPose, wrench: wrenchPose, snatch: snatchPose, crack: crackPose })[w.kind](w);
+/* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 두 손으로 손목을 움켜쥐고 손목 꺾어 뺏기처럼 바깥으로 비틀다가, 우드득 꺾고 놓아줍니다.
+   적은 그 팔을 잠깐 못 쓰고 느려지며, 쥐고 있던 무기는 멀리 튕겨 나갑니다(hurtArm). */
+function crackPose(w) {
+  const { me } = fight, { t } = w, { hits: [, snap], end } = FLOW.crack, pose = wrenchPose({ ...w, t: t * FLOW.wrench.hits[1] / snap, done: false }), k = Ease.cubicInOut(span(t, snap, end)), chest = chestOf(me);
+  return { ...pose, hands: { [-1]: lerp(pose.hands[-1], guardAt(me, -1, chest), k), 1: lerp(pose.hands[1], guardAt(me, 1, chest), k) } };
+}
+function crackHit(w, i) {
+  const { foe, turn, side } = w;
+  if (!i) { w.spun = side * 1.1; sound.tak(); return; }
+  const { hold } = crackPose(w);
+  w.done = true;
+  sparkAt(hold, turn - side * TAU / 4, 10, COLOR.orange);
+  sound.crack();
+  sound.counter();
+  hurtArm(foe, side, turn);
+}
 /* 밀어내며 치기: 한 손을 뻗은 팔의 팔꿈치 안쪽에 대고 옆으로 밀어내면서, 비는 얼굴로 다른 주먹을 뻗습니다. 다 밀어낸 순간이 곧 맞는 순간입니다. 손은 때릴 때까지 팔꿈치에서 떨어지지 않습니다.
    한 번에 끝나지 않습니다. 주먹 두 대만큼 깎고 멀리 밀어내며, 적은 무기를 쥔 채 뒤로 넘어졌다가 일어납니다.
    칼리(아르니스): 뺏기 전에 손부터 칩니다(뱀의 이빨 뽑기). 무기 쥔 팔을 내리쳐 떨어뜨리게 하고, 되돌아오며 그 팔을 한 번 더 치고, 막대기를 머리 위로 한 바퀴 돌려(레돈도) 관자놀이를 후려칩니다. 빈손은 내내 적의 팔을 눌러 둡니다. */
 const FLOW = {                                // near 끌어당긴 거리, slap 팔에 손을 대거나 눌러 잡는 때, hits 맞는 때, end 풀려나는 때
   brush: { near: 92, slap: 0.11, hits: [0.11, 0.36], go: 0.16, stay: 0.08, end: 0.7, wide: 1.3, hurt: 2, push: 190 },   // 앞의 hits는 팔꿈치에 손을 대는 때. go 주먹이 나가는 시간, stay 얼굴에 머무는 시간, wide 다 밀어냈을 때 팔이 벌어진 각도(나를 향하면 0), hurt 깎는 수, push 밀어내는 거리
-  kali: { near: 94, slap: 0.08, hits: [0.12, 0.25, 0.47], out: 0.56, end: 0.76 },
+  kali: { near: 94, slap: 0.08, hits: [0.12, 0.25], out: 0.3, end: 0.5 },   // 손목을 두 번 치고 놓아줍니다
+  crack: { near: 94, slap: 0.1, hits: [0.1, 0.4], end: 0.66, push: 50 },   // 손목을 움켜쥐는 때와 팔이 꺾이는 때
   wrench: { near: 94, slap: 0.1, hits: [0.1, 0.42], end: 0.72, push: 60, fall: 1.25 },   // 손목을 움켜쥐는 때와 무기가 빠지는 때. fall은 넘어지는 쪽이 옆으로 벌어진 각도
   snatch: { near: 100, slap: 0.08, hits: [0.08, 0.19, 0.31, 0.39, 0.5], pull: 0.38, back: 0.46, end: 0.62, push: 45 },   // 손목을 쳐내고(탁), 총열을 잡고(탁), 비틀어 빼내고, 슬라이드를 당기고(차), 놓는(카닥) 때. pull 가슴 앞으로 가져온 때, back 슬라이드를 다 당긴 때
 };
@@ -88,18 +105,13 @@ function kaliHit(w, i) {
   const { foe, turn, side } = w, { at, angle } = kaliPose(w), tip = polar(at, angle, KALI_TIP), way = turn + (i ? side : -side) * TAU / 4;   // way는 막대기가 지나가는 쪽
   sound.bonk([1.35, 1.2, 0.85][i]);
   sparkAt(tip, way, i < 2 ? 7 : 12, COLOR.orange);
-  if (i < 2) {
-    if (armed(foe)) { disarm(foe); Object.assign(foe, { stun: 9, open: 1 }); }   // 맞은 손이 무기를 놓칩니다
-    w.spun = i ? side * 0.45 : -side * 0.3;
-    Object.assign(foe, { flash: 0.08, lean: polar(foe.lean, way, 9) });
-    return;
-  }
-  w.done = true;
-  splashAt(foeHead(foe), way, 14);
+  w.spun = i ? side * 0.45 : -side * 0.3;
+  Object.assign(foe, { flash: 0.08, lean: polar(foe.lean, way, 9) });
+  if (!i) { knockAway(foe); Object.assign(foe, { stun: 9, open: 1 }); return; }   // 맞은 손이 무기를 놓쳐 멀리 튕겨 나갑니다
+  w.done = true;                              // 되돌아오며 한 번 더 치고 놓아줍니다. 그 팔은 잠깐 못 씁니다
   sound.counter();
   wear();
-  drop(foe);
-  fight.bodies.at(-1).angle = way - side * 0.5;   // 맞은 쪽으로 고꾸라집니다
+  hurtArm(foe, side, turn);
 }
 /* 손목 꺾어 뺏기(칼, 몽둥이, 일본도를 든 적에게 F): 아이키도의 손목 뒤집기(고테가에시)입니다. 두 손으로 손목을 움켜쥐고 바깥으로 꺾어 무기만 빼냅니다. 적은 깎이지 않고, 꺾인 팔을 따라 빙글 돌며 옆으로 넘어집니다. */
 function wrenchPose(w) {                      // 두 손의 자리와, 적의 손목(hold), 무기의 방향. 뺏은 무기는 오른손에 있습니다

@@ -200,7 +200,7 @@ function slantOf(foe) {                       // 적이 쥔 무기의 그려진 
   if (s) return s.trade?.mine?.tool ? tradePose(s).given.angle : heldSlant(s);
   if (fight.me.duel?.foe === foe) return fight.me.duel.slant;
   const w = fight.me.flow;
-  if (w?.foe === foe && !w.done && (w.kind === 'wrench' || w.kind === 'snatch')) return flowPose(w).angle;
+  if (w?.foe === foe && !w.done && (w.kind === 'wrench' || w.kind === 'snatch' || w.kind === 'crack')) return flowPose(w).angle;
   if (foe.act?.got) return turnTo(foe.act.item.angle, weaponOf(foe).angle, scoopK(foe.act));   // 막 집은 무기
   return foe.stun ? foe.angle + 0.8 : weaponOf(foe).angle;
 }

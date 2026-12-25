@@ -1,9 +1,20 @@
 // 발차기와 휘두르기: 일본도와 몽둥이, 내구도
 
 /* 발차기(Q): 마우스 쪽으로 짧게 탁 차고 바로 거둡니다. 휘저어 쫓기처럼 적을 물리는 동작이라, 차는 순간 앞쪽(scare)의 적들이 하던 공격을 거두고 겁먹어 물러납니다.
-   그려진 다리가 머리에 닿은 적은 하던 것이 무엇이든 끊기고, 살짝 밀려 움찔했다가 역시 물러납니다. 잽처럼 한 대만큼 깎고, 마지막 한 대면 그 자리에 쓰러집니다. 팔이 파란 적이 있으면 무엇을 쥐었든 그 적을 향해 차는 강한 반격입니다. 빗나가지 않고(KICK.sure), 깎는 것은 같지만 멀리 밀쳐 냅니다(KICK.shove). 팔 꺾기는 E입니다. */
-const KICK = { hit: 0.06, end: 0.28, free: 0.6, hip: 30, reach: 99, push: 90, flinch: 0.25, scare: 240, stun: 0.6, shove: 230, sure: 200 };   // shove는 강한 반격에 밀려나는 거리, sure는 강한 반격이 빗나가지 않는 거리   // 다 뻗는 때, 다리를 다 거두는 때, 몸을 다시 세워 풀려나는 때, 골반을 내미는 거리, 발이 나가는 거리, 미는 거리, 닿은 적이 물러나기 전에 움찔하는 시간, 겁먹는 거리, 던진 무기나 메친 몸에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값)
+   그려진 다리가 머리에 닿은 적은 하던 것이 무엇이든 끊기고, 살짝 밀려 움찔했다가 역시 물러납니다. 잽처럼 한 대만큼 깎고, 마지막 한 대면 그 자리에 쓰러집니다. 팔이 파란 적이 있으면 차는 대신 그 팔을 못 쓰게 만듭니다(maimArm). 팔 꺾기는 E입니다. */
+const KICK = { hit: 0.06, end: 0.28, free: 0.6, hip: 30, reach: 99, push: 90, flinch: 0.25, scare: 240, stun: 0.6 };   // 다 뻗는 때, 다리를 다 거두는 때, 몸을 다시 세워 풀려나는 때, 골반을 내미는 거리, 발이 나가는 거리, 미는 거리, 닿은 적이 물러나기 전에 움찔하는 시간, 겁먹는 거리, 던진 무기나 메친 몸에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값)
 const finishHeld = s => Object.assign(s, { snap: 0, wave: null, sock: null, long: fight.me.tool === 'katana' && !broken(), fist: s.lock && reachOf(fight.me), edge: s.lock && edgeNow(), how: finisher(s.lock) });   // 붙든 적을 끝내기 시작합니다. 다 끌어당긴 뒤에 나갑니다
+/* 파란 팔에 Q: 쥔 것에 따라 그 팔을 못 쓰게 만들고 놓아줍니다(hurtArm). 쥐고 있던 무기는 멀리 튕겨 나갑니다.
+     맨손 팔을 우드득 꺾어 부러뜨림(crack)  몽둥이 손목을 내리침(kali)  총 총알 없이 손목을 내리침(whip): 잠깐 못 쓰고 느려졌다가 돌아옵니다
+     칼 손목을 쭉 그음(sever)  일본도 손목을 촵 벰(duel의 kote): 영영 못 쓰고, 피를 흘리며 영영 느립니다 */
+function maimArm(foe) {
+  const { tool } = fight.me;
+  if (tool === 'katana') duel(foe);
+  else if (tool === 'dagger') sever(foe);
+  else if (tool === 'bat') flowInto(foe, 'kali');
+  else if (tool === 'pistol') whip(foe);
+  else flowInto(foe, 'crack');
+}
 function kick() {
   const me = fight.me, foe = nearest();
   if (fight.lost) return;
@@ -14,13 +25,13 @@ function kick() {
   const target = blueNear();
   if (target) letLoose();
   if (acting()) { me.queued = 'kick'; return; }
+  if (target) { maimArm(target); return; }
   if (aiming()) me.angle = mouseAngle();
   else if (foe) me.angle = aimAt(me, foe);
   keepOpen();
   if (me.tool && !target) { swingWith({ katana: 'fend', bat: 'stir' }[me.tool] ?? me.tool); return; }
-  if (target) me.angle = aimAt(me, target);   // 강한 반격: 무엇을 쥐었든 파란 팔의 적을 걷어차 멀리 밀쳐 냅니다
   me.leg *= -1;                               // 두 다리를 번갈아 씁니다
-  me.kick = { t: 0, p: 0, far: 1, done: false, angle: me.angle, side: me.leg, foe: target };
+  me.kick = { t: 0, p: 0, far: 1, done: false, angle: me.angle, side: me.leg };
   me.kick.at = kickFoot(0);
   sound.swing();
   scare(me.angle, KICK.scare);
@@ -229,13 +240,14 @@ function dismember(w) {                       // rend는 팔 하나를 잘라 �
   splashAt(slit, way, whole ? 24 : 12);
   sound.cut();
   if (whole) sound.rip();
-  whole ? drop(foe, 'shot', turn) : drop(foe, 'sever', foe.angle);
+  if (!whole) { hurtArm(foe, side, turn, true); wear(); return; }   // 손목을 벤 적은 놓아줍니다. 그 팔은 영영 못 씁니다
+  drop(foe, 'shot', turn);
   const body = fight.bodies.at(-1);
-  if (whole) {
+  {
     const spot = polar(slit, turn - side * 1.5, 105);
     fence(spot);
     Object.assign(body, { side: -side, fling: 40, maim: { t: 0, from: vec(slit.x, slit.y), to: spot, angle: aimAt(slit, wrist), long: Math.max(8, dist(slit, wrist)), spin: side * 2.4 } });
-  } else body.nick = true;                    // 손목에 남는 상처
+  }
   wear();
 }
 const FOREARM = 36;                           // 떨어진 팔의 길이. 시체에 위팔이 남아 있어서 팔뚝만큼입니다
@@ -259,7 +271,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
       if (w.hit.includes(foe) || !swingTouches(w, p, foe)) continue;
       w.hit.push(foe);
       if (hurt > 9) { slay(foe, way); continue; }
-      if (w.tool === 'slice') { foe.open ? sever(foe) : fatal(foe) ? foe.down ? land(foe, w.angle, 'stab') : gut(foe, w.angle) : gash(foe, way, push); return; }
+      if (w.tool === 'slice') { fatal(foe) ? foe.down ? land(foe, w.angle, 'stab') : gut(foe, w.angle) : gash(foe, way, push); return; }
       clout(foe, way, SWING[w.tool]);
       wear();
       if (splintered()) return;
@@ -305,17 +317,14 @@ function kickHit() {
     return;
   }
   k.at = now;
-  const { foe } = k;
-  if (k.p >= 1 && foe && fight.foes.includes(foe) && !foe.down && !foe.caught && dist(fight.me, foe) < KICK.sure) { kicked(foe, polar(foeHead(foe), aimAt(foe, fight.me), HEAD_R * foe.size)); return; }   // 강한 반격은 빗나가지 않습니다
   if (k.p >= 1) k.done = true;
 }
-function kicked(foe, at) {                    // 발에 맞은 적. 강한 반격(k.foe)에 맞으면 깎는 것은 같고 멀리 밀려납니다
-  const k = fight.me.kick, strong = foe === k.foe;
+function kicked(foe, at) {                    // 발에 맞은 적
+  const k = fight.me.kick;
   k.done = true;
-  if (strong) k.shoved = true;
   foe.hp--;
-  jolt(foe, { open: 0, stun: strong ? KICK.stun : KICK.flinch, scared: fear(), flung: strong, push: polar(vec(0, 0), strong ? aimAt(fight.me, foe) : k.angle, strong ? KICK.shove : KICK.push) });
-  sparkAt(at, k.angle, strong ? 16 : 10, COLOR.ink);
+  jolt(foe, { open: 0, stun: KICK.flinch, scared: fear(), push: polar(vec(0, 0), k.angle, KICK.push) });
+  sparkAt(at, k.angle, 10, COLOR.ink);
   sound.counter();
   if (foe.hp <= 0) drop(foe);
   else if (foe.down) topple(foe, k.angle);   // 누워 있던 적은 다시 눕습니다

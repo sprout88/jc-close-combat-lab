@@ -70,7 +70,7 @@ function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 �
   sound.fall();
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
   if (me.duel && !me.duel.done) Object.assign(me.duel.foe, { open: 0, held: null, stun: 0.4 });   // 베기 전에 내가 쓰러졌습니다
-  if (me.flow && !me.flow.done) Object.assign(me.flow.foe, { open: 0, held: null, stun: 0.4 });   // 뺏는 도중에 내가 쓰러졌습니다
+  for (const w of [me.flow, me.cut, me.whip]) if (w && !w.done) Object.assign(w.foe, { open: 0, held: null, stun: 0.4 });   // 붙든 도중에 내가 쓰러졌습니다
   loseGrip();
   Object.assign(me, { blow: null, kick: null, swing: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, queued: false });
   me.hurl = me.pitch = null;
