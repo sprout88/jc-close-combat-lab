@@ -788,6 +788,25 @@ function drawReach() {                        // 내 주먹이 닿는 곳(reachR
   ctx.restore();
 }
 let pickable = null;                          // 지금 F로 집을 수 있는 무기. 한 장면에 한 번만 찾습니다
+/* 개발자 모드: 적끼리 떨어지려는 거리(SPREAD)와 무기 끝 사거리(BACKOFF)를 바닥에 그립니다.
+   점선 원은 서로 밀어내는 범위의 절반이라, 두 원이 겹치면 그 둘이 서로 멀어지는 중입니다(겹치면 진해집니다). 실선 원은 그 적이 나를 들이지 않으려는 거리로, 내가 그 안에 있으면 물러납니다 */
+function drawSpacing() {
+  const { foes, me } = fight;
+  ctx.save();
+  ctx.lineWidth = 1.5;
+  for (const foe of foes) {
+    if (foe.caught || foe.fly) continue;
+    const r = SPREAD.far * foe.size / 2, pushed = foes.some(o => o !== foe && !o.caught && !o.fly && dist(foe, o) < SPREAD.far * (foe.size + o.size) / 2);
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = pushed ? COLOR.blue : `color-mix(in srgb, ${COLOR.blue} 35%, transparent)`;
+    ctx.beginPath(); ctx.arc(foe.x, foe.y, r, 0, TAU); ctx.stroke();
+    const keep = foe.def.near - BACKOFF.near, inside = dist(foe, me) < keep;
+    ctx.setLineDash([]);
+    ctx.strokeStyle = inside ? COLOR.red : `color-mix(in srgb, ${COLOR.red} 30%, transparent)`;
+    ctx.beginPath(); ctx.arc(foe.x, foe.y, keep, 0, TAU); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawFight() {
   pickable = stuckKnife();
   aimedAt = aimNow();
@@ -801,6 +820,7 @@ function drawFight() {
   drawFloor();
   drawDecor();
   if (RULES.guide && !me.down) drawReach();
+  if (play.dev && !lab.on) drawSpacing();
   drawStains();
   drawShells();
   const litter = litterAlpha();                // 웨이브 사이에 옅어지며 사라집니다
