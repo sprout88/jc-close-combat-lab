@@ -334,7 +334,7 @@ function foresee(foe) {
 const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
 /* 상태이상(파란 팔에 Q): 한쪽 팔(lame.side)을 못 씁니다. 그 팔은 초록색으로 축 늘어지고, 다른 손으로만 때립니다.
    다친 직후에는 그 자리에서 팔을 움켜쥐고 아파하며 굳어 있습니다(LAME.pain). 맨손과 몽둥이와 총에 맞은 팔은 LAME.time 동안 못 쓰다가 돌아옵니다. 칼과 일본도에 베인 손목은 영영 못 쓰고, 피를 흘려 영영 느립니다(bleed). */
-const LAME = { time: 5, pain: 1.6, fling: 230 };   // 못 쓰는 시간(초), 아파하며 굳어 있는 시간(초), 놓친 무기가 튕겨 나가는 거리
+const LAME = { time: 5, pain: 1.6, fling: 170 };   // 못 쓰는 시간(초), 아파하며 굳어 있는 시간(초), 놓친 무기가 내 뒤로 떨어지는 거리(나에게서)
 function lame(foe, side, forever = false) {
   foe.lame = { side, left: forever ? Infinity : LAME.time };
   if (forever) foe.bleed ||= 0.001;
@@ -345,10 +345,10 @@ function hurtArm(foe, side, way, forever = false) {   // 팔을 다쳐 놓아준
   lame(foe, side, forever);
   Object.assign(foe, { held: null, open: 0, ...HALT, still: false, stun: LAME.pain, pain: LAME.pain, rest: 0.4, vx: 0, vy: 0, flung: true, push: polar(vec(0, 0), way, 30) });
 }
-function knockAway(foe) {                     // 쥐고 있던 무기가 손을 떠나 멀리 튕겨 나갑니다
+function knockAway(foe) {                     // 쥐고 있던 무기가 손을 떠나 내 뒤쪽으로 멀리 튕겨 나갑니다
   const { tool } = foe.def;
   if (!tool) return;
-  const way = aimAt(fight.me, foe) + (Math.random() - 0.5) * 1.6, from = polar(foe, foe.angle, 30), to = polar(foe, way, LAME.fling);
+  const way = aimAt(foe, fight.me) + (Math.random() - 0.5) * 1.2, from = polar(foe, foe.angle, 30), to = polar(fight.me, way, LAME.fling);   // 나를 넘어 내 뒤쪽으로 떨어져서, 적은 빈손으로 덤비거나 나를 돌아가야 줍습니다
   fence(to);
   layKnife({ x: from.x, y: from.y, angle: foe.angle + 0.8, from, to, t: 0, tool, rounds: foe.rounds, hop: 0.3 + dist(from, to) / 1400, turn: foe.angle + 0.8 });
   Object.assign(foe, { ...bared(foe), ...HALT });
