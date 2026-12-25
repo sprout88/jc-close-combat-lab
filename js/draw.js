@@ -252,7 +252,7 @@ function drawTorso(o, alpha = 1) {
 }
 const TRAIL_N = 12;                           // 휘두른 자국을 이루는 마디의 수
 const openHue = foe => foe.type === 'gun' && !RULES.auto ? COLOR.green : COLOR.blue;   // 권총 든 적의 팔은 흘리지 않아도 열려서 색을 달리합니다. 저절로 열릴 때는 모두 같은 조건이라 같은 색입니다
-/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 색을 가리기 어려운 사람도 알아보도록, 노리는 적의 머리에는 고리를 두릅니다. */
+/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 색을 가리기 어려운 사람도 알아보도록, 노리는 적의 머리 가운데에는 작은 점을 찍습니다. */
 const PALE = 40;                              // 연한 팔에 섞는 색의 비율(%)
 let aimedAt = null;                           // 한 장면에 한 번만 찾습니다
 function aimNow() {
@@ -263,12 +263,8 @@ function aimNow() {
 const openInk = foe => foe === aimedAt || foe.caught || [fight.me.duel, fight.me.twist].some(w => w?.foe === foe) ? openHue(foe) : `color-mix(in srgb, ${openHue(foe)} ${PALE}%, ${COLOR.white})`;
 function drawAim(foe) {
   const at = foeHead(foe);
-  ctx.lineWidth = 9;
-  ctx.strokeStyle = pen.paper;
-  ctx.stroke(disc(at.x, at.y, HEAD_R * foe.size + 8));
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = openHue(foe);
-  ctx.stroke(disc(at.x, at.y, HEAD_R * foe.size + 8));
+  paint(ctx, disc(at.x, at.y, 8), pen.paper, 0);
+  paint(ctx, disc(at.x, at.y, 5.5), openHue(foe), 0);
 }
 function drawOpenArm(o) {                     // 흘려낸 팔. 파란 동안 스웨이 공격이 닿습니다
   const { shoulder, joint, hand } = armsOf(o)[o.openHand];
@@ -689,8 +685,8 @@ function drawFight() {
   drawFx();
   const club = me.whip || me.shield?.how === pummel, over = club || me.pitch;           // 휘두르는 총은 맞는 머리 위로, 치켜든 총은 내 머리 위로 보입니다
   if (up && !over) mine(drawArms);
-  if (aimedAt?.open && foes.includes(aimedAt)) drawAim(aimedAt);
   foes.forEach(drawHead);
+  if (aimedAt?.open && foes.includes(aimedAt)) drawAim(aimedAt);
   if (up && club) mine(drawArms);
   if (me.grab && !me.grab.toss.down) {        // 넘어가는 몸은 적들의 위를 지나가고, 메친 뒤에는 바닥에 있습니다
     const { x, y, size } = me.grab;
