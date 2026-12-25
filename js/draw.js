@@ -268,10 +268,10 @@ function drawOpenArm(o) {                     // 빗나간 팔. 파란 동안 �
   paint(ctx, disc(hand.x, hand.y, handR(o)), openInk(o), 0);
 }
 const PAIN_INK = { glow: '#ffe98a', beat: 2.4 };   // 아파하는 팔의 옅은 노란색과, 1초에 켜졌다 꺼지는 횟수
-function lameInk(o, side) {                   // 못 쓰는 팔은 시체와 같은 색입니다. 방금 다쳐 아파하는 동안은 옅은 노란색이 부드럽게 켜졌다 꺼집니다
-  if (!(o.pain > 0) || o.lame.last !== side) return COLOR.dead;
-  const glow = 0.5 - 0.5 * Math.cos((LAME.pain - o.pain) * TAU * PAIN_INK.beat), fade = Math.min(1, o.pain / 0.25);   // 끝날 때는 시체 색으로 스며듭니다
-  return `color-mix(in srgb, ${PAIN_INK.glow} ${Math.round((0.45 + 0.55 * glow) * fade * 100)}%, ${COLOR.dead})`;
+function lameInk(o, side) {                   // 못 쓰는 팔은 옅은 노란색입니다. 방금 다쳐 아파하는 동안은 그 색이 부드럽게 켜졌다 꺼집니다
+  if (!(o.pain > 0) || o.lame.last !== side) return PAIN_INK.glow;
+  const glow = 0.5 - 0.5 * Math.cos((LAME.pain - o.pain) * TAU * PAIN_INK.beat), fade = Math.min(1, o.pain / 0.25);   // 끝날 때는 늘 켜진 색으로 스며듭니다
+  return `color-mix(in srgb, ${PAIN_INK.glow} ${Math.round(mix(1, 0.45 + 0.55 * glow, fade) * 100)}%, ${COLOR.dead})`;
 }
 function drawLameArm(o, side) {
   const { shoulder, joint, hand } = armsOf(o)[side], ink = lameInk(o, side);
