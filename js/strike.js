@@ -135,7 +135,7 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   }
   sparkAt(at, angle, 5, COLOR.ink);
   sound.land();
-  if (foe.hp > 0) return;
+  if (foe.hp > 0) { stayOpen(foe); return; }
   drop(foe, cut, angle);
 }
 /* 파란 팔에 F: 상대가 든 것으로 정해집니다. 맨손인 적은 업어치고(toss, 즉사), 칼, 몽둥이, 일본도를 든 적은 손목을 꺾어 뺏고(wrench), 총 든 적은 총을 뺏습니다(snatch). 뺏기는 적을 깎지 않습니다.

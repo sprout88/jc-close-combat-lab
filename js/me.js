@@ -192,6 +192,7 @@ function ripen(foe, dt) {
   Object.assign(foe, { open: Math.max(0.02, RULES.gape - after.t), openHand: after.hand });
   after.opened = after.shut = after.t;        // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
 }
+const stayOpen = foe => { if (foe.open > 0) foe.open = Math.max(foe.open, RULES.gape); };   // 파란 팔인 적을 때리면 파란 팔이 처음 길이만큼 다시 이어집니다. 계속 때리면 계속 파랗고, 그 틈에 Q, E, F로 이을 수 있습니다
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });
 }
