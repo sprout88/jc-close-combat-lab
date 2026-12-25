@@ -656,7 +656,7 @@ function drawThumbs() {
   }
 }
 
-/* 반격 판정 보기: 나를 두른 원은 반격할 수 있는 거리(RULES.chase)입니다. 적마다 머리의 가운데까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
+/* 반격 판정 보기: 나를 두른 원은 반격할 수 있는 거리(RULES.chase)입니다. 적마다 나를 때리는 주먹까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
    머리 위 막대는 시간이고, 세로줄이 지금입니다. 당기기(회색), 뻗기(빨강), 거두기(노랑), 그 위에 반격할 수 있는 때(파랑)를 덮어 칠합니다.
    맞았거나 멀어서 반격하지 못한 때는 노랑으로 남습니다. */
 const JUDGE = { sec: 90, tall: 9, back: '#ffc800' };   // 1초의 길이, 막대의 높이, 거두는 때의 색
@@ -669,9 +669,9 @@ function drawJudge() {
   ctx.lineWidth = 2;
   ctx.stroke(disc(mine.x, mine.y, RULES.chase));
   for (const foe of foes) {
-    const head = foeHead(foe), near = gapTo(foe) < RULES.chase;
-    line(mine, head, near ? COLOR.blue : COLOR.grey, 2);
-    paint(ctx, disc(head.x, head.y, 4), near ? COLOR.blue : COLOR.grey, 2);
+    const fist = fistOf(foe), near = gapTo(foe) < RULES.chase;
+    line(mine, fist, near ? COLOR.blue : COLOR.grey, 2);
+    paint(ctx, disc(fist.x, fist.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
   if (aimedAt?.open && pointer.seen && !pointer.touch) line(vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom), armsOf(aimedAt)[aimedAt.openHand].hand, COLOR.orange, 2, [3, 4]);   // 커서가 고른 팔
   for (const foe of foes) {
@@ -688,7 +688,7 @@ function drawJudge() {
   }
   ctx.restore();
 }
-function drawReach() {                        // 반격할 수 있는 거리(RULES.chase). 바닥에 옅게 깔아, 적의 머리 가운데가 이 안에 있으면 닿습니다
+function drawReach() {                        // 반격할 수 있는 거리(RULES.chase). 바닥에 옅게 깔아, 나를 때린 주먹이 이 안에 있으면 닿습니다
   const { x, y } = uprightHead();
   ctx.save();
   ctx.globalAlpha = 0.1;
