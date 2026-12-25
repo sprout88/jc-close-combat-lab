@@ -330,7 +330,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
 /* 꽂힌 칼: 던진 칼에 맞고 죽지 않은 적은 칼에 베인 것과 같이 하나 깎이고 피를 흘리며(wound), 칼이 가슴에 꽂힌 채 빈손으로 그 자리를 부여잡습니다.
    처음에는(LODGE.grip까지) 칼 둘레를 손으로 감싼 채 몸을 웅크리고 아파합니다. 그다음 자루를 움켜쥐고 으윽 힘주며 조금씩 뽑아내다가(LODGE.pull), 다 뽑으면 자기 뒤로 휙 던져 버립니다(LODGE.toss).
    그동안 제자리에 서서 공격하지 않습니다. 그 전에 죽으면 칼은 시체에 꽂힌 채 남아 다시 뽑을 수 있습니다. */
-const LODGE = { grip: 1.3, pull: 2.6, toss: 0.3, far: 120, near: 14, draw: 16 };   // 자루를 쥐는 때, 다 뽑는 때, 뒤로 던지는 손짓의 시간, 던지는 거리, 가슴에서 꽂힌 자리까지의 거리, 뽑혀 나오는 길이
+const LODGE = { grip: 1.3, pull: 2.6, toss: 0.3, far: 120, near: 14, draw: 16, sink: 22 };   // sink는 일본도가 더 깊이 박히는 거리   // 자루를 쥐는 때, 다 뽑는 때, 뒤로 던지는 손짓의 시간, 던지는 거리, 가슴에서 꽂힌 자리까지의 거리, 뽑혀 나오는 길이
 const lodgeSpot = o => polar(chestOf(o), o.lodged.angle + Math.PI, LODGE.near);   // 날아온 쪽 가슴에 꽂힙니다
 const drawnOut = ({ t }) => Ease.quadIn(span(t, LODGE.grip, LODGE.pull)) * LODGE.draw;   // 칼이 뽑혀 나온 길이. 힘주는 동안 천천히, 끝에 확
 const hiltAt = o => polar(lodgeSpot(o), o.lodged.angle + Math.PI, drawnOut(o.lodged));

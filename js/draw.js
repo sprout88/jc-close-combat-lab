@@ -300,9 +300,9 @@ function lameInk(o, side) {                   // 못 쓰는 팔은 옅은 노란
   return `color-mix(in srgb, ${PAIN_INK.glow} ${Math.round(mix(1, 0.45 + 0.55 * glow, fade) * 100)}%, ${COLOR.dead})`;
 }
 function drawLodged(at, angle, tool, rounds) { // 몸에 꽂힌 내 단검이나 일본도. 단검은 자루만, 일본도는 칼 전체가 몸을 꿰뚫어 보이고, 부러진 일본도는 남은 토막이 보입니다
-  const id = tool !== 'katana' ? 'hilt' : rounds === 0 ? BREAK.katana.stub : 'katana';
+  const id = tool !== 'katana' ? 'hilt' : rounds === 0 ? BREAK.katana.stub : 'katana', deep = tool === 'katana' ? LODGE.sink : 0;   // 일본도는 손잡이 끝만 조금 보이도록 깊이 박힙니다
   ctx.save();
-  ctx.translate(at.x, at.y);
+  ctx.translate(at.x + Math.cos(angle) * deep, at.y + Math.sin(angle) * deep);
   ctx.rotate(angle + (tool === 'katana' ? 0 : 0.3));
   ctx.scale(HELD_SCALE, HELD_SCALE);
   withPen({ ink: COLOR.orange }, () => inHand(ctx, id));
