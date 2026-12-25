@@ -122,7 +122,7 @@ const acting = () => { const { me } = fight; return !!(me.blow || me.hurl || me.
    옆으로 비키면 주먹이 곁에 남아 있지만, 뒤로 물러나면 거두는 주먹이 곧 멀어집니다. */
 const fistOf = foe => armsOf(foe)[foe.open ? foe.openHand : foe.after?.hand ?? foe.hand].hand;
 const reachR = () => RULES.arm + FIST_R;
-const counterR = foe => dist(fistOf(foe), foeHead(foe));   // 반격 원의 반지름: 그 적의 주먹에서 머리까지
+const counterR = foe => dist(fistOf(foe), foeHead(foe)) + handR(foe) + HEAD_R * foe.size;   // 반격 원의 반지름: 그 적의 주먹에서 머리까지에 주먹과 머리의 반지름을 더한 것
 const gapTo = foe => dist(chestOf(fight.me), fistOf(foe)) - counterR(foe);   // 내 가슴이 반격 원 밖으로 벗어난 거리. 0보다 작으면 원 안입니다
 function blueNear(fits = () => true) {
   const head = headOf(fight.me), off = foe => dist(head, fistOf(foe)) - handR(foe);   // 마우스가 어디에 있든, 내 머리에서 가장 가까운 파란 손입니다
