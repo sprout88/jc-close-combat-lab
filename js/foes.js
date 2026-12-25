@@ -458,7 +458,7 @@ function foeLean(foe) {                        // 적이 보는 쪽으로 숙이
   if (foe.type === 'gun') return 6 - Math.max(0, v) * 12;
   return act ? (v < 0 ? v * 10 : v * 26) + 6 : 10;
 }
-const BACKOFF = { near: 14, speed: 140 };     // 머리끼리 이 거리보다 가까우면 적이 물러납니다. 바짝 붙을수록 빠르게
+const BACKOFF = { near: 28, speed: 160 };     // 머리끼리 이 거리보다 가까우면 적이 물러납니다. 바짝 붙을수록 빠르게
 function moveFoe(foe, dt) {
   if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed || foe.wound) bleed(foe, dt); woundOn(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
   if (foe.fly) { flyOn(foe, dt); return; }
