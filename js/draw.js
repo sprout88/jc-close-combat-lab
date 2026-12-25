@@ -445,24 +445,18 @@ function drawFist({ x, y }, fill) {          // 테는 바깥쪽에만 또렷하
   ctx.lineWidth = 2.2;
   ctx.stroke(disc(x, y, FIST_R + 1.1));
 }
-/* 적의 체력: 머리 안에 버티는 수만큼 겹겹이 든 원입니다. 넷을 버티면 반지름이 4r, 3r, 2r, 1r인 원이 있고, 깎일 때마다 가장 바깥 겹부터 사라져 원이 작아집니다.
-   방금 깎인 겹은 옅은 빨강으로 켜졌다가(WOUND) 꺼집니다. 사라진 겹은 흐리게 남겨 둡니다. */
-const LIFE = { r: 17, gap: 1.3, empty: 0.16, sore: '#ff7a7a' };   // 다 찬 원의 반지름, 겹 사이의 틈(여덟 겹부터는 뭉개져 보여 두지 않습니다), 사라진 겹의 짙기, 방금 깎인 겹의 색
-function drawLife(o, { x, y }) {
-  const { hp, full, shown = hp, sore = 0 } = o, r = LIFE.r / full, gap = full > 7 ? 0 : LIFE.gap, left = Math.max(0, hp);
-  const rings = (from, till, color, alpha) => {
+/* 적의 체력: 머리 안의 원입니다. 넷을 버티면 반지름이 4r이었다가, 깎일 때마다 3r, 2r, 1r로 작아집니다.
+   방금 깎인 만큼은 옅은 빨강으로 켜졌다가(WOUND) 꺼집니다. 다 찼을 때의 크기는 흐리게 남겨 둡니다. */
+const LIFE = { r: 17, empty: 0.16, sore: '#ff7a7a' };   // 다 찬 원의 반지름, 사라진 자리의 짙기, 방금 깎인 자리의 색
+function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }) {
+  const circle = (n, color, alpha) => {
+    if (n <= 0) return;
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = color;
-    for (let i = from; i < till; i++) {       // i번째 겹: 반지름 i*r에서 (i+1)*r까지. 맨 안쪽은 꽉 찬 원입니다
-      ctx.beginPath();
-      ctx.arc(x, y, (i + 1) * r, 0, TAU);
-      if (i) ctx.arc(x, y, i * r + gap, 0, TAU, true);
-      ctx.fill();
-    }
+    paint(ctx, disc(x, y, LIFE.r * Math.min(1, n / full)), color, 0);
   };
-  rings(left, full, pen.paper, LIFE.empty);
-  rings(0, left, pen.paper, 1);
-  rings(left, Math.min(full, shown), LIFE.sore, Math.min(1, sore / WOUND.fade));
+  circle(full, pen.paper, LIFE.empty);
+  if (shown > hp) circle(shown, LIFE.sore, Math.min(1, sore / WOUND.fade));
+  circle(hp, pen.paper, 1);
   ctx.globalAlpha = 1;
 }
 function drawHead(o) {
