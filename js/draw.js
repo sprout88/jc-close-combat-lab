@@ -656,20 +656,20 @@ function drawThumbs() {
   }
 }
 
-/* 반격 판정 보기: 나를 두른 원은 반격할 수 있는 거리(RULES.chase)입니다. 적마다 나를 때리는 주먹까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
+/* 반격 판정 보기: 나를 두른 원은 내 주먹이 닿는 끝(reachR)입니다. 적마다 나를 때리는 주먹까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
    머리 위 막대는 시간이고, 세로줄이 지금입니다. 당기기(회색), 뻗기(빨강), 거두기(노랑), 그 위에 반격할 수 있는 때(파랑)를 덮어 칠합니다.
    맞았거나 멀어서 반격하지 못한 때는 노랑으로 남습니다. */
 const JUDGE = { sec: 90, tall: 9, back: '#ffc800' };   // 1초의 길이, 막대의 높이, 거두는 때의 색
 function drawJudge() {
-  const { foes } = fight, mine = uprightHead(), line = (a, b, color, width, dash = []) => { ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); };
+  const { foes } = fight, mine = chestOf(fight.me), line = (a, b, color, width, dash = []) => { ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); };
   const say = (text, x, y, color) => { ctx.strokeStyle = COLOR.white; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y); };
   ctx.save();
   Object.assign(ctx, { font: "15px 'Do Hyeon', sans-serif", textAlign: 'center', textBaseline: 'middle', lineCap: 'butt' });
   ctx.strokeStyle = COLOR.blue;
   ctx.lineWidth = 2;
-  ctx.stroke(disc(mine.x, mine.y, RULES.chase));
+  ctx.stroke(disc(mine.x, mine.y, reachR()));
   for (const foe of foes) {
-    const fist = fistOf(foe), near = gapTo(foe) < RULES.chase;
+    const fist = fistOf(foe), near = gapTo(foe) < reachR();
     line(mine, fist, near ? COLOR.blue : COLOR.grey, 2);
     paint(ctx, disc(fist.x, fist.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
@@ -688,12 +688,12 @@ function drawJudge() {
   }
   ctx.restore();
 }
-function drawReach() {                        // 반격할 수 있는 거리(RULES.chase). 바닥에 옅게 깔아, 나를 때린 주먹이 이 안에 있으면 닿습니다
-  const { x, y } = uprightHead();
+function drawReach() {                        // 내 주먹이 닿는 곳(reachR). 바닥에 옅게 깝니다. 적의 머리가 닿으면 잽이 맞고, 나를 때린 주먹이 닿으면 반격할 수 있습니다
+  const { x, y } = chestOf(fight.me);
   ctx.save();
   ctx.globalAlpha = 0.1;
   ctx.fillStyle = COLOR.blue;
-  ctx.fill(disc(x, y, RULES.chase));
+  ctx.fill(disc(x, y, reachR()));
   ctx.restore();
 }
 let pickable = null;                          // 지금 F로 집을 수 있는 무기. 한 장면에 한 번만 찾습니다

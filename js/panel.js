@@ -32,8 +32,8 @@ const RULE_KNOBS = [
   { path: ['hold'], label: '팔을 꺾어 붙드는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
   { path: ['shaken'], label: '뿌리쳐진 내가 굳는 시간', min: 0, max: 3, step: 0.05, unit: '초' },
 ];
-const COUNTER_KNOBS = [                       // 반격할 수 있는 거리. 때는 적마다의 거두는 시간입니다
-  { path: ['chase'], label: '주먹까지의 반격 거리 (원)', min: 40, max: 400, step: 5 },
+const COUNTER_KNOBS = [                       // 잽과 반격이 닿는 거리. 반격할 수 있는 때는 적마다의 거두는 시간입니다
+  { path: ['arm'], label: '내 팔 길이 (잽 = 반격)', min: 40, max: 300, step: 5 },
 ];
 const COUNT_KNOB = type => ({ path: [type], label: `${FOES[type].name}`, min: 0, max: 20, step: 1, unit: '명' });
 
@@ -110,9 +110,7 @@ function loadTune() {
     if (base) remember(BASE_KEY, JSON.stringify(base));
     kept.moved = 6;
   }
-  if (!(kept.moved >= 7)) { if (kept.lab?.chase === 230) kept.lab.chase = 210; kept.moved = 7; }   // 반격할 수 있는 거리를 몸 대신 머리끼리 재면서, 손대지 않은 예전 처음 값만 옮깁니다
-  if (!(kept.moved >= 8)) { if (kept.lab?.chase === 210) kept.lab.chase = RULES.chase; kept.moved = 8; }   // 반격할 때 내가 달려들지 않게 하면서, 손이 거의 닿는 거리로 줄입니다
-  if (!(kept.moved >= 9)) { if (kept.lab) delete kept.lab.chase; kept.moved = 9; }   // 거리를 머리 대신 주먹까지 재면서 뜻이 달라져, 맞춰 둔 값도 처음 값으로 돌립니다
+  if (!(kept.moved >= 10)) { if (kept.lab) delete kept.lab.chase; kept.moved = 10; }   // 반격 거리(chase)는 팔 길이(arm)로 합쳐져 없어졌습니다
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);

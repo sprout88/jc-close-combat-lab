@@ -44,7 +44,7 @@ function* sidestep(foe) {                     // 뻗기 직전에 비켜서서 �
   Object.assign(stick, way);
   yield* till(() => foe.act?.phase !== 'wind', 60);
   yield* rest(3);
-  Object.assign(stick, gapTo(foe) >= RULES.chase ? polar(vec(0, 0), aimAt(fight.me, foe), 1) : vec(0, 0));   // 반격할 수 있는 거리 밖이면 다가섭니다
+  Object.assign(stick, gapTo(foe) >= reachR() ? polar(vec(0, 0), aimAt(fight.me, foe), 1) : vec(0, 0));   // 반격할 수 있는 거리 밖이면 다가섭니다
   yield* till(() => foe.open > 0, 60);
   stick.x = stick.y = 0;
   yield* rest(5);

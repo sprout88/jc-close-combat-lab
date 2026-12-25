@@ -58,7 +58,7 @@ function myLean() {
   if (me.pitch) return pitchLean(me.pitch);
   if (me.kick) return mix(8, -46, kickBack(me.kick));   // 찰 때는 몸을 뒤로 젖힙니다
   if (me.gut) return 28;
-  if (me.blow) return 22;
+  if (me.blow) return me.blow.mode || me.blow.form ? 22 : 8;   // 잽은 머리를 두고 주먹만 나갑니다. 그래야 닿는 곳이 바닥의 원과 같습니다
   if (!swing) return 8;
   const { back, lean } = SWING[swing.tool];
   return swing.t < back && lean > 8 ? 4 : lean;
@@ -159,14 +159,16 @@ function rewind(w, dt) {                      // 다 되돌아왔으면 true
 /* 카운터: 회피하는 동안 공격이 나를 지나가면, 잠깐 동안 그 적의 팔이 파래집니다. 그때 때리면 스웨이 공격이 나가 한 번에 끝냅니다.
    파란 팔이 있으면 클릭과 Q와 E와 F는 늘 커서에서 가장 가까운 파란 팔을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 적이 끌려오고, 나는 제자리에 있습니다(haul).
    회피하는 동안 파란 팔이 없을 때 누른 것은 담아 두었다가, 팔이 파래지는 순간 나갑니다. 회피가 끝날 때까지 파래지지 않으면 버립니다(waitBlue). */
-/* 반격할 수 있는지 재는 거리: 내 머리의 가운데에서, 나를 때린 주먹(무기를 쥔 손)까지. 반격은 그 팔을 잡는 것이기 때문입니다.
+/* 내 팔이 닿는 곳(reachR): 가슴을 중심으로, 다 뻗은 주먹의 바깥 끝이 그리는 원입니다. 잽과 반격이 같은 팔을 뻗으므로 거리도 하나입니다.
+   그 원에 적의 머리가 닿으면 잽이 맞고, 나를 때린 주먹(무기를 쥔 손)이 닿으면 반격할 수 있습니다. gapTo는 내 가슴에서 그 주먹의 가까운 끝까지입니다.
    옆으로 비키면 주먹이 곁에 남아 있지만, 뒤로 물러나면 거두는 주먹이 곧 멀어집니다. */
 const fistOf = foe => armsOf(foe)[foe.open ? foe.openHand : foe.hand].hand;
-const gapTo = foe => dist(uprightHead(), fistOf(foe));
+const reachR = () => RULES.arm + FIST_R;
+const gapTo = foe => dist(chestOf(fight.me), fistOf(foe)) - handR(foe);
 function blueNear(fits = () => true) {
   const { me } = fight, at = !pointer.touch && pointer.seen ? vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom) : me;
   const off = foe => { const { shoulder, joint, hand } = armsOf(foe)[foe.openHand]; return Math.min(offLine(at, shoulder, joint), offLine(at, joint, hand)); };
-  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && gapTo(f) < RULES.chase && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
+  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && gapTo(f) < reachR() && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
 }
 function waitBlue(what) {                     // 회피하는 동안 아직 파란 팔이 없으면, 누른 것을 담아 두고 true
   if (!slipping() || blueNear()) return false;
@@ -201,7 +203,7 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
   if (!fight.foes.includes(foe) || foe.down || !foe.open) { b.done = b.back = true; return; }   // 그사이 맞았거나 그 적이 쓰러졌으면 헛손질입니다
   foe.open = Math.max(foe.open, 0.1);
   me.angle = aimAt(me, foe);
-  const chest = chestOf(me), gap = dist(chest, hand) - STEEL.pull * 0.8;
+  const chest = chestOf(me), gap = dist(chest, hand) - handR(foe) - reachR() + 2;
   if (gap > 0) {                              // 팔이 닿을 때까지 끌어당깁니다. 누군가에 막혀도 잠깐 뒤에는 닿은 것으로 칩니다
     haul(foe, gap);
     if (gap > 15 && (b.steps = (b.steps ?? 0) + 1) < 14) return;
@@ -219,7 +221,7 @@ function openUp(foe) {
   if (foe.act && foe.act.phase !== 'wind') foe.act.missed = true;
   sound.ready();
 }
-/* 저절로 열리는 팔(RULES.auto): 적이 팔을 거두는 동안(def.back)이 곧 반격할 수 있는 시간입니다. 그동안 내가 반격할 수 있는 거리(RULES.chase)에 있으면 팔이 파래져서, 다 거둘 때까지 파랗습니다. 거리는 그 주먹까지입니다(gapTo).
+/* 저절로 열리는 팔(RULES.auto): 적이 팔을 거두는 동안(def.back)이 곧 반격할 수 있는 시간입니다. 그동안 내가 그 주먹에 손이 닿으면(reachR) 팔이 파래져서, 다 거둘 때까지 파랗습니다. 
    공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 열린 뒤에 거리 밖으로 나가면 기회가 끝나서, 다시 들어와도 열리지 않습니다(foe.left). 이미 손을 뻗었으면 끝까지 갑니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
    ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
 const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
@@ -236,13 +238,13 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
     if (act.missed) return [false, '반격 기회 끝남'];
   }
   if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
-  if (far >= RULES.chase) return [false, `멀음 (${Math.floor(far - RULES.chase) + 1} 더 가까이)`];
+  if (far >= reachR()) return [false, `멀음 (${Math.floor(far - reachR()) + 1} 더 가까이)`];
   return [true, '반격 가능'];
 }
 function ripen(foe) {
   const { act } = foe, now = reloading(foe) ? 'load' : act?.phase === 'back' ? act : null;
   if (foe.left && foe.left !== now) foe.left = null;   // 다음 공격이나 재장전에서는 다시 열립니다
-  if (RULES.auto && foe.open && now && gapTo(foe) >= RULES.chase && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
+  if (RULES.auto && foe.open && now && gapTo(foe) >= reachR() && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
   if (act?.opened !== undefined && foe.open) act.shut = act.t;
   if (!ripeness(foe)[0]) return;
   if (reloading(foe)) { if (!foe.open) openUp(foe); foe.open = Math.max(foe.open, 0.1); return; }

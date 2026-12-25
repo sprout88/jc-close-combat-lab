@@ -3,7 +3,7 @@
 /* ───────── 때리기 ─────────
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
-const BLOW = { hit: 0.09, end: 0.41, reach: 70 };   // 다 뻗는 때, 다 거두는 때(적의 주먹처럼 0.32초 동안 거두고, 그동안은 다시 지르지 못합니다), 가슴에서 주먹까지의 거리. 머리끼리 122쯤에서 닿아, 적이 공격을 시작하는 거리 밖에서는 때리지 못합니다
+const BLOW = { hit: 0.09, end: 0.41 };   // 다 뻗는 때, 다 거두는 때(적의 주먹처럼 0.32초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 121쯤에서 닿습니다
 const mouseAngle = () => aimAt(fight.me, vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom));
 function strike() {
   const me = fight.me;
@@ -40,7 +40,7 @@ function strike() {
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), rest = beside(chest, me.angle, 32, me.hand * 15);
   const goal = blow?.body ?? (['sway', 'snatch', 'rob'].includes(blow?.mode) ? armsOf(blow.foe)[blow.foe.openHand].hand : null);   // 집으려는 무기나 노리는 파란 팔
-  const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), STEEL.pull)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : BLOW.reach);
+  const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
   return polar(lerp(rest, to, p), me.angle + TAU / 4, curve('bow', 'carry', p));
 }
 /* 칼의 클릭: 처음 닿을 적이 그 한 번에 죽으면 찌르고(FORMS, gut), 아니면 쉭 긋습니다(SWING.slice). 한 번 그으면 처음 버티던 수의 절반이 깎여서, 버티는 수가 얼마든 두 번이면 죽습니다.
