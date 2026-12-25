@@ -185,8 +185,8 @@ function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔
   const stance = gunStance(o), twist = lockOf(o) ? 0 : stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
   for (const side of [-1, 1]) {
     const shoulder = polar(chest, o.angle + TAU / 4 + twist, side * 24);
-    const lock = lockOf(o), bent = elbow(shoulder, hands[side], side);
-    arms[side] = { shoulder, joint: o.up ? raisedElbow(o, chest, side, bent) : lock?.lock.side === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, lock.t / SHIELD.pull)) : bent, hand: hands[side] };   // 비틀린 팔은 팔꿈치가 안으로 돕니다
+    const lock = lockOf(o), bent = elbow(shoulder, hands[side], side), crack = fight.me.flow?.kind === 'crack' && fight.me.flow.foe === o && side === o.openHand && fight.me.flow.broke;   // 주먹에 맞아 꺾여 들어간 팔꿈치
+    arms[side] = { shoulder, joint: crack ? crack : o.up ? raisedElbow(o, chest, side, bent) : lock?.lock.side === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, lock.t / SHIELD.pull)) : bent, hand: hands[side] };   // 비틀린 팔은 팔꿈치가 안으로 돕니다
   }
   return arms;
 }

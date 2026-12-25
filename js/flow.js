@@ -16,7 +16,7 @@ function flowOn(dt) {
   const { me } = fight, w = me.flow, { foe, kind } = w, was = w.t, { near, hits, end, slap } = FLOW[kind];
   w.t += dt;
   me.angle = w.turn + w.side * (kind === 'brush' ? brushTwist(w.t) : kind === 'kali' ? 0 : -0.3 * Math.sin(Math.PI * span(w.t, 0, hits[2] ? hits[3] : end)));   // 뺏을 때는 꺾는 팔 쪽으로 어깨를 틉니다
-  if (kind === 'crack') me.angle = w.turn + crackPose(w).turn;   // 몸통을 돌려 비틉니다
+  if (kind === 'crack') me.angle = w.turn + crackPose(w).turn;   // 당길 때와 칠 때 어깨를 틉니다
   if (!w.done) {
     Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
     foe.held = flowPose(w).hold;
@@ -27,27 +27,32 @@ function flowOn(dt) {
   next();
 }
 const flowPose = w => ({ brush: brushPose, kali: kaliPose, wrench: wrenchPose, snatch: snatchPose, crack: crackPose })[w.kind](w);
-/* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 겨드랑이 끼워 꺾기(우데가라미 계열)입니다. 뻗은 팔 쪽 손(-side)으로 손목을 낚아채(grab) 내 옆구리로 홱 끌어와 끼우고(pull),
-   다른 팔로 적의 팔꿈치 위를 덮어 누른 채 몸통을 돌려 비틀다가(turn), 끝에 손목을 바깥으로 확 젖혀 팔꿈치를 우드득 꺾습니다(snap). 덮은 팔은 반대로 팔꿈치를 안으로 밀어 넣습니다. 그리고 놓아줍니다.
+/* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 뻗은 팔 쪽 손(-side)으로 손목을 낚아채(grab), 활시위를 당기듯 내 옆으로 쭉 잡아당겨 팔을 팽팽하게 펴고(pull),
+   그동안 다른 주먹(side)을 뒤로 뺐다가, 팽팽해진 팔의 한가운데(팔꿈치)를 주먹으로 쳐서 두둑 꺾습니다(snap). 꺾인 팔꿈치는 친 쪽으로 꺾여 들어간 채 잠깐 붙들려 있다가 놓여납니다(free).
    적은 그 팔을 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). */
-const CRACK = { tuck: [18, -30], out: [26, -64], pull: 0.24, wrench: 0.07, turn: 1.1, push: 10 };   // 옆구리에 끼운 손목과 바깥으로 젖힌 손목의 자리(앞, 옆), 끌어오기를 마치는 때, 바깥으로 젖히는 데 걸리는 시간, 몸통을 돌리는 각도, 덮은 팔이 팔꿈치를 밀어 넣는 거리
+const CRACK = { taut: [34, -54], cock: [-4, 30], pull: 0.27, punch: 0.08, bend: 16 };   // 팽팽하게 당긴 손목과 뒤로 뺀 주먹의 자리(앞, 옆), 다 당기는 때, 주먹이 나가는 시간, 꺾인 팔꿈치가 들어가는 거리
 function crackPose(w) {
-  const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b);
-  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicInOut(k(grab, CRACK.pull)), turn = Ease.cubicInOut(k(grab + 0.04, snap)), out = Ease.quadIn(k(snap - CRACK.wrench, snap)), back = Ease.cubicInOut(k(snap + 0.06, end));
-  const tuck = offBody(me, [CRACK.tuck[0], CRACK.tuck[1] * side]), wrist = vec(from.x + foe.x - start.x, from.y + foe.y - start.y);
-  const hold = out ? lerp(tuck, offBody(me, [CRACK.out[0], CRACK.out[1] * side]), out) : lerp(wrist, tuck, p);
-  const shoulder = polar(chestOf(foe), foe.angle + TAU / 4, side * 24), joint = lerp(shoulder, hold, 0.55), over = polar(joint, aimAt(chest, joint) + side * 0.6, 6 - CRACK.push * out);   // 덮은 팔은 팔꿈치 위를 누르다가, 꺾는 순간 안으로 밀어 넣습니다
-  const grip = lerp(offBody(me, reach[-side]), hold, q), wrap = lerp(offBody(me, reach[side]), over, Ease.cubicOut(k(0.04, grab + 0.1)));
-  return { hands: { [-side]: lerp(grip, guardAt(me, -side, chest), back), [side]: lerp(wrap, guardAt(me, side, chest), back) }, hold, angle: slant + side * (0.3 * q + 1.6 * p + 0.8 * out), turn: -side * CRACK.turn * turn * (1 - back) };
+  const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap, free], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b), at = ([a, b]) => offBody(me, [a, b * side]);
+  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicInOut(k(grab, CRACK.pull)), hit = Ease.quadIn(k(snap - CRACK.punch, snap)), back = Ease.cubicInOut(k(free, end));
+  const hold = lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), at(CRACK.taut), p);   // 손목을 활시위처럼 내 옆으로 당깁니다
+  const shoulder = polar(chestOf(foe), foe.angle + TAU / 4, side * 24), mid = lerp(shoulder, hold, 0.5), cock = at(CRACK.cock);
+  const face = polar(mid, aimAt(mid, cock), FIST_R + ARM_R - 2), stay = Ease.cubicOut(k(snap, snap + 0.06));   // 팔꿈치에 닿은 주먹은 꺾여 들어가는 팔꿈치를 따라 조금 더 들어갑니다
+  const fist = lerp(lerp(lerp(offBody(me, reach[side]), cock, Ease.cubicOut(k(0, snap - CRACK.punch))), face, hit), polar(face, aimAt(cock, mid), CRACK.bend), stay);
+  const grip = lerp(offBody(me, reach[-side]), hold, q);
+  return { hands: { [-side]: lerp(grip, guardAt(me, -side, chest), back), [side]: lerp(fist, guardAt(me, side, chest), back) }, hold, angle: slant + side * (0.3 * q + 0.9 * p), turn: side * 0.35 * p * (1 - hit) - side * 0.3 * hit * (1 - back) };   // 당길 때 어깨를 뒤로 젖혔다가, 칠 때 앞으로 틉니다
 }
 function crackHit(w, i) {
   const { foe, turn, side } = w;
-  if (!i) { w.spun = side * 1.1; sound.tak(); return; }
-  const { hold } = crackPose(w);
+  if (i === 0) { w.spun = side * 0.6; sound.tak(); return; }
+  if (i === 1) {                              // 팔꿈치를 쳐서 두둑 꺾습니다. 꺾인 팔꿈치는 친 쪽으로 들어간 채 남습니다
+    const { hold } = crackPose(w), shoulder = polar(chestOf(foe), foe.angle + TAU / 4, side * 24), mid = lerp(shoulder, hold, 0.5), cock = offBody(fight.me, [CRACK.cock[0], CRACK.cock[1] * side]);
+    w.broke = polar(mid, aimAt(cock, mid), CRACK.bend);
+    sparkAt(mid, aimAt(cock, mid), 12, COLOR.orange);
+    sound.crack();
+    sound.counter();
+    return;
+  }
   w.done = true;
-  sparkAt(hold, turn - side * TAU / 4, 10, COLOR.orange);
-  sound.crack();
-  sound.counter();
   hurtArm(foe, side, turn);
 }
 /* 밀어내며 치기: 한 손을 뻗은 팔의 팔꿈치 안쪽에 대고 옆으로 밀어내면서, 비는 얼굴로 다른 주먹을 뻗습니다. 다 밀어낸 순간이 곧 맞는 순간입니다. 손은 때릴 때까지 팔꿈치에서 떨어지지 않습니다.
@@ -56,7 +61,7 @@ function crackHit(w, i) {
 const FLOW = {                                // near 끌어당긴 거리, slap 팔에 손을 대거나 눌러 잡는 때, hits 맞는 때, end 풀려나는 때
   brush: { near: 92, slap: 0.11, hits: [0.11, 0.36], go: 0.16, stay: 0.08, end: 0.7, wide: 1.3, hurt: 2, push: 190 },   // 앞의 hits는 팔꿈치에 손을 대는 때. go 주먹이 나가는 시간, stay 얼굴에 머무는 시간, wide 다 밀어냈을 때 팔이 벌어진 각도(나를 향하면 0), hurt 깎는 수, push 밀어내는 거리
   kali: { near: 94, slap: 0.08, hits: [0.12, 0.25], out: 0.3, end: 0.5 },   // 손목을 두 번 치고 놓아줍니다
-  crack: { near: 94, slap: 0.1, hits: [0.1, 0.44], end: 0.72, push: 50 },   // 손목을 낚아채는 때와 바깥으로 젖혀 꺾는 때
+  crack: { near: 94, slap: 0.1, hits: [0.1, 0.38, 0.5], end: 0.72, push: 50 },   // 손목을 낚아채는 때, 팔꿈치를 쳐서 꺾는 때, 놓아주는 때
   wrench: { near: 94, slap: 0.1, hits: [0.1, 0.42], end: 0.72, push: 60, fall: 1.25 },   // 손목을 움켜쥐는 때와 무기가 빠지는 때. fall은 넘어지는 쪽이 옆으로 벌어진 각도
   snatch: { near: 100, slap: 0.08, hits: [0.08, 0.19, 0.31, 0.39, 0.5], pull: 0.38, back: 0.46, end: 0.62, push: 45 },   // 손목을 쳐내고(탁), 총열을 잡고(탁), 비틀어 빼내고, 슬라이드를 당기고(차), 놓는(카닥) 때. pull 가슴 앞으로 가져온 때, back 슬라이드를 다 당긴 때
 };
