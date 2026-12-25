@@ -92,7 +92,6 @@ const MOTIONS = {
     ['방패 휘돌려 던지기', '비켜선 뒤 E → E → E', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 260]]); yield* evade(foe); yield* push('hand', 30, 'hand', 32, 'hand', 45); }],
     ['팔 부러뜨리기', '비켜선 뒤 Q', answer(null, 'fist', 'kick', 2), MIRROR],
     ['팔 부러뜨리기 (단검 든 적)', '비켜선 뒤 Q', answer(null, 'knife', 'kick', 2)],
-    ...[['1 손목 비틀기', 'wring'], ['2 겨드랑이 끼워 꺾기', 'garami'], ['3 손목 접어 숙이기', 'nikyo']].map(([name, style]) => [`팔 부러뜨리기 ${name} (테스트)`, '비켜선 뒤 Q', function* () { lab.crack = style; yield* answer(null, 'fist', 'kick', 2)(); }, MIRROR]),
     ['팔 꺾어 붙들기', '비켜선 뒤 E', answer(null, 'fist', 'hand', 60), MIRROR],
     ['붙든 채 세게 때리기', '비켜선 뒤 E → Q', answer(null, 'fist', 'hand', 30, 'kick', 2), MIRROR],
     ['붙든 채 앞 때리기', '비켜선 뒤 E → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 105, 1.1]]); yield* evade(foe); yield* push('hand', 28); lookAt(1.1); yield* push('tap', 35); }],
@@ -189,7 +188,7 @@ function labReset() {
   Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0 });
   follow();
   release();
-  Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, crack: null, missed: false, over: false });
+  Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, missed: false, over: false });
   Object.assign(pointer, { seen: true, inside: false, touch: false });
   lab.script = LAB_LIST[lab.i].play();
 }

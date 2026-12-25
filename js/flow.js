@@ -16,11 +16,10 @@ function flowOn(dt) {
   const { me } = fight, w = me.flow, { foe, kind } = w, was = w.t, { near, hits, end, slap } = FLOW[kind];
   w.t += dt;
   me.angle = w.turn + w.side * (kind === 'brush' ? brushTwist(w.t) : kind === 'kali' ? 0 : -0.3 * Math.sin(Math.PI * span(w.t, 0, hits[2] ? hits[3] : end)));   // 뺏을 때는 꺾는 팔 쪽으로 어깨를 틉니다
-  if (kind === 'crack' && w.style === 'garami') me.angle = w.turn + garamiPose(w).turn;   // 몸통을 홱 돌려 꺾습니다
+  if (kind === 'crack') me.angle = w.turn + crackPose(w).turn;   // 몸통을 돌려 비틉니다
   if (!w.done) {
     Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
     foe.held = flowPose(w).hold;
-    if (kind === 'crack' && w.style === 'nikyo') foe.lean = polar(vec(0, 0), foe.angle, 10 + 26 * nikyoPose(w).bow);   // 손목이 접혀 내 쪽으로 깊이 숙입니다
   }
   hits.forEach((at, i) => { if (was < at && w.t >= at) ({ brush: brushHit, kali: kaliHit, wrench: wrenchHit, snatch: snatchHit, crack: crackHit })[kind](w, i); });
   if (w.t < end) return;
@@ -28,49 +27,18 @@ function flowOn(dt) {
   next();
 }
 const flowPose = w => ({ brush: brushPose, kali: kaliPose, wrench: wrenchPose, snatch: snatchPose, crack: crackPose })[w.kind](w);
-/* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 군용 호신술의 팔꿈치 꺾기입니다. 뻗은 팔 쪽 손(-side)으로 손목을 낚아채(grab), 손바닥이 위로 가게 비틀며 내 허리께로 홱 잡아당겨 팔을 쭉 펴게 만들고(pull),
-   그동안 다른 손(side)은 귀 옆까지 치켜들었다가, 펴진 팔꿈치를 바깥에서 아래로 내리찍어 우드득 꺾습니다(snap). 그리고 놓아줍니다.
+/* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 겨드랑이 끼워 꺾기(우데가라미 계열)입니다. 뻗은 팔 쪽 손(-side)으로 손목을 낚아채(grab) 내 옆구리로 홱 끌어와 끼우고(pull),
+   다른 팔로 적의 팔꿈치 위를 덮어 누른 채 몸통을 돌려 비틀다가(turn), 끝에 손목을 바깥으로 확 젖혀 팔꿈치를 우드득 꺾습니다(snap). 덮은 팔은 반대로 팔꿈치를 안으로 밀어 넣습니다. 그리고 놓아줍니다.
    적은 그 팔을 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). */
-const CRACK = { pulled: [46, -42], cock: [18, 36], strike: 0.1 };   // 잡아당긴 손목의 자리(앞, 옆), 치켜든 손의 자리, 내리찍는 데 걸리는 시간
-/* 팔 부러뜨리기 시험판(동작 보기의 '(테스트)'에서만 나옵니다. style로 고릅니다)
-   wring  예전 동작: 두 손으로 손목을 움켜쥐고 바깥으로 비틀어 꺾습니다
-   garami 겨드랑이 끼워 꺾기(우데가라미 계열): 손목을 낚아채 내 옆구리에 끼우고, 다른 팔로 팔꿈치를 덮은 채 몸통을 홱 돌려 꺾습니다
-   nikyo  손목 비틀어 숙이기(니쿄 계열): 두 손으로 손목을 안쪽으로 접어 누르면, 적이 아파서 내 쪽으로 깊이 고꾸라지듯 숙였다가 꺾입니다 */
-const CRACK_TURN = 1.1;                       // garami에서 몸통을 돌리는 각도
-function wringPose(w) {
-  const { me } = fight, { t } = w, { hits: [, snap], end } = FLOW.crack, pose = wrenchPose({ ...w, t: t * FLOW.wrench.hits[1] / snap, done: false }), k = Ease.cubicInOut(span(t, snap, end)), chest = chestOf(me);
-  return { ...pose, hands: { [-1]: lerp(pose.hands[-1], guardAt(me, -1, chest), k), 1: lerp(pose.hands[1], guardAt(me, 1, chest), k) } };
-}
-function garamiPose(w) {
-  const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b);
-  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicInOut(k(grab, snap)), back = Ease.cubicInOut(k(snap + 0.04, end));
-  const tucked = offBody(me, [18, -side * 30]), hold = lerp(lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), tucked, Ease.cubicOut(k(0, grab + 0.08))), tucked, p);   // 손목은 내 옆구리에 끼워져 몸통을 따라 돕니다
-  const shoulder = polar(chestOf(foe), foe.angle + TAU / 4, side * 24), joint = lerp(shoulder, hold, 0.55), over = polar(joint, aimAt(chest, joint) + side * 0.6, 6);   // 다른 팔은 적의 팔꿈치 위를 덮어 누릅니다
-  const grip = lerp(offBody(me, reach[-side]), hold, q), wrap = lerp(offBody(me, reach[side]), over, Ease.cubicOut(k(0.04, grab + 0.1)));
-  return { hands: { [-side]: lerp(grip, guardAt(me, -side, chest), back), [side]: lerp(wrap, guardAt(me, side, chest), back) }, hold, angle: slant + side * (0.3 * q + 1.6 * p), turn: -side * CRACK_TURN * p * (1 - back) };
-}
-function nikyoPose(w) {
-  const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b);
-  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicIn(k(grab, snap)), back = Ease.cubicInOut(k(snap + 0.04, end));
-  const hold = lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), inFlow(w, mix(52, 30, p), -side * mix(14, 4, p)), q);   // 접힌 손목을 내 가슴 앞으로 당겨 누릅니다
-  const cup = s => polar(hold, w.turn + TAU / 4 * s * side, 7);   // 두 손이 손등과 손목을 감싸 쥡니다
-  const hand = s => lerp(lerp(offBody(me, reach[s]), cup(s), q), guardAt(me, s, chest), back);
-  return { hands: { [-1]: hand(-1), 1: hand(1) }, hold, angle: slant - side * (0.4 * q + 1.9 * p), bow: p * (1 - back) };   // bow만큼 적이 고꾸라지듯 숙입니다
-}
+const CRACK = { tuck: [18, -30], out: [26, -64], pull: 0.24, wrench: 0.07, turn: 1.1, push: 10 };   // 옆구리에 끼운 손목과 바깥으로 젖힌 손목의 자리(앞, 옆), 끌어오기를 마치는 때, 바깥으로 젖히는 데 걸리는 시간, 몸통을 돌리는 각도, 덮은 팔이 팔꿈치를 밀어 넣는 거리
 function crackPose(w) {
-  if (w.style === 'wring') return wringPose(w);
-  if (w.style === 'garami') return garamiPose(w);
-  if (w.style === 'nikyo') return nikyoPose(w);
   const { me } = fight, { t, side, from, start, foe, reach, slant } = w, { hits: [grab, snap], end } = FLOW.crack, chest = chestOf(me), k = (a, b) => span(t, a, b);
-  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicIn(k(grab, snap - CRACK.strike)), hit = Ease.quadIn(k(snap - CRACK.strike, snap)), back = Ease.cubicInOut(k(snap + 0.04, end));
-  const hold = lerp(vec(from.x + foe.x - start.x, from.y + foe.y - start.y), inFlow(w, ...CRACK.pulled), p);   // 손목은 홱 끌려와 팔이 쭉 펴집니다
-  const shoulder = polar(chestOf(foe), foe.angle + TAU / 4, side * 24), joint = lerp(shoulder, hold, 0.5), cock = inFlow(w, ...CRACK.cock);
-  const onElbow = polar(joint, aimAt(joint, cock), FIST_R + ARM_R - 2);   // 팔꿈치를 바깥 위에서 내리찍은 자리
-  const grip = lerp(offBody(me, reach[-side]), hold, q), strike = lerp(lerp(offBody(me, reach[side]), cock, Ease.cubicOut(k(0, snap - CRACK.strike))), onElbow, hit);
-  return {
-    hands: { [-side]: lerp(grip, guardAt(me, -side, chest), back), [side]: lerp(strike, guardAt(me, side, chest), back) },
-    hold, angle: slant + side * (0.4 * q + 1.4 * p),   // 손목을 비튼 만큼 쥔 무기도 돌아갑니다
-  };
+  const q = Ease.cubicOut(k(0, grab)), p = Ease.cubicInOut(k(grab, CRACK.pull)), turn = Ease.cubicInOut(k(grab + 0.04, snap)), out = Ease.quadIn(k(snap - CRACK.wrench, snap)), back = Ease.cubicInOut(k(snap + 0.06, end));
+  const tuck = offBody(me, [CRACK.tuck[0], CRACK.tuck[1] * side]), wrist = vec(from.x + foe.x - start.x, from.y + foe.y - start.y);
+  const hold = out ? lerp(tuck, offBody(me, [CRACK.out[0], CRACK.out[1] * side]), out) : lerp(wrist, tuck, p);
+  const shoulder = polar(chestOf(foe), foe.angle + TAU / 4, side * 24), joint = lerp(shoulder, hold, 0.55), over = polar(joint, aimAt(chest, joint) + side * 0.6, 6 - CRACK.push * out);   // 덮은 팔은 팔꿈치 위를 누르다가, 꺾는 순간 안으로 밀어 넣습니다
+  const grip = lerp(offBody(me, reach[-side]), hold, q), wrap = lerp(offBody(me, reach[side]), over, Ease.cubicOut(k(0.04, grab + 0.1)));
+  return { hands: { [-side]: lerp(grip, guardAt(me, -side, chest), back), [side]: lerp(wrap, guardAt(me, side, chest), back) }, hold, angle: slant + side * (0.3 * q + 1.6 * p + 0.8 * out), turn: -side * CRACK.turn * turn * (1 - back) };
 }
 function crackHit(w, i) {
   const { foe, turn, side } = w;
@@ -88,7 +56,7 @@ function crackHit(w, i) {
 const FLOW = {                                // near 끌어당긴 거리, slap 팔에 손을 대거나 눌러 잡는 때, hits 맞는 때, end 풀려나는 때
   brush: { near: 92, slap: 0.11, hits: [0.11, 0.36], go: 0.16, stay: 0.08, end: 0.7, wide: 1.3, hurt: 2, push: 190 },   // 앞의 hits는 팔꿈치에 손을 대는 때. go 주먹이 나가는 시간, stay 얼굴에 머무는 시간, wide 다 밀어냈을 때 팔이 벌어진 각도(나를 향하면 0), hurt 깎는 수, push 밀어내는 거리
   kali: { near: 94, slap: 0.08, hits: [0.12, 0.25], out: 0.3, end: 0.5 },   // 손목을 두 번 치고 놓아줍니다
-  crack: { near: 94, slap: 0.1, hits: [0.1, 0.38], end: 0.66, push: 50 },   // 손목을 낚아채는 때와 팔꿈치를 내리찍어 꺾는 때
+  crack: { near: 94, slap: 0.1, hits: [0.1, 0.44], end: 0.72, push: 50 },   // 손목을 낚아채는 때와 바깥으로 젖혀 꺾는 때
   wrench: { near: 94, slap: 0.1, hits: [0.1, 0.42], end: 0.72, push: 60, fall: 1.25 },   // 손목을 움켜쥐는 때와 무기가 빠지는 때. fall은 넘어지는 쪽이 옆으로 벌어진 각도
   snatch: { near: 100, slap: 0.08, hits: [0.08, 0.19, 0.31, 0.39, 0.5], pull: 0.38, back: 0.46, end: 0.62, push: 45 },   // 손목을 쳐내고(탁), 총열을 잡고(탁), 비틀어 빼내고, 슬라이드를 당기고(차), 놓는(카닥) 때. pull 가슴 앞으로 가져온 때, back 슬라이드를 다 당긴 때
 };
