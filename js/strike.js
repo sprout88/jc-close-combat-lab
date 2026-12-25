@@ -145,7 +145,7 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   drop(foe, cut, angle);
 }
 /* 반격(파란 팔): 클릭은 쥔 무기를 바꾸지 않고, F(take)는 끝내면서 적의 무기로 바꿔 듭니다. 어느 것이나 한 번에 끝납니다. 일본도는 손을 뻗지 않고 바로 벱니다(swayStrike).
-     맨손    클릭 쳐내고 치기(swat)      F 업어치기(toss)
+     맨손    클릭 밀어내며 치기(brush)   F 업어치기(toss)
      칼      클릭 손목 찢기(sever)       F 손목 찢기
      몽둥이  클릭 칼리 막대기(kali)      F 머리 때리기(whip)
      일본도  클릭 손목 베기(duel)        F 손목 자르기
@@ -155,7 +155,7 @@ function counter(foe, take = false) {
   if (tool === 'pistol') whip(foe, take);
   else if (tool === 'bat') take ? whip(foe, true) : flowInto(foe, 'kali');
   else if (tool) sever(foe, take);
-  else take ? toss(foe) : flowInto(foe, 'swat');
+  else take ? toss(foe) : flowInto(foe, 'brush');
 }
 /* 업어치기(맨손의 F): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
    버티는 수와 상관없이 끝납니다. 칼이나 총을 든 적이면 손목을 쥔 채 빼앗아, 메친 뒤 오른손에 고쳐 쥡니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.

@@ -1,4 +1,4 @@
-// 맨손과 몽둥이로 이어 때리는 반격: 쳐내고 치기와 칼리 막대기 반격
+// 맨손과 몽둥이로 이어 때리는 반격: 밀어내며 치기와 칼리 막대기 반격
 
 /* 파란 팔에 클릭하면 나갑니다. 둘 다 적의 무기를 뺏지 않고, 버티는 수와 상관없이 끝나며, 그동안 무적입니다.
    side는 먼저 때리는 내 손의 쪽입니다. 적의 뻗은 팔은 그 반대쪽에 있어서, 반대쪽 손(-side)이 그 팔을 다룹니다.
@@ -14,49 +14,45 @@ function flowInto(foe, kind) {
 function flowOn(dt) {
   const { me } = fight, w = me.flow, { foe, kind } = w, was = w.t, { near, hits, end, slap } = FLOW[kind];
   w.t += dt;
-  me.angle = w.turn + (kind === 'swat' ? w.side * swatTwist(w.t) : 0);
+  me.angle = w.turn + (kind === 'brush' ? w.side * brushTwist(w.t) : 0);
   if (!w.done) {
-    Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'swat' ? 14 : 30)) });
+    Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'brush' ? 10 : 30)) });
     foe.held = flowPose(w).hold;
   }
-  hits.forEach((at, i) => { if (!w.done && was < at && w.t >= at) kind === 'swat' ? swatHit(w, i) : kaliHit(w, i); });
+  hits.forEach((at, i) => { if (!w.done && was < at && w.t >= at) kind === 'brush' ? brushHit(w, i) : kaliHit(w, i); });
   if (w.t < end) return;
   me.flow = null;
   next();
 }
-const flowPose = w => w.kind === 'swat' ? swatPose(w) : kaliPose(w);
-/* 쳐내고 치기(타탁): 한 손으로 뻗은 팔의 팔꿈치 안쪽을 바깥으로 쳐냅니다. 그 팔은 어깨를 축으로 호를 그리며 튕겨 나갔다가(flung) 살짝 돌아오고, 그때 다른 주먹으로 얼굴을 칩니다. 적은 살짝 밀려나며 쓰러집니다.
+const flowPose = w => w.kind === 'brush' ? brushPose(w) : kaliPose(w);
+/* 밀어내며 치기: 한 손을 뻗은 팔의 팔꿈치 안쪽에 대고 옆으로 밀어내면서, 비는 얼굴로 다른 주먹을 뻗습니다. 다 밀어낸 순간이 곧 맞는 순간입니다. 손은 때릴 때까지 팔꿈치에서 떨어지지 않습니다. 적은 살짝 밀려나며 쓰러집니다.
    칼리(아르니스): 뺏기 전에 손부터 칩니다(뱀의 이빨 뽑기). 무기 쥔 팔을 내리쳐 떨어뜨리게 하고, 되돌아오며 그 팔을 한 번 더 치고, 막대기를 머리 위로 한 바퀴 돌려(레돈도) 관자놀이를 후려칩니다. 빈손은 내내 적의 팔을 눌러 둡니다. */
-const FLOW = {                                // near 끌어당긴 거리, slap 팔을 쳐내거나 눌러 잡는 때, hits 맞는 때, end 풀려나는 때
-  swat: { near: 92, slap: 0.12, hits: [0.12, 0.43], cock: 0.06, go: 0.1, stay: 0.08, end: 0.76, flung: 0.29, far: 2.1, rest: 1.55 },   // cock 쳐낼 손을 안쪽으로 당긴 때, go 주먹이 나가는 시간, stay 얼굴에 머무는 시간, flung 팔이 다 튕겨 나간 때, far와 rest 그때와 돌아온 뒤에 팔이 벌어진 각도(나를 향하면 0)
+const FLOW = {                                // near 끌어당긴 거리, slap 팔에 손을 대거나 눌러 잡는 때, hits 맞는 때, end 풀려나는 때
+  brush: { near: 92, slap: 0.11, hits: [0.11, 0.36], go: 0.16, stay: 0.08, end: 0.7, wide: 1.3 },   // 앞의 hits는 팔꿈치에 손을 대는 때. go 주먹이 나가는 시간, stay 얼굴에 머무는 시간, wide 다 밀어냈을 때 팔이 벌어진 각도(나를 향하면 0)
   kali: { near: 94, slap: 0.08, hits: [0.12, 0.25, 0.47], out: 0.56, end: 0.76 },
 };
-function swatTwist(t) {                       // 어깨가 도는 각도. 쳐낼 때와 때릴 때 뻗는 쪽 어깨가 앞으로 나갑니다
-  const { hits: [slap, hit], cock, go, stay, end } = FLOW.swat;
-  return mix(mix(mix(mix(0, -0.12, Ease.cubicOut(span(t, 0, cock))), 0.24, Ease.cubicOut(span(t, cock, slap + 0.05))), -0.28, Ease.cubicInOut(span(t, hit - go * 1.6, hit))), 0, Ease.cubicInOut(span(t, hit + stay, end)));
+function brushTwist(t) {                       // 어깨가 도는 각도. 미는 손은 끌고, 때리는 쪽 어깨가 앞으로 나갑니다
+  const { hits: [touch, hit], stay, end } = FLOW.brush;
+  return mix(mix(0.14 * Ease.cubicOut(span(t, 0, touch)), -0.28, Ease.cubicInOut(span(t, touch, hit))), 0, Ease.cubicInOut(span(t, hit + stay, end)));
 }
-function swatPose(w) {                        // 두 손의 자리와, 적의 손목(hold), 쳐내는 팔꿈치 안쪽(spot)
-  const { t, side, from, start, reach, foe, turn, fling } = w, { me } = fight, { hits: [slap, hit], cock, go, stay, end, flung, far, rest } = FLOW.swat, chest = chestOf(me), out = turn - side * TAU / 4;
-  const shoulder = polar(chestOf(foe), out, 24), head = foeHead(foe), face = w.goal ?? polar(head, aimAt(head, chest), HEAD_R * foe.size + FIST_R - 3), home = Ease.cubicInOut(span(t, hit + stay, end));
-  const swung = fling && mix(mix(fling.way, far, Ease.cubicOut(span(t, slap, flung))), rest, Ease.backOut(span(t, flung, hit + 0.02)));   // 확 튕겨 나가 느려지고, 돌아올 때는 조금 지나쳤다가 멎습니다
-  const hold = fling ? polar(shoulder, turn + Math.PI + side * swung, mix(fling.long, 52, Ease.cubicOut(span(t, slap, flung)))) : vec(from.x + foe.x - start.x, from.y + foe.y - start.y);
-  const spot = fling?.spot ?? polar(elbow(shoulder, hold, side), out + Math.PI, 14);
-  const swat = blend(blend(blend(offBody(me, reach[-side]), inFlow(w, 30, 6), Ease.cubicOut(span(t, 0, cock))), spot, Ease.quadIn(span(t, cock, slap))), polar(spot, out, 34), Ease.cubicOut(span(t, slap, flung)));   // 안쪽으로 살짝 당겼다가 칩니다. 치고 나서도 바깥으로 휘두릅니다
-  const fist = blend(blend(offBody(me, reach[side]), inFlow(w, 12, 30), Ease.cubicInOut(span(t, cock, hit - go))), face, Ease.quadIn(span(t, hit - go, hit)));   // 뒤로 당겼다가 얼굴로
-  return { hands: { [-side]: lerp(swat, guardAt(me, -side, chest), Ease.cubicInOut(span(t, flung, end))), [side]: lerp(fist, guardAt(me, side, chest), home) }, hold, spot, shoulder };
+function brushPose(w) {                        // 두 손의 자리와, 적의 손목(hold), 손을 댄 팔꿈치 안쪽(spot)
+  const { t, side, from, start, reach, foe, turn, push } = w, { me } = fight, { hits: [touch, hit], go, stay, end, wide } = FLOW.brush, chest = chestOf(me), out = turn - side * TAU / 4;
+  const shoulder = polar(chestOf(foe), out, 24), head = foeHead(foe), face = w.goal ?? polar(head, aimAt(head, chest), HEAD_R * foe.size + FIST_R - 3), p = Ease.cubicInOut(span(t, touch, hit)), home = Ease.cubicInOut(span(t, hit + stay, end));
+  const hold = push ? polar(shoulder, turn + Math.PI + side * mix(push.way, wide, p), mix(push.long, 43, p)) : vec(from.x + foe.x - start.x, from.y + foe.y - start.y);   // 팔꿈치가 굽은 채 밀려납니다
+  const spot = polar(elbow(shoulder, hold, side), out + Math.PI, 14), palm = blend(offBody(me, reach[-side]), spot, Ease.cubicInOut(Math.min(1, t / touch)));
+  const fist = blend(blend(offBody(me, reach[side]), inFlow(w, 16, 27), Ease.cubicInOut(span(t, 0, hit - go))), face, Ease.cubicIn(span(t, hit - go, hit)));   // 뒤로 당겼다가 얼굴로
+  return { hands: { [-side]: lerp(palm, guardAt(me, -side, chest), home), [side]: lerp(fist, guardAt(me, side, chest), home) }, hold, spot, shoulder };
 }
-function swatHit(w, i) {
+function brushHit(w, i) {
   const { foe, turn, side } = w;
-  if (!i) {                                   // 타: 팔
-    const out = turn - side * TAU / 4, { hold, spot, shoulder } = swatPose(w);
-    w.fling = { spot, way: side * bend(turn + Math.PI, aimAt(shoulder, hold)), long: dist(shoulder, hold) };
-    sparkAt(spot, out, 8, COLOR.orange);
-    Object.assign(foe, { lean: polar(foe.lean, out, 9) });
-    w.spun = side * 0.45;                     // 튕겨 나간 팔을 따라 몸이 열립니다
-    sound.land();
+  if (!i) {                                   // 팔꿈치에 손을 댑니다
+    const { hold, shoulder } = brushPose(w);
+    w.push = { way: side * bend(turn + Math.PI, aimAt(shoulder, hold)), long: dist(shoulder, hold) };
+    w.spun = side * 0.4;                      // 밀리는 팔을 따라 몸이 열립니다
+    sound.slip();
     return;
   }
-  const at = polar(foeHead(foe), turn + Math.PI, HEAD_R * foe.size);   // 탁: 얼굴
+  const at = polar(foeHead(foe), turn + Math.PI, HEAD_R * foe.size);
   Object.assign(w, { done: true, goal: polar(at, turn + Math.PI, FIST_R - 3) });   // 주먹은 머리가 있던 자리에서 거둡니다
   sparkAt(at, turn, 12, COLOR.orange);
   sound.counter();

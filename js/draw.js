@@ -32,7 +32,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
     for (const side of [-1, 1]) hands[side] = blend(blend(offBody(o, reach[side]), beside(chest, o.angle, 4, side * 56), out), hands[side], back);
     return hands;
   }
-  if (o.flow?.kind === 'swat') return swatPose(o.flow).hands;
+  if (o.flow?.kind === 'brush') return brushPose(o.flow).hands;
   if (o.flow) {                             // 한 손은 몽둥이를 돌리고, 다른 손은 적의 팔을 눌러 둡니다
     const { at, hold, back } = kaliPose(o.flow), { side, done } = o.flow;
     return { [-side]: lerp(hold, hands[-side], done ? Math.max(back, 0.35) : 0), [side]: at };
@@ -773,7 +773,7 @@ function holdMoves({ lock, foe, snap, spin, cast, trade: swapping }) {   // 적�
   return [hit, end, ['휘돌려 던지기', busy], swap ? [tool ? `${withName(swap)} 맞바꾸기` : `${swap} 뺏기`, busy ?? 'hot'] : NONE, ['놓고 회피', busy]];
 }
 const COUNTERS = {                            // 반격의 이름: 클릭, F, 무기를 뺏을 때의 F
-  bare: ['쳐내고 치기', '업어치기', '업어치고'], dagger: ['손목 찢기', '손목 찢기', '찢고'], bat: ['칼리 막대기', '머리 때리기', '때리고'], katana: ['손목 베기', '손목 자르기', '자르고'], pistol: ['깡깡 때리기', '깡깡 때리기', '때리고'],
+  bare: ['밀어내며 치기', '업어치기', '업어치고'], dagger: ['손목 찢기', '손목 찢기', '찢고'], bat: ['칼리 막대기', '머리 때리기', '때리고'], katana: ['손목 베기', '손목 자르기', '자르고'], pistol: ['깡깡 때리기', '깡깡 때리기', '때리고'],
 };
 function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때
   const { tool } = fight.me, loot = armed(foe) && worth(foe.def.tool, foe.rounds) && lootName({ tool: foe.def.tool, rounds: foe.rounds }), [end, take, and] = COUNTERS[tool ?? 'bare'];   // loot은 F로 바꿔 들 무기
