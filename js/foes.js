@@ -315,23 +315,13 @@ function direct(dt) {
   fight.beat = beat;
 }
 /* 노리는 방향: 지금 자리가 아니라, 이대로 걸으면 공격이 닿을 때 내가 있을 자리입니다. 다만 앞지르는 각도에는 한도(LEAD)가 있어, 빠르게 옆으로 빠지면 주먹과 칼은 비껴갑니다.
-   당기기 시작하면 방향은 그대로 굳습니다. 총만은 겨누는 동안에도 걸음을 내다보며 따라오다가(track) 쏘기 직전에 멈춥니다(lock). 멈춘 뒤에 서거나 되돌거나 걷기 시작하면 줄에서 벗어납니다. */
+   당기기 시작하면 방향은 그대로 굳습니다. 총만은 내다보지 않고 지금 내 머리를 따라오다가(track) 쏘기 직전에 멈춥니다(lock). 그래서 멈춘 뒤에 어느 옆으로든 계속 걸으면 줄에서 벗어납니다. */
 const LEAD = 0.45;                            // 맨손과 냉병기가 가장 크게 앞질러 노리는 각도. 더 크면 엉뚱한 허공을 때리는 것처럼 보입니다
 function foresee(foe) {
   const { me } = fight, { def } = foe, { moved } = me;
-  if (def.track) {                            // 쏘는 순간 내 머리가 있을 자리. 1 / track은 총구가 따라오느라 늦는 시간입니다. 회피로 뺀 고개는 따라가지 않습니다
-    const head = uprightHead(), left = (def.wind[0] - (foe.act?.t ?? 0) + 1 / def.track) / paceOf(foe) * RULES.lead, n = 10;
-    let spot = head;
-    for (let i = 1; i <= n; i++) {            // 걸음을 따라가 보되, 벽 너머나 이 적의 등 뒤까지 내다보지는 않습니다
-      const at = vec(head.x + moved.x * left * i / n, head.y + moved.y * left * i / n);
-      fence(at);
-      if (dist(foe, at) < 40) break;
-      spot = at;
-    }
-    return aimAt(foe, spot);
-  }
+  if (foe.type === 'gun') return aimAt(foe, uprightHead());   // 회피로 뺀 고개는 따라가지 않습니다
   const far = Math.max(60, dist(foe, me)), to = aimAt(foe, me), side = moved.y * Math.cos(to) - moved.x * Math.sin(to);   // side는 적을 중심으로 옆으로 도는 빠르기
-  const time = (def.wind[0] + (foe.type === 'gun' ? 0 : def.out[0] * (def.arc ? 0.5 : 0.3))) / paceOf(foe);   // 총은 당기자마자 닿습니다
+  const time = (def.wind[0] + def.out[0] * (def.arc ? 0.5 : 0.3)) / paceOf(foe);
   return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
 }
 const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다

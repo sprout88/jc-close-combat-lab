@@ -113,6 +113,16 @@ function loadTune() {
   }
   if (!(kept.moved >= 10)) { if (kept.lab) delete kept.lab.chase; kept.moved = 10; }   // 반격 거리(chase)는 팔 길이(arm)로 합쳐져 없어졌습니다
   if (!(kept.moved >= 11)) { if (kept.lab?.arm === 90) kept.lab.arm = kept.fist?.reach ?? RULES.arm; kept.moved = 11; }   // 내 팔 길이를 맨손인 적과 같게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
+  if (!(kept.moved >= 12)) {                  // 총구가 나를 따라오다가 더 오래 멈추게 하면서, 손대지 않은 예전 처음 값과 따라오지 않게 해 둔 값을 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    for (const own of [kept.gun, base?.gun]) if (own) {
+      if (own.lock === 0.3) own.lock = FOES.gun.lock;
+      if (own.track === 0) own.track = FOES.gun.track;
+    }
+    if (base) remember(BASE_KEY, JSON.stringify(base));
+    kept.moved = 12;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
