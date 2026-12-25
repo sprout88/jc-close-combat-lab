@@ -815,10 +815,10 @@ function holdMoves(shield) {   // 적을 붙든 동안
   const swap = tradable({ lock, foe }) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
   return [hit, end, [lock && !foe.dead ? '방패로 세우기' : '휘돌려 던지기', busy], swap ? [tool ? `${withName(swap)} 맞바꾸기` : `${swap} 뺏기`, busy ?? 'hot'] : NONE];
 }
-const COUNTERS = { dagger: '손목 찢기', bat: '칼리 막대기', katana: '손목 베기', pistol: '깡깡 때리기' };   // 반격 클릭의 이름
 function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때. F는 상대가 든 것에 따라 다릅니다
   const loot = armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
-  return [[COUNTERS[fight.me.tool] ?? '밀어내며 치기', 'hot'], ['강한 반격', 'hot'], ['팔 꺾기', 'hot'], [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
+  return [plainMoves()[0], ['강한 반격', 'hot'],   // 클릭은 파란 팔이 있어도 그냥 때리기입니다
+    ['팔 꺾기', 'hot'], [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
 }
 function plainMoves() {
   const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);

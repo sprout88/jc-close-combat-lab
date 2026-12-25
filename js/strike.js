@@ -20,10 +20,7 @@ function strike() {
   }
   if (me.flow?.kind === 'snatch') { me.queued = true; return; }   // 총을 뺏는 동안 누르면 겨누자마자 쏩니다
   if (holding()) return;                      // 업어치거나 칼을 뺏는 동안 누른 것은 쌓아 두지 않습니다
-  const blue = blueNear();
-  if (blue) letLoose();
-  if (acting()) { me.queued = true; return; }
-  if (blue) { swayStrike(blue); return; }
+  if (acting()) { me.queued = true; return; }   // 파란 팔이 있어도 클릭은 그냥 때리기입니다. 파란 팔에는 Q(강한 반격), E(팔 꺾기), F(업어치기와 뺏기)를 씁니다
   if (aiming()) me.angle = mouseAngle();
   if (me.shot) { me.queued = true; return; }
   if (me.tool === 'pistol') { shoot(); return; }
@@ -127,7 +124,6 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
    한 명을 계속 때려 묶어 둘 수 있지만, 그동안 다른 적은 막지 못합니다. */
 function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 것('stab', 'thrown', 'shot'). 던진 칼과 총은 버티는 수와 상관없이 끝내고, 찌르기는 이번에 죽을 적만 끝냅니다
   const me = fight.me, at = headOf(foe);
-  if (foe.open) { counter(foe); return; }
   if (cut === 'stab' && !fatal(foe)) { gash(foe, angle, SWING.slice.push); return; }   // 찌르러 나간 손에 다른 적이 끼어들었을 때
   if (cut === 'stab' && foe.down) { cut = 'shot'; splashAt(at, angle, 14); sound.stab(); }   // 누운 적은 그 자리에서 찔러 끝냅니다
   if (cut === 'stab') { gut(foe, angle); return; }
@@ -142,16 +138,10 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   if (foe.hp > 0) return;
   drop(foe, cut, angle);
 }
-/* 반격(파란 팔): 클릭은 내가 쥔 무기로, F(take)는 상대가 든 무기로 정해집니다. 일본도의 클릭은 손을 뻗지 않고 바로 벱니다(swayStrike).
-     클릭  맨손 밀어내며 치기(brush, 끝내지 않고 넘어뜨립니다)  칼 손목 찢기(sever)  몽둥이 칼리 막대기(kali)  일본도 손목 베기(duel)  권총 깡깡 때리기(whip)
-     F     맨손인 적 업어치기(toss, 즉사)  칼, 몽둥이, 일본도를 든 적 손목 꺾어 뺏기(wrench)  총 든 적 총 뺏기(snatch). 뺏기는 적을 깎지 않습니다 */
-function counter(foe, take = false) {
-  const { tool } = fight.me;
-  if (take) armed(foe) ? flowInto(foe, foe.type === 'gun' ? 'snatch' : 'wrench') : toss(foe);
-  else if (tool === 'pistol') whip(foe);
-  else if (tool === 'bat') flowInto(foe, 'kali');
-  else if (tool) sever(foe);
-  else flowInto(foe, 'brush');
+/* 파란 팔에 F: 상대가 든 것으로 정해집니다. 맨손인 적은 업어치고(toss, 즉사), 칼, 몽둥이, 일본도를 든 적은 손목을 꺾어 뺏고(wrench), 총 든 적은 총을 뺏습니다(snatch). 뺏기는 적을 깎지 않습니다.
+   클릭 반격(밀어내며 치기, 손목 찢기, 칼리 막대기, 손목 베기, 깡깡 때리기)은 뺐습니다. 그 동작들(brush, sever, kali, duel의 kote, whip)은 아직 코드에 남아 있지만 부르는 곳이 없습니다. */
+function counter(foe) {
+  armed(foe) ? flowInto(foe, foe.type === 'gun' ? 'snatch' : 'wrench') : toss(foe);
 }
 /* 업어치기(맨손인 적에게 F): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
    버티는 수와 상관없이 끝납니다. 쥐던 무기는 옆에 내려놓고 맨손으로 메칩니다. F는 언제나 적이 든 것으로 바꾸는 것이라, 맨손인 적에게 쓰면 나도 맨손이 됩니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.

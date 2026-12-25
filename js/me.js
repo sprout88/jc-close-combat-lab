@@ -103,7 +103,7 @@ function moveMe(dt) {
 }
 const acting = () => { const { me } = fight; return !!(me.blow || me.hurl || me.pitch || me.kick || me.swing); };   // 손발을 뻗거나 거두는 동안
 /* 카운터: 빗나간 공격을 거두는 적의 팔이 잠깐 파래집니다(ripen). 그때 누르면 반격이 나갑니다.
-   파란 팔이 있으면 클릭과 Q와 E와 F는 늘 내 머리에서 가장 가까운 파란 손을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 적이 끌려오고, 나는 제자리에 있습니다(haul). */
+   파란 팔이 있으면 Q와 E와 F는 늘 내 머리에서 가장 가까운 파란 손을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 적이 끌려오고, 나는 제자리에 있습니다(haul). */
 /* 내 팔이 닿는 곳(reachR): 가슴을 중심으로, 다 뻗은 주먹의 바깥 끝이 그리는 원입니다. 잽과 반격이 같은 팔을 뻗으므로 거리도 하나입니다.
    그 원에 적의 머리가 닿으면 잽이 맞고, 나를 때린 주먹(무기를 쥔 손)이 닿으면 반격할 수 있습니다. gapTo는 내 가슴에서 그 주먹의 가까운 끝까지입니다.
    옆으로 비키면 주먹이 곁에 남아 있지만, 뒤로 물러나면 거두는 주먹이 곧 멀어집니다. */
@@ -148,7 +148,7 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
   }
   if (b.p < 1 && !Array.from({ length: n + 1 }, (_, i) => myFist(mix(b.was, b.p, i / n))).some(at => touchesArm(at, foe))) return;
   Object.assign(b, { done: true, far: b.p });
-  if (b.mode === 'sway') { counter(foe, b.take); return; }
+  if (b.mode === 'sway') { counter(foe); return; }
   seize(foe, true);
   if (b.strong) { fight.me.shield.strong = true; finishHeld(fight.me.shield); }   // Q의 강한 반격은 꺾자마자 끝냅니다
 }
