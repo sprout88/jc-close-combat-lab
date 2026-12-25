@@ -58,7 +58,7 @@ canvas{display:block}
 #timer span{font-size:16px;color:var(--soft)}
 #timer span:empty{display:none}
 /* 튜토리얼의 설명과 목표. 단추만 눌리고, 나머지 위에서는 그대로 싸웁니다 */
-#lesson{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(640px,100%);padding:12px 18px 14px;background:var(--black);pointer-events:none}
+#lesson{flex:none;padding:10px max(18px,calc((100% - 640px) / 2)) 12px;background:var(--black);pointer-events:none}   /* 싸움터 위에 따로 자리를 잡아, 싸움터를 가리지 않습니다 */
 #lesson .head{display:flex;align-items:center;gap:10px}
 #lesson strong{margin-right:auto;font:900 26px/1.1 var(--display)}
 #lessonNo{color:var(--soft);font-variant-numeric:tabular-nums}
