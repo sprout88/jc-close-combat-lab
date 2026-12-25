@@ -108,3 +108,6 @@ canvas{display:block}
 @media (max-height:560px){#top{height:36px}#tools{min-height:34px}#hud{height:52px}.gauge{height:14px}#hud .big dd{font-size:30px}#hud dd{font-size:24px}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 @container (max-width:880px){#hud{flex-wrap:wrap;height:auto;padding-block:8px}#moves{order:3;flex:1 0 100%;grid-template-columns:repeat(5,1fr)}}
+/* 반격 판정 보기의 막대 색 */
+.legend{margin:6px 0 10px;font-size:15px}.legend i{display:inline-block;width:14px;height:9px;margin:0 3px 0 8px}.legend i:first-child{margin-left:0}
+.legend .wind{background:#8c8c8c}.legend .out{background:#f01414}.legend .back{background:#d0d0d0}.legend .open{background:#1e78ff}

@@ -236,10 +236,11 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
 }
 function ripen(foe, dt) {
   if (foe.after) { foe.after.t += dt; if (foe.stun || foe.act && foe.act.phase !== 'back') foe.after = null; }
+  if (foe.after && foe.open) foe.after.shut = foe.after.t;
   if (!ripeness(foe)[0]) return;
   if (foe.open) { if (reloading(foe)) foe.open = Math.max(foe.open, 0.1); return; }
   openUp(foe);
-  if (foe.after) foe.after.used = true;
+  if (foe.after) Object.assign(foe.after, { used: true, opened: foe.after.t, shut: foe.after.t });   // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
 }
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });
