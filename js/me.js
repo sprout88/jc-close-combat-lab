@@ -167,8 +167,7 @@ const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
   const { me } = fight, { act, after } = foe, far = gapTo(foe), loading = false;   // 재장전하는 팔은 굽어 있어 열리지 않습니다
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
-  if (foe.type === 'gun') {                   // 총 든 적은 늘 총을 겨눠 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간과 재장전하는 동안만 빼고
-    if (reloading(foe)) return [false, '재장전 중'];
+  if (foe.type === 'gun') {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
     if (act?.phase === 'out') return [false, '쏘는 중'];
     if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
     if (far >= reachR()) return [false, `멀음 (${Math.floor(far - reachR()) + 1} 더 가까이)`];

@@ -478,7 +478,7 @@ function moveFoe(foe, dt) {
   foe.flash = Math.max(0, foe.flash - dt);
   foe.shrug = Math.max(0, foe.shrug - dt);
   if (me.shield && !me.shield.lock) foe.level = Math.min(1, foe.level + dt / 0.3);
-  else if (foe.type === 'gun' && !(foe.clip <= 0)) foe.level = Math.min(1, foe.level + dt / 0.3);   // 총 든 적은 늘 팔을 뻗어 총을 겨누고 있습니다
+  else if (foe.type === 'gun') foe.level = Math.min(1, foe.level + dt / 0.3);   // 총 든 적은 재장전할 때도 늘 팔을 뻗어 총을 들고 있습니다
   else if (foe.act?.phase !== 'wind') foe.level = Math.max(0, foe.level - dt / 0.3);
   if (foe.open && !(foe.open = Math.max(0, foe.open - dt))) foe.stretch = null;   // RULES.gape가 지날 때까지 파랗습니다(ripen). 꺼지면 붙잡아 둔 팔도 놓습니다
   if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); foe.reload = foe.shrug = 0; }   // 맞으면 재장전도 처음부터 다시 합니다
