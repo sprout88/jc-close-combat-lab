@@ -12,12 +12,12 @@ function leanTo(o, far, dt, fast = 18, way = o.angle) {   // 보는 쪽(way)으�
   o.lean.x = mix(o.lean.x, Math.cos(way) * far, k);
   o.lean.y = mix(o.lean.y, Math.sin(way) * far, k);
 }
-const PUSH_K = 0.5;                           // 밀려나는 거리의 배율. 모든 밀림(push)에 곱합니다
+const PUSH_K = 0.5, FOE_PUSH_K = 0;           // 밀려나는 거리의 배율. 모든 밀림(push)에 곱합니다. 적은 맞아도 밀려나지 않습니다
 function shoved(o, dt) {
-  const k = easeTo(dt, o.flung ? 17 : 9);     // 발에 맞으면 확 튕겨 나갑니다
+  const k = easeTo(dt, o.flung ? 17 : 9), far = o === fight.me ? PUSH_K : FOE_PUSH_K;     // 발에 맞으면 확 튕겨 나갑니다
   if (Math.hypot(o.push.x, o.push.y) < 1) o.flung = false;
-  o.x += o.push.x * k * PUSH_K;
-  o.y += o.push.y * k * PUSH_K;
+  o.x += o.push.x * k * far;
+  o.y += o.push.y * k * far;
   o.push.x *= 1 - k;
   o.push.y *= 1 - k;
 }
