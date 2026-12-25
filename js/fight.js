@@ -50,7 +50,7 @@ const applyView = () => Object.assign(fight, play.mode === 'lab' ? view : VIEW);
 const play = {                                // 지금 하는 놀이(modes.js)
   dev: false, mode: 'lab', room: 0, picked: null, want: null, fresh: false,   // dev는 개발자 모드인지. 'lab' 밸런스 조절, 'tutorial' 튜토리얼, 'rooms' 교전 테스트, 'endless' 무한 전투, 'motion' 동작 보기. room은 고른 방, picked는 밸런스 조절에서 고른 무기, want는 손이 비면 바꿔 쥘 무기, fresh는 놀이를 막 바꿨는지
   wave: 0, foes: {}, sent: 0, time: 0, calm: 0, banner: 0, over: false, won: false, record: false,
-  lesson: 0, walked: 0, struck: false, seen: [], marks: [], done: 0,   // 튜토리얼: 지금 단계, 걸은 거리, 방금 적을 맞혔는지, 조금 전에 있던 적, 목표마다 해낸 수, 다 해낸 뒤의 시간
+  lesson: 0, walked: 0, struck: false, seen: [], bare: 0, marks: [], done: 0,   // 튜토리얼: 지금 단계, 걸은 거리, 방금 적을 맞혔는지, 조금 전에 있던 적, 쓸 무기가 없던 시간, 목표마다 해낸 수, 다 해낸 뒤의 시간
     // foes는 이번 웨이브의 적, sent는 지금까지 나온 적의 수, calm은 적이 하나도 없던 시간
 };
 const cheating = id => play.mode === 'lab' ? RULES[id] : play.mode === 'tutorial' && id === 'immortal' && !lessonNow().real;   // 무적과 내구도 무한은 밸런스 조절에서만 통합니다. 튜토리얼에서는 마지막 단계 말고는 무적입니다
@@ -103,7 +103,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
     shot: null, raise: null, steady: 0, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
   };
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });
-  Object.assign(play, { fresh: false, want: null, wave: 0, foes: {}, sent: 0, time: 0, calm: 0, banner: 0, over: false, won: false, walked: 0, struck: false, seen: [], marks: [], done: 0 });
+  Object.assign(play, { fresh: false, want: null, wave: 0, foes: {}, sent: 0, time: 0, calm: 0, banner: 0, over: false, won: false, walked: 0, struck: false, seen: [], bare: 0, marks: [], done: 0 });
   placeDecor();
   follow();
   for (const type of Object.entries(lineupNow()).flatMap(([type, k]) => Array(k).fill(type)).sort(() => Math.random() - 0.5)) placeFoe(type);

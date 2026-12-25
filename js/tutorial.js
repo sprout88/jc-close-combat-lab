@@ -3,7 +3,7 @@
 /* 단계마다 정해진 적이 나오고, 목표(goals)를 모두 해내면 다음 단계로 넘어갑니다. 먼저 움직이거나 때려야 시작되므로, 그동안 설명을 읽습니다.
    목표의 is는 지금 그 일이 일어나고 있는지이고, 아니었다가 그렇게 될 때마다 한 번으로 셉니다. 손에 익도록 TRIES번씩 하고, need가 있으면 그만큼입니다.
    calm이면 적이 공격하지 않고, 아니면 한 명씩만 덤빕니다. real(마지막 단계)이 아니면 맞아도 체력이 줄지 않습니다.
-   쓰러지거나 무기를 뺏겨 모자란 적은 곧 다시 나와서, 이어서 해 볼 수 있습니다(refill). */
+   쓰러지거나 무기를 뺏겨 모자란 적은 곧 다시 나와서, 이어서 해 볼 수 있습니다(refill). tool은 들고 시작하는 무기이고, 부러지거나 놓치면 새것을 쥐여 줍니다(rearm). */
 const TRIES = 10;
 const locked = () => !!fight.me.shield?.lock, hugging = () => !!fight.me.shield && !fight.me.shield.lock && fight.me.shield.t > SHIELD.pull;
 const missed = () => fight.foes.some(f => f.after && !f.after.struck), allDown = () => !alive(), flowing = kind => fight.me.flow?.kind === kind;
@@ -25,6 +25,10 @@ const LESSONS = [
     goals: [{ key: 'Q', label: '적들을 물러나게 하기', is: () => !!fight.me.kick && fight.foes.some(f => f.scared > 0) }] },
   { title: '무기 뺏기', text: '무기를 든 적의 파란 팔에 F를 누르면 그 무기를 뺏습니다. 바닥에 떨어진 무기도 F로 줍습니다. 칼을 쥐면 클릭이 긋기와 찌르기가 됩니다.', foes: { knife: 2 },
     goals: [{ key: 'F', label: '칼 뺏기', is: () => flowing('wrench') }, { key: '클릭', label: '칼로 맞히기', is: () => play.struck && fight.me.tool === 'dagger' }] },
+  { title: '몽둥이', text: '넓게 휘두르니 뒤로 물러나거나 안쪽으로 파고들어 피하세요. 내가 쥐면 한 번에 여럿을 맞힙니다. 맞힐 때마다 닳아서, 마우스 둘레의 고리가 다 비면 부러집니다.', tool: 'bat', foes: { bat: 2 },
+    goals: [{ key: 'WASD', label: '휘두르기 피하기', is: missed }, { key: '클릭', label: '휘둘러 맞히기', is: () => play.struck && !!fight.me.swing }, { key: '클릭', label: '파란 팔에 반격하기', is: () => flowing('kali') }] },
+  { title: '일본도', text: '멀리서 곧게 내려칩니다. 좁으니 옆으로 비키고, 바짝 붙어도 맞지 않습니다. 내가 쥐면 한 번에 한 명을 베어 쓰러뜨립니다. 몽둥이처럼 닳습니다.', tool: 'katana', foes: { katana: 2 },
+    goals: [{ key: 'WASD', label: '내려치기 피하기', is: missed }, { key: '클릭', label: '내려쳐 베기', is: () => play.struck && !!fight.me.swing }, { key: '클릭', label: '파란 팔의 손목 베기', is: () => fight.me.duel?.kind === 'kote' }] },
   { title: '권총', text: '총구가 따라오다가 멈추면 곧 쏩니다. 멈춘 순간 옆으로 벗어나세요. 쏜 뒤의 파란 팔에 F를 누르면 총을 뺏습니다.', foes: { gun: 1 },
     goals: [{ key: 'WASD', label: '총알 피하기', is: missed }, { key: 'F', label: '총 뺏기', is: () => flowing('snatch') }, { key: '클릭', label: '쏘기', is: () => fight.me.shot?.t < 0.1 }] },
   { title: '실전', text: '이제 맞으면 체력이 줄고, 둘씩 덤빕니다. 배운 것을 섞어 세 명을 모두 쓰러뜨리세요.', foes: { fist: 3 }, real: true,
@@ -34,7 +38,7 @@ const LESSON = { rest: 1.8, again: 1, idle: 1 };   // 다 해내고 다음 단�
 const lessonNow = () => LESSONS[play.lesson];
 const tried = i => play.marks[i]?.n ?? 0, met = ({ need = TRIES }, i) => tried(i) >= need;
 function runLesson(dt) {
-  const { goals, foes, real } = lessonNow(), { me } = fight;
+  const { goals, foes, tool, real } = lessonNow(), { me } = fight;
   if (play.done) {                            // 하던 동작이 끝나면 넘어갑니다
     play.done += dt;
     if (play.done > LESSON.rest && !holding()) play.lesson < LESSONS.length - 1 ? pickLesson(play.lesson + 1) : finish(true);
@@ -51,6 +55,16 @@ function runLesson(dt) {
   });
   if (goals.every(met)) { play.done = dt; return; }
   if (foes && !real) refill(foes, dt);
+  if (tool) rearm(tool, dt);
+}
+function rearm(tool, dt) {
+  const { me } = fight;
+  play.bare = me.tool !== tool || me.rounds <= 0 ? play.bare + dt : 0;
+  if (play.bare < LESSON.again || holding() || me.shield || acting()) return;
+  play.bare = 0;
+  me.tool = null;
+  play.want = { tool };
+  takeTool();
 }
 function refill(foes, dt) {                   // 단계에 필요한 적이 모자라면 채웁니다. 무기를 뺏겨 할 일이 없는 적은 하나만 남깁니다
   const count = type => fight.foes.filter(f => f.type === type && !f.dead).length, short = Object.entries(foes).filter(([type, n]) => count(type) < n);

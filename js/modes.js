@@ -32,7 +32,7 @@ const alive = () => fight.foes.filter(f => !f.dead).length;
 const clock = t => t < 60 ? `${(Math.floor(t * 10) / 10).toFixed(1)}초` : `${Math.floor(t / 60)}분 ${(Math.floor(t % 60 * 10) / 10).toFixed(1).padStart(4, '0')}초`;
 const crowd = foes => Object.entries(foes).filter(([, n]) => n).map(([type, n]) => `${FOES[type].name} ${n}`).join(' · ');
 const lineupNow = () => play.mode === 'lab' ? LINEUP : play.mode === 'rooms' ? ROOMS[play.room].foes : play.mode === 'tutorial' ? lessonNow().foes ?? {} : {};
-const startTool = () => play.mode === 'lab' ? play.picked : play.mode === 'rooms' ? ROOMS[play.room].tool ?? null : null;
+const startTool = () => play.mode === 'lab' ? play.picked : play.mode === 'rooms' ? ROOMS[play.room].tool ?? null : play.mode === 'tutorial' ? lessonNow().tool ?? null : null;
 const rushNow = () => play.mode === 'tutorial' && !lessonNow().real ? (lessonNow().calm ? 0 : 1) : RULES.rush + (play.mode === 'endless' ? Math.min(WAVES.extra, Math.floor(play.wave / WAVES.harder)) : 0);
 
 /* ───────── 진행 ───────── */
