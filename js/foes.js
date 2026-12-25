@@ -157,7 +157,7 @@ const loaded = () => RULES.endless || fight.me.rounds > 0;
 function shoot() {
   const me = fight.me;
   if (!loaded()) { sound.dry(); return; }
-  const lock = me.shield?.lock, over = lock ? lockGun() : me.shield && shieldGun(), angle = over ? over.angle : me.angle, from = lock ? polar(over.at, angle, -GUN.hold) : over ? over.at : chestOf(me), tip = (over && !lock ? 0 : GUN.hold + CANT * cantOf(me)) + MUZZLE, b = polar(from, angle, tip);   // 붙잡은 적의 어깨 너머로 쏠 때는 총을 쥔 손에서부터 나갑니다
+  const lock = me.shield?.lock, over = lock ? lockGun() : me.shield && shieldGun(), angle = over ? over.angle : me.angle, back = lock && dist(chestOf(me), over.at), from = lock ? polar(over.at, angle, -back) : over ? over.at : chestOf(me), tip = (lock ? back : over ? 0 : GUN.hold + CANT * cantOf(me)) + MUZZLE, b = polar(from, angle, tip);   // 붙잡은 적의 어깨 너머로 쏠 때는 총을 쥔 손에서부터 나갑니다
   if (!RULES.endless) me.rounds--;
   Object.assign(me, { shot: { t: 0, tilt: tiltNow() }, raise: null });
   sparkAt(b, angle, 5, COLOR.orange);

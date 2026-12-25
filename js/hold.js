@@ -384,7 +384,17 @@ function jabHit() {                           // 모두 움직인 뒤에, 주먹
 }
 /* 총을 쥐고 붙들기: 한 손으로 팔을 꺾어 붙든 채, 다른 손의 총으로 마우스 쪽 어디든 쏩니다. 붙든 적 쪽이면 머리에 대고 쏩니다(close). 빈 총은 내려 쥐었다가 주먹처럼 내리칩니다(low).
    다시 Q를 누르면 바깥쪽에서 관자놀이에 총구를 대고 쏴서 끝냅니다(pressOn). 빈 총이면 세게 내리칩니다. */
-const LOCK_GUN = { hold: 54, gap: 4, from: 0.6 };   // 가슴에서 총 쥔 손까지의 거리, 붙든 적의 머리와 총구 사이, 끝낼 때 비스듬히 대는 각도
+const LOCK_GUN = { arm: 70, near: 56, gap: 4 };   // 곧게 뻗은 팔의 어깨에서 손까지의 길이, 붙든 적의 머리에 댈 때의 길이, 그 머리와 총구 사이
+const gunShoulder = side => polar(chestOf(fight.me), fight.me.angle + TAU / 4, side * 24);
+function armOut(side, aim) {                  // 팔을 곧게 뻗은 손의 자리. 겨눈 줄은 가슴을 지나므로, 그 줄 위에서 어깨까지가 팔 길이인 곳입니다
+  const chest = chestOf(fight.me), way = side * 24 * Math.sin(aim - fight.me.angle);
+  return polar(chest, aim, way + Math.sqrt(LOCK_GUN.arm ** 2 - 24 ** 2 + way ** 2));
+}
+function armTo(side, head, room) {            // 총구를 머리에 대되 팔은 곧게 뻗은 손의 자리. 가까워서 그대로는 팔이 굽으므로, 바깥쪽으로 뻗어 비스듬히 댑니다
+  const shoulder = gunShoulder(side), far = dist(shoulder, head), { near } = LOCK_GUN;
+  const bow = Math.acos(clamp((near ** 2 + far ** 2 - room ** 2) / (2 * near * far), -1, 1));
+  return polar(shoulder, aimAt(shoulder, head) + side * bow, near);
+}
 const PRESS = { raise: 0.17, fire: 0.24, end: 0.4 };   // 총구를 대는 때, 쏘는 때, 손을 놓는 때
 function aimLock(dt) {                        // 총 쥔 손이 마우스를 따라갑니다. dt가 없으면 바로 겨눕니다
   const { me } = fight, s = me.shield, { way, own } = towards(s.lock.side), k = dt ? easeTo(dt, 20) : 1;
@@ -394,14 +404,14 @@ function aimLock(dt) {                        // 총 쥔 손이 마우스를 따
 }
 function lockGun() {                          // 붙든 채 총을 쥔 손의 자리와 총의 방향
   const { me } = fight, s = me.shield, { side } = s.lock, { aim = me.angle, close = 0, low = 0, snap = 0 } = s, chest = chestOf(me), head = foeHead(s.foe), room = MUZZLE + HEAD_R * s.foe.size + LOCK_GUN.gap;
-  const out = polar(chest, aim, LOCK_GUN.hold), goal = pointer.at && vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom), fine = !pointer.touch && pointer.seen && dist(goal, me) > 130 ? clamp(bend(aim, aimAt(out, goal)), -0.3, 0.3) : 0;
-  const side0 = polar(chest, me.angle + side * TAU / 4, 36), near = aimAt(side0, head);
-  const ready = { at: blend(blend(out, polar(head, near, -room), close), side0, low), angle: turnTo(turnTo(aim + fine, near, close), me.angle - side * 0.3, low) };
+  const out = armOut(side, aim), goal = pointer.at && vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom), fine = !pointer.touch && pointer.seen && dist(goal, me) > 130 ? clamp(bend(aim, aimAt(out, goal)), -0.3, 0.3) : 0;
+  const side0 = polar(chest, me.angle + side * TAU / 4, 36), touch = armTo(side, head, room), near = aimAt(touch, head);
+  const ready = { at: blend(blend(out, touch, close), side0, low), angle: turnTo(turnTo(aim + fine, near, close), me.angle - side * 0.3, low) };
   if (s.how === slugOn) return { at: slugFist(s), angle: turnTo(ready.angle, aimAt(slugFist(s), head), Math.min(1, snap / SLUG.wind)) };
   if (s.jab) { const p = jabOut(s.jab); return { at: jabFist(s.jab, p), angle: turnTo(ready.angle, s.jab.way, Math.min(1, p * 1.5)) }; }
   if (s.how !== pressOn) return ready;
-  const way = me.angle - side * LOCK_GUN.from, k = Ease.cubicOut(Math.min(1, snap / PRESS.raise));
-  return { at: blend(ready.at, polar(head, way, -room + LOCK_GUN.gap), k), angle: turnTo(ready.angle, way, k) };
+  const press = armTo(side, head, room - LOCK_GUN.gap), way = aimAt(press, head), k = Ease.cubicOut(Math.min(1, snap / PRESS.raise));
+  return { at: blend(ready.at, press, k), angle: turnTo(ready.angle, way, k) };
 }
 function bang(angle, at) {                    // 붙든 적의 머리에 대고 쏩니다
   const { me } = fight, { foe } = me.shield, head = foeHead(foe);
@@ -424,15 +434,15 @@ function shootLocked() {
   killHeld();
 }
 function pressOn(dt) {
-  const { me } = fight, s = me.shield, { foe } = s, { side } = s.lock, before = s.snap, now = (s.snap += dt), way = me.angle - side * LOCK_GUN.from;
+  const { me } = fight, s = me.shield, { foe } = s, { side } = s.lock, before = s.snap, now = (s.snap += dt);
   if (!before) sound.drag();
-  if (before < PRESS.fire && now >= PRESS.fire) bang(way, lockGun().at);
-  if (now >= PRESS.fire) foe.lean = polar(foe.lean, way, 12 * Ease.cubicOut(Math.min(1, (now - PRESS.fire) / 0.08)));
+  if (before < PRESS.fire && now >= PRESS.fire) { const { at, angle } = lockGun(); s.shotWay = angle; bang(angle, at); }
+  if (now >= PRESS.fire) foe.lean = polar(foe.lean, s.shotWay, 12 * Ease.cubicOut(Math.min(1, (now - PRESS.fire) / 0.08)));
   if (now < PRESS.end) return;
   const { at, angle } = lockGun();
   Object.assign(me, { shield: null, hurl: { t: 0, lean: 8, loose: -side, edge: angle - me.angle, from: { [side]: inBody(me, at), [-side]: s.grip } } });
   foe.caught = false;
-  drop(foe, 'shot', way);
+  drop(foe, 'shot', s.shotWay);
   fight.bodies.at(-1).fling = SLUG.fling;
 }
 /* 붙든 적이 내 주먹이나 칼에 맞은 것. 맨손과 몽둥이는 한 대만큼, 단검은 반, 일본도는 한 번에 끝입니다. */
