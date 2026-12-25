@@ -131,9 +131,25 @@ function theirHands(o, chest, hands) {
     hands[side] = beside(chest, o.angle, 60 + tremble, side * (24 + shake));
     if (!lameOn(o, -side)) hands[-side] = beside(chest, o.angle, 42 + tremble, side * (18 + shake));
   }
-  if ((o.wound || o.lodged) && !o.act && !o.stun && o.type !== 'katana') {   // 피 흘리는 동안: 무기를 쥐지 않은 손으로 베인 곳이나 꽂힌 칼을 부여잡고 떱니다
-    const side = -o.hand, shake = Math.sin((o.wound?.t ?? o.lodged.t) * 40) * 1.4;
-    if (!lameOn(o, side)) hands[side] = o.lodged ? polar(lodgeSpot(o), o.lodged.angle + Math.PI, 6 + shake) : beside(chest, o.angle, 14 + shake, side * 3);
+  if (o.lodged && o.type !== 'katana') {      // 꽂힌 칼: 아파할 때와 뽑을 때의 손이 다릅니다
+    const side = -o.hand, { t, angle } = o.lodged, spot = lodgeSpot(o), out = angle + Math.PI;
+    if (!lameOn(o, side)) {
+      if (t < LODGE.grip) {                     // 아파하기: 칼 둘레를 손바닥으로 감싸 누르고, 무기 쥔 손도 가슴께로 당겨 웅크린 채 크게 들썩입니다
+        const heave = Math.sin(t * 9) * 3, shake = Math.sin(t * 43) * 1.2;
+        hands[side] = polar(polar(spot, out, 4 + heave * 0.3), out + side * TAU / 4, 12 + shake);
+        if (!lameOn(o, -side) && !o.def.tool) hands[-side] = lerp(hands[-side], beside(chest, o.angle, 20 + heave, -side * 16), 0.6);   // 무기를 쥔 손은 그대로 둡니다
+      } else {                                  // 뽑기: 자루를 움켜쥐고 으윽 힘주며 부들부들 떨면서 조금씩 빼냅니다
+        const strain = Math.sin(t * 70) * 1.6;
+        hands[side] = polar(hiltAt(o), out, 5 + strain);
+      }
+    }
+  } else if (o.wound && !o.act && !o.stun && o.type !== 'katana') {   // 피 흘리는 동안: 무기를 쥐지 않은 손으로 베인 곳을 부여잡고 떱니다
+    const side = -o.hand, shake = Math.sin(o.wound.t * 40) * 1.4;
+    if (!lameOn(o, side)) hands[side] = beside(chest, o.angle, 14 + shake, side * 3);
+  }
+  if (o.toss > 0 && !lameOn(o, -o.hand)) {    // 뽑은 칼을 어깨 너머 뒤로 휙 던진 손
+    const k = Math.sin(Math.PI * (1 - o.toss / LODGE.toss));
+    hands[-o.hand] = lerp(hands[-o.hand], beside(chest, o.angle, -26, -o.hand * 30), k);
   }
   if (o.shrug > 0) for (const side of [-1, 1]) if (o.type === 'fist' && !o.act || o.type !== 'katana' && side !== o.hand) hands[side] = blend(hands[side], beside(chest, o.angle, 42, side * 52), shrugOf(o));   // 때리거나 무기를 쥔 손은 빼고 뿌리칩니다
   return hands;
@@ -440,7 +456,7 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   sized(ctx, o, () => {
     for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
     if (o.lodged) {                           // 가슴에 꽂힌 내 칼. 자루만 보입니다
-      const at = lodgeSpot(o);
+      const at = hiltAt(o);
       ctx.save();
       ctx.translate(at.x, at.y);
       ctx.rotate(o.lodged.angle + 0.3);
