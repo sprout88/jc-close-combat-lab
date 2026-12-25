@@ -45,12 +45,12 @@ function myFist(p) {
    팔이 파란 적은 언제나 한 번에 죽습니다(sever). */
 const cutOf = foe => Math.ceil(foe.full / 2);
 const fatal = foe => foe.open > 0 || foe.hp <= cutOf(foe);
-function stabNow() {                          // 지금 손을 뻗으면 처음 닿는 적이 그 한 번에 죽는지. 때리면서 숙이는 만큼은 더 닿습니다. 찌르는 꼴마다 길이 조금씩 달라서, 살짝 스칠 자리는 세지 않고 넓게 긋게 둡니다(sure)
+function stabNow() {                          // 지금 손을 뻗으면 처음 닿는 적이 그 한 번에 죽는지. 찌르는 꼴마다 길이 조금씩 달라서, 살짝 스칠 자리는 세지 않고 넓게 긋게 둡니다(sure)
   const { me } = fight, { hand } = me, near = fight.foes.filter(f => !f.caught && dist(me, f) < 190), sure = HEAD_R - 9;
   let foe = null;
   me.hand = 1;
   for (let i = 1; i <= 12 && near.length && !foe; i++) {
-    const at = polar(myFist(i / 12), me.angle, i * 0.6), angle = steelAngle(i / 12);
+    const at = myFist(i / 12), angle = steelAngle(i / 12);
     foe = near.find(f => f.open && (touchesArm(at, f) || bladeOnArm(at, angle, f))) ?? near.find(f => dist(at, foeHead(f)) < FIST_R + sure * f.size || touchesTool(foeHead(f), 'blade', at, angle, HELD_SCALE, sure));
   }
   me.hand = hand;
