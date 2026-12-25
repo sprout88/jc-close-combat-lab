@@ -445,10 +445,10 @@ function drawFist({ x, y }, fill) {          // 테는 바깥쪽에만 또렷하
   ctx.lineWidth = 2.2;
   ctx.stroke(disc(x, y, FIST_R + 1.1));
 }
-/* 적의 체력: 머리 안의 검은 원입니다. 넷을 버티면 반지름이 4r이었다가, 깎일 때마다 3r, 2r, 1r로 작아지고 그만큼 하얗게 빕니다. 다 찼으면 머리가 온통 검습니다.
+/* 체력: 머리 안의 원입니다. 적은 검은 원, 나는 주황 원입니다. 넷을 버티면 반지름이 4r이었다가, 깎일 때마다 3r, 2r, 1r로 작아지고 그만큼 하얗게 빕니다. 다 찼으면 머리가 온통 그 색입니다.
    방금 깎인 만큼은 옅은 빨강으로 켜졌다가(WOUND) 하얘집니다. 머리의 테두리는 늘 남습니다. */
 const LIFE = { r: 17, sore: '#ff7a7a' };   // 다 찬 원의 반지름, 방금 깎인 자리의 색
-function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }) {
+function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }, color) {
   const circle = (n, color, alpha) => {
     if (n <= 0) return;
     ctx.globalAlpha = alpha;
@@ -457,14 +457,15 @@ function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }) {
   if (hp >= full && shown <= hp) return;
   circle(full, pen.paper, 1);
   if (shown > hp) circle(shown, LIFE.sore, Math.min(1, sore / WOUND.fade));
-  circle(hp, COLOR.ink, 1);
+  circle(hp, color, 1);
   ctx.globalAlpha = 1;
 }
 function drawHead(o) {
-  const head = headOf(o);
-  sized(ctx, o, () => paint(ctx, disc(head.x, head.y, HEAD_R), o === fight.me ? (o.flash ? COLOR.red : COLOR.orange) : o.flash || o.dead ? COLOR.dead : COLOR.ink, 6.5));
-  if (o === fight.me) return;
-  if (!o.dead) sized(ctx, o, () => drawLife(o, head));
+  const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead;
+  sized(ctx, o, () => {
+    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash || o.dead ? hit : color, 6.5);
+    if (!o.dead) drawLife(o, head, color);
+  });
 }
 
 function drawSlash([back, front], way) {      // 등이나 가슴에 비스듬히 그어진 상처. 몸이 갈라져 보이지 않게 몸통 가장자리까지는 닿지 않고, 양 끝이 뾰족합니다
@@ -794,10 +795,6 @@ function hud() {
   const { me } = fight;
   showMoves();
   for (const [act, tool, name] of [['knife', 'dagger', '칼'], ['katana', 'katana', '일본도'], ['bat', 'bat', '몽둥이'], ['pistol', 'pistol', '권총']]) put(document.querySelector(`[data-act=${act}]`), `${name} ${me.tool === tool ? '넣기' : '들기'}`);
-  vary($('hpBar'), '--k', me.hp / ME.hp);
-  vary($('hpBar'), '--n', ME.hp);
-  $('hpBar').classList.toggle('low', me.hp <= 1);
-  put($('hp'), `${me.hp}/${ME.hp}`);
   const sword = me.tool === 'katana';
   $('ammo').parentElement.hidden = me.tool !== 'pistol' && !sword;
   put($('ammo').previousElementSibling, broken() ? '부러짐' : sword ? '내구도' : '총탄');

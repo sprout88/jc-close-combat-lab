@@ -74,7 +74,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
   const { w, h } = ring(), kept = fight.me && !fight.lost ? fight.me : null;
   clearFx();
   fight.me = {
-    ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, size: 1,
+    ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, full: ME.hp, size: 1,
     tool: kept?.tool ?? null, rounds: kept?.rounds ?? 0,   // 쥔 무기('dagger', 'katana', 'bat', 'pistol')와 거기 남은 총탄이나 내구도
     hand: 1, leg: 1, sweep: 1, queued: false,   // 다음에 내지를 손과 발과 휘두를 쪽, 하던 것이 끝나면 나갈 것
     blow: null, kick: null, swing: null, pitch: null, hurl: null,   // 손발을 뻗거나 거두는 동작

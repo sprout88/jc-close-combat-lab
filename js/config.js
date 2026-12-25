@@ -12,7 +12,6 @@ const easeTo = (dt, rate) => 1 - Math.exp(-rate * dt);   // 남은 거리를 이
 
 // 화면의 글자와 값은 달라졌을 때만 고칩니다
 const put = (el, text) => { if (el.textContent !== String(text)) el.textContent = text; };
-const vary = (el, key, v) => { if (el.style.getPropertyValue(key) !== String(v)) el.style.setProperty(key, v); };
 
 function remember(key, value) {
   try { localStorage.setItem(key, value); } catch {}
@@ -35,7 +34,7 @@ const Ease = {
 
 /* ───────── 색 ─────────
    흑백이 기본이고, 색은 뜻이 있을 때만 씁니다.
-   주황은 나, 빨강은 위험(때리려는 주먹과 무기, 바닥난 체력), 파랑은 기회(지금 반격할 수 있는 팔)입니다. */
+   주황은 나, 빨강은 위험(때리려는 주먹과 무기, 방금 깎인 체력), 파랑은 기회(지금 반격할 수 있는 팔)입니다. */
 const DAY = {                                 // 흰 종이에 먹. dead는 쓰러진 사람, grey는 맞은 상대, limb와 mine은 판정이 없는 적과 나의 몸통과 팔다리입니다
   ink: '#2e2e2e', white: '#ffffff', dead: '#b9b9b9', grey: '#8c8c8c', limb: '#8f8f8f', mine: '#ff9a1f',
 };

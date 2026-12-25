@@ -82,12 +82,12 @@ function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 �
 const stopped = () => fight.away || fight.tuning || !fight.on;
 const WOUND = { time: 0.7, fade: 0.3 };       // 깎인 자리가 켜져 있는 시간과, 그 끝에 꺼지는 시간
 function runWounds(dt) {                      // 이어서 맞으면 그동안 깎인 만큼이 모두 켜져 있습니다
-  for (const foe of fight.foes) {
-    if (foe.hp < (foe.last ?? foe.full)) foe.sore = WOUND.time;
-    else foe.sore = Math.max(0, (foe.sore ?? 0) - dt);
-    foe.last = foe.hp;
-    if (!foe.sore || foe.hp > foe.shown) foe.shown = foe.hp;
-    else foe.shown ??= foe.full;
+  for (const o of [fight.me, ...fight.foes]) {
+    if (o.hp < (o.last ?? o.full)) o.sore = WOUND.time;
+    else o.sore = Math.max(0, (o.sore ?? 0) - dt);
+    o.last = o.hp;
+    if (!o.sore || o.hp > o.shown) o.shown = o.hp;
+    else o.shown ??= o.full;
   }
 }
 function tickFight(dt) {
