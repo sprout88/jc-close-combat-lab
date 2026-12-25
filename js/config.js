@@ -35,11 +35,11 @@ const Ease = {
 /* ───────── 색 ─────────
    흑백이 기본이고, 색은 뜻이 있을 때만 씁니다.
    주황은 나, 빨강은 위험(때리려는 주먹과 무기, 방금 깎인 체력), 파랑은 기회(지금 반격할 수 있는 팔)입니다. */
-const DAY = {                                 // 흰 종이에 먹. dead는 쓰러진 사람, grey는 맞은 상대, limb와 mine은 판정이 없는 적과 나의 몸통과 팔다리입니다
-  ink: '#2e2e2e', white: '#ffffff', dead: '#b9b9b9', grey: '#8c8c8c', limb: '#8f8f8f', mine: '#ff9a1f',
+const DAY = {                                 // 흰 종이에 먹. dead는 쓰러진 사람, grey는 맞은 상대, limb와 mine은 판정이 없는 적과 나의 몸통과 팔다리, wood와 plank는 배경의 상자와 병입니다
+  ink: '#2e2e2e', white: '#ffffff', dead: '#b9b9b9', grey: '#8c8c8c', limb: '#8f8f8f', mine: '#ff9a1f', wood: '#e2e2e2', plank: '#d2d2d2',
 };
 const NIGHT = {                               // 검은 종이에 분필
-  ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c', limb: '#8c8c8c', mine: '#d97800',
+  ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c', limb: '#8c8c8c', mine: '#d97800', wood: '#262626', plank: '#343434',
 };
 const BRICK = { face: '#4f8a7b', edge: '#33594f' };   // 벽과 그 안쪽 모서리. 둘레의 검은 띠와도, 뜻이 있는 색들과도 헷갈리지 않는 청록입니다. 뒤집어도 그대로입니다
 const COLOR = { ...DAY, orange: '#ff8c00', red: '#f01414', blue: '#1e78ff' };   // 싸움터를 그릴 때 쓰는 지금의 색
