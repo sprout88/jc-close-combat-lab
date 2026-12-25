@@ -125,7 +125,7 @@ function theirHands(o, chest, hands) {
     const v = pullOf(o), p = o.act?.phase === 'out' ? (v + 1) / 2 : Math.max(0, v), far = v < 0 && o.act.phase === 'wind' ? mix(44, 54, -v) : o.act?.phase === 'out' ? 54 : 44;
     hands[-o.hand] = beside(chest, o.angle, mix(far, 2, p), -o.hand * mix(9, 30, p));
   }
-  for (const side of [-1, 1]) if (lameOn(o, side)) hands[side] = beside(chest, o.angle, 4, side * 32);   // 다친 팔은 옆에 축 늘어집니다
+  for (const side of [-1, 1]) if (lameOn(o, side)) { const d = o.drag?.[side]; hands[side] = d ? polar(o, aimAt(o, d), dist(o, d) / o.size) : beside(chest, o.angle, 4, side * 32); }   // 다친 팔은 바닥에 늘어져 질질 끌려옵니다(dragArms)
   if (o.lame && o.pain > 0) {                 // 아파하는 동안: 방금 다친 팔을 가슴께로 끌어안고, 성한 손이 있으면 움켜쥔 채 부들부들 떱니다
     const side = o.lame.last, shake = Math.sin(o.pain * 47) * 2.2;
     hands[side] = beside(chest, o.angle, 18 + shake, side * 22);

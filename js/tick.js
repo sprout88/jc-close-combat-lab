@@ -113,7 +113,7 @@ function tickFight(dt) {
   moveMe(dt);
   scavenge();
   if (!fight.lost) direct(dt);
-  for (const foe of [...fight.foes]) moveFoe(foe, dt);
+  for (const foe of [...fight.foes]) { moveFoe(foe, dt); dragArms(foe); }
   spread();
   punchHit();
   jabHit();

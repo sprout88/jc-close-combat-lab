@@ -342,6 +342,16 @@ function lame(foe, side, cut = false) {       // last는 방금 다친 팔
   if (cut) foe.bleed ||= 0.001;
   if (foe.hand === side) foe.hand = -side;
 }
+const DRAG = { root: 24, far: 46 };           // 다친 팔: 어깨가 몸 가운데에서 떨어진 거리, 어깨에서 손까지 다 펴진 길이
+function dragArms(foe) {                      // 다친 손은 시체의 발처럼 바닥에 남아 있다가, 팔이 다 펴지면 그제야 질질 끌려옵니다
+  if (!foe.lame || foe.down) return;
+  foe.drag ??= {};
+  for (const side of [-1, 1]) {
+    if (!lameOn(foe, side)) continue;
+    const root = polar(foe, foe.angle + side * TAU / 4, DRAG.root * foe.size), far = DRAG.far * foe.size, hand = foe.drag[side] ?? polar(root, foe.angle, 8 * foe.size);
+    foe.drag[side] = dist(root, hand) > far ? polar(root, aimAt(root, hand), far) : hand;
+  }
+}
 function hurtArm(foe, side, way, forever = false) {   // 팔을 다쳐 놓아준 적. 쥐고 있던 무기는 멀리 튕겨 나가고, 비틀거리며 조금 밀려납니다
   knockAway(foe);
   lame(foe, side, forever);
