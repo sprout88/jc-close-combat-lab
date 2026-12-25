@@ -118,7 +118,7 @@ const shove = (o, angle, far) => Object.assign(o, { lean: polar(o.lean, angle + 
 const RAISE = 0.26;                           // 꺼내거나 주운 총을 허리에서 들어 겨누는 시간
 const aimed = foe => weaponOf({ ...foe, act: { phase: 'out' } }, -1);   // 다 겨눈 총
 function fire(foe) {
-  const { b, angle } = aimed(foe), from = vec(foe.x, foe.y), tip = dist(from, b), far = wallAt(from, angle);   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
+  const { b, angle } = aimed(foe), from = vec(foe.x, foe.y), tip = dist(from, b), wall = wallAt(from, angle), block = potIn(from, angle, wall, foe.def.r), far = block?.far ?? wall;   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
   const ray = (at, till = far, size = 1) => rayHit(from, angle, till, foe.def.r, at, size), trail = end => { if (end > tip) trailAt(b, polar(from, angle, end), COLOR.red); };
   foe.clip--;
   foe.act.tilt = tiltNow();
@@ -134,6 +134,7 @@ function fire(foe) {
   }
   trail(hit ?? far);
   if (hit !== null) foe.act.struck = takeHit(angle, foe.def.hurt);
+  else if (block) chipPot(block.pot, angle);  // 화분이 대신 맞습니다
   else sparkAt(polar(from, angle, far), angle + Math.PI, 5, COLOR.grey);
 }
 /* 재장전: 적은 clip발을 쏘면 그 자리에 서서, 빈 탄피를 털어 내고, 허리에서 새 탄창을 꺼내 끼우고, 슬라이드를 당깁니다. 그동안 쏘지 못합니다. 때는 모두 reload에 대한 비율입니다. 탄피는 보이기만 합니다 */
@@ -161,10 +162,12 @@ function shoot() {
   spendShot();
   sparkAt(b, angle, 5, COLOR.orange);
   sound.shot();
-  let far = wallAt(from, angle), foe = null;   // 가슴에서부터 살펴서, 총구보다 가까이 붙은 적도 맞습니다
+  const block = potIn(from, angle, wallAt(from, angle), GUN.r);
+  let far = block?.far ?? wallAt(from, angle), foe = null;   // 가슴에서부터 살펴서, 총구보다 가까이 붙은 적도 맞습니다
   for (const f of fight.foes) if (!f.caught) { const hit = rayHit(from, angle, far, GUN.r, foeHead(f), f.size); if (hit !== null) { far = hit; foe = f; } }   // 가장 가까운 한 명만 맞습니다
   const end = polar(from, angle, far);
   if (far > tip) trailAt(b, end, COLOR.orange);
+  if (!foe && block) { chipPot(block.pot, angle); return; }
   if (!foe) { sparkAt(end, angle + Math.PI, 5, COLOR.grey); return; }
   const wound = headOf(foe);
   foe.open = 0;
@@ -225,7 +228,7 @@ function landItem({ x, y, angle, spin = 0, tool, rounds }) {
 /* ───────── 적의 움직임 ───────── */
 // 가는 길을 막은 적이 있으면 그 둘레로 돌아가는 방향. 한번 정한 쪽으로 끝까지 돕니다
 function around(foe, go, dt) {
-  const ahead = fight.foes.filter(o => o !== foe && dist(foe, o) < between(foe, o) + 16 && Math.cos(aimAt(foe, o) - go) > 0.35).sort((a, b) => dist(foe, a) - dist(foe, b))[0];
+  const ahead = [...fight.foes, ...standing()].filter(o => o !== foe && dist(foe, o) < between(foe, o) + 16 && Math.cos(aimAt(foe, o) - go) > 0.35).sort((a, b) => dist(foe, a) - dist(foe, b))[0];
   if (!ahead) { foe.round = 0; foe.stuck = Math.max(0, foe.stuck - dt); return go; }
   const to = aimAt(foe, ahead);
   foe.round ||= Math.sin(go - to) < 0 ? -1 : 1;
@@ -412,6 +415,7 @@ function moveFoe(foe, dt) {
   }
   for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(foe, was, o, between(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다
   stopAt(foe, was, me, gapOf(foe));
+  if (!foe.fly) for (const pot of standing()) stopAt(foe, was, pot, between(foe, pot));
   fence(foe);
   if (foe.down) { runDown(foe, dt); return; }
   leanTo(foe, foeLean(foe), dt);

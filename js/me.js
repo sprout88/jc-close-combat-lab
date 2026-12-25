@@ -85,6 +85,7 @@ function moveMe(dt) {
   me.y += me.vy * dt;
   if (me.push.x || me.push.y) shoved(me, dt);
   for (const foe of fight.foes) if (!foe.caught) stopAt(me, was, foe, gapOf(foe));
+  for (const pot of standing()) stopAt(me, was, pot, between(me, pot));
   fence(me);
   if (me.shield) carry(dt);
   me.moved = me.stagger ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 떠밀리는 것은 걸음으로 치지 않습니다

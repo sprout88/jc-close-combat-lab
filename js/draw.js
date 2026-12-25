@@ -582,7 +582,7 @@ function drawTell(foe) {
   const winding = act.phase === 'wind', full = winding ? Ease.cubicIn(clamp(act.t / def.wind[0], 0, 1)) : 1;   // 천천히 차다가 끝에서 확 몰아쳐, 다 차는 순간이 곧 때리는 순간입니다
   if (foe.type === 'gun') {                   // 총알은 줄 전체에 한꺼번에 닿으므로, 줄 전체가 함께 진해집니다. 둘레의 옅은 띠가 조여들어 줄과 하나가 되는 순간 쏩니다
     if (!winding) return;
-    const { b, angle } = aimed(foe), end = polar(b, angle, Math.hypot(HALL.w, HALL.h)), road = [b, end].map(p => ({ a: p, b: p }));
+    const { b, angle } = aimed(foe), block = potIn(foe, angle, Infinity, def.r), end = block ? polar(foe, angle, Math.max(block.far, dist(foe, b))) : polar(b, angle, Math.hypot(HALL.w, HALL.h)), road = [b, end].map(p => ({ a: p, b: p }));
     drawZone(road, mix(3.2, def.r, full), mix(0.1, 0.3, full));
     const locked = act.t >= def.wind[0] - def.lock;   // 총구가 멈추면 줄이 확 진해집니다. 그때 벗어나면 삽니다
     drawZone(road, def.r, locked ? mix(0.8, 1, full) : mix(0.2, 0.5, full));
@@ -730,6 +730,7 @@ function drawFight() {
   if (RULES.guide && !me.down) drawReach();
   drawStains();
   drawShells();
+  drawPots();
   for (const o of fight.bodies) if (!o.toss || o.toss.down) drawBody(o, o.t < DROP_TIME ? COLOR.grey : COLOR.dead);
   if (flat.canvas.width !== canvas.width || flat.canvas.height !== canvas.height) Object.assign(flat.canvas, { width: canvas.width, height: canvas.height });
   for (const o of fight.knives) if (!o.hop) drawItem(o);
