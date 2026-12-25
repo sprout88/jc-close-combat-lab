@@ -458,7 +458,7 @@ function foeLean(foe) {                        // 적이 보는 쪽으로 숙이
   if (foe.type === 'gun') return 6 - Math.max(0, v) * 12;
   return act ? (v < 0 ? v * 10 : v * 26) + 6 : 10;
 }
-const BACKOFF = { near: 28, speed: 160 };     // 머리끼리 이 거리보다 가까우면 적이 물러납니다. 바짝 붙을수록 빠르게
+const BACKOFF = { near: 10, speed: 160 };     // 무기 끝 사거리(def.near)보다 near만큼 안쪽까지만 다가와 있고, 더 가까우면 물러납니다. 깊이 들어올수록 빠르게
 function moveFoe(foe, dt) {
   if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed || foe.wound) bleed(foe, dt); woundOn(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
   if (foe.fly) { flyOn(foe, dt); return; }
@@ -513,8 +513,8 @@ function moveFoe(foe, dt) {
   }
   for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(foe, was, o, between(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다
   keepHead(foe, vec(was.x + foe.lean.x * foe.size, was.y + foe.lean.y * foe.size), foeHead(foe), headOf(me), headRoom(foe));   // 몸은 나를 통과하고 머리만 막힙니다
-  { const gap = dist(foeHead(foe), headOf(me)) - headRoom(foe);   // 머리가 내 머리에 바짝 붙으면 뒷걸음질로 떨어집니다. 때리는 중이거나 내 손에 붙들렸거나 두 팔을 다친 적은 빼고
-    if (gap < BACKOFF.near && foe.act?.phase !== 'out' && !inHands(foe) && !crippled(foe) && !foe.down) { Object.assign(foe, polar(foe, aimAt(me, foe), BACKOFF.speed * (1 - Math.max(0, gap) / BACKOFF.near) * dt)); fence(foe); } }
+  { const gap = def.near - BACKOFF.near - dist(foe, me);   // 자기 무기 끝이 닿는 거리보다 가까우면 뒷걸음질로 그 거리까지 물러납니다. 공격 중이거나 내 손에 붙들렸거나 두 팔을 다친 적은 빼고
+    if (gap > 0 && !foe.act && !inHands(foe) && !crippled(foe) && !foe.down) { Object.assign(foe, polar(foe, aimAt(me, foe), BACKOFF.speed * Math.min(1, gap / 30) * dt)); fence(foe); } }
   fence(foe);
   if (foe.down) { runDown(foe, dt); return; }
   leanTo(foe, foeLean(foe), dt);
