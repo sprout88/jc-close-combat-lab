@@ -331,10 +331,10 @@ function foresee(foe) {
   const time = (def.wind[0] + def.out[0] * (def.arc ? 0.5 : 0.3)) / paceOf(foe);
   return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
 }
-const paceOf = foe => (foe.bleed ? RULES.slow : 1) * (foe.lame && foe.lame.left !== Infinity ? LAME.slow : 1);   // 베인 적과 팔을 다친 적은 걷고 때리는 것이 모두 느립니다
+const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
 /* 상태이상(파란 팔에 Q): 한쪽 팔(lame.side)을 못 씁니다. 그 팔은 초록색으로 축 늘어지고, 다른 손으로만 때립니다.
-   맨손과 몽둥이와 총에 맞은 팔은 LAME.time 동안 못 쓰고 그동안 느리다가 돌아옵니다. 칼과 일본도에 베인 손목은 영영 못 쓰고, 피를 흘려 영영 느립니다(bleed). */
-const LAME = { time: 5, slow: 0.6, fling: 230 };   // 못 쓰는 시간(초), 그동안의 빠르기(배), 놓친 무기가 튕겨 나가는 거리
+   다친 직후에는 그 자리에서 팔을 움켜쥐고 아파하며 굳어 있습니다(LAME.pain). 맨손과 몽둥이와 총에 맞은 팔은 LAME.time 동안 못 쓰다가 돌아옵니다. 칼과 일본도에 베인 손목은 영영 못 쓰고, 피를 흘려 영영 느립니다(bleed). */
+const LAME = { time: 5, pain: 1.6, fling: 230 };   // 못 쓰는 시간(초), 아파하며 굳어 있는 시간(초), 놓친 무기가 튕겨 나가는 거리
 function lame(foe, side, forever = false) {
   foe.lame = { side, left: forever ? Infinity : LAME.time };
   if (forever) foe.bleed ||= 0.001;
@@ -343,7 +343,7 @@ function lame(foe, side, forever = false) {
 function hurtArm(foe, side, way, forever = false) {   // 팔을 다쳐 놓아준 적. 쥐고 있던 무기는 멀리 튕겨 나가고, 비틀거리며 조금 밀려납니다
   knockAway(foe);
   lame(foe, side, forever);
-  Object.assign(foe, { held: null, open: 0, ...HALT, still: false, stun: foe.def.daze + 0.2, rest: 0.4, vx: 0, vy: 0, flung: true, push: polar(vec(0, 0), way, 50) });
+  Object.assign(foe, { held: null, open: 0, ...HALT, still: false, stun: LAME.pain, pain: LAME.pain, rest: 0.4, vx: 0, vy: 0, flung: true, push: polar(vec(0, 0), way, 30) });
 }
 function knockAway(foe) {                     // 쥐고 있던 무기가 손을 떠나 멀리 튕겨 나갑니다
   const { tool } = foe.def;
@@ -404,6 +404,7 @@ function moveFoe(foe, dt) {
   const pace = paceOf(foe);
   if (foe.bleed) bleed(foe, dt);
   if (foe.lame && (foe.lame.left -= dt) <= 0) foe.lame = null;   // 잠깐 못 쓰던 팔이 돌아옵니다
+  if (foe.pain) foe.pain = foe.stun ? Math.max(0, foe.pain - dt) : 0;   // 다시 맞아 비틀거림이 끝나도 아파하기는 끝납니다
   const me = fight.me, { def } = foe, far = dist(foe, me), to = aimAt(foe, me), was = vec(foe.x, foe.y);
   shoved(foe, dt);
   foe.flash = Math.max(0, foe.flash - dt);

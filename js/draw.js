@@ -126,6 +126,11 @@ function theirHands(o, chest, hands) {
     hands[-o.hand] = beside(chest, o.angle, mix(far, 2, p), -o.hand * mix(9, 30, p));
   }
   if (o.lame) hands[o.lame.side] = beside(chest, o.angle, 4, o.lame.side * 32);   // 다친 팔은 옆에 축 늘어집니다
+  if (o.lame && o.pain > 0) {                 // 아파하는 동안: 다친 팔을 가슴께로 끌어안고, 다른 손으로 움켜쥔 채 부들부들 떱니다
+    const { side } = o.lame, shake = Math.sin(o.pain * 47) * 2.2;
+    hands[side] = beside(chest, o.angle, 18 + shake, side * 22);
+    hands[-side] = beside(chest, o.angle, 26 - shake, side * 4);
+  }
   if (o.shrug > 0) for (const side of [-1, 1]) if (o.type === 'fist' && !o.act || o.type !== 'katana' && side !== o.hand) hands[side] = blend(hands[side], beside(chest, o.angle, 42, side * 52), shrugOf(o));   // 때리거나 무기를 쥔 손은 빼고 뿌리칩니다
   return hands;
 }
