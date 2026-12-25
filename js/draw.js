@@ -179,7 +179,8 @@ const hotOf = o => o.act && o.act.phase !== 'back' && o.act.phase !== 'pick';
    모든 사람의 같은 겹을 함께 그려서, 머리는 누구의 몸에도 가려지지 않습니다. */
 const BODY_ALPHA = 0.55, FIST_ALPHA = 0.72;   // 몸과 맨주먹의 진하기. 겹치면 아래 것이 비쳐 보입니다
 const bareFists = o => o === fight.me || o.type === 'fist';   // 주먹으로 때리는 사람. 나머지의 손은 판정이 없어 몸과 함께 그립니다
-const fillOf = o => { const base = o === fight.me ? COLOR.orange : o.dead ? COLOR.dead : o.flash || o.stun ? COLOR.grey : COLOR.ink; return o.wound && !o.dead ? bleedInk(o, base) : base; };
+const plainFill = o => o === fight.me ? COLOR.orange : o.dead ? COLOR.dead : o.flash || o.stun ? COLOR.grey : COLOR.ink;   // 주먹은 피 흘려도 깜빡이지 않습니다. 빨간 주먹은 곧 때릴 손이라 헷갈리지 않게 합니다
+const fillOf = o => o.wound && !o.dead ? bleedInk(o, plainFill(o)) : plainFill(o);
 function bleedInk(o, base) {                  // 피 흘리는 동안 몸이 붉게 부드럽게 켜졌다 꺼집니다. 하나씩 깎이는 때에 맞춰 가장 붉습니다
   const glow = 0.5 - 0.5 * Math.cos(o.wound.t / BLEED.tick * TAU);
   return `color-mix(in srgb, ${COLOR.red} ${Math.round(25 + 60 * glow)}%, ${base})`;
@@ -435,13 +436,13 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   sized(ctx, o, () => {
     for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
     if (o.open) drawOpenArm(o);
-    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : fillOf(o)); };
+    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : plainFill(o)); };
     const jab = o === fight.me && o.shield?.jab;
     if (jab?.swing && jab.tool !== 'bat' && !(jab.done && jab.t > JAB.swing.hit + 0.14)) drawPunchTrail(jab, chestOf(o));
     if (gun) fists();   // 위에서 보면 총이 쥔 손을 덮습니다
     if (tool) drawTheirs(o, hands, hot);
     if (o === fight.me && (o.tool || o.pitch)) drawMine(o, hands);
-    if (gun && o.flow?.kind === 'snatch' && snatchPose(o.flow).racking) drawFist(hands[-o.flow.side], fillOf(o));   // 슬라이드를 당기는 손은 총 위에 있습니다
+    if (gun && o.flow?.kind === 'snatch' && snatchPose(o.flow).racking) drawFist(hands[-o.flow.side], plainFill(o));   // 슬라이드를 당기는 손은 총 위에 있습니다
     if (!gun) fists();
   });
 }
