@@ -52,6 +52,10 @@ canvas{display:block}
 .dev{flex:none;gap:6px;font-size:15px;white-space:nowrap;color:var(--soft)}.dev input{width:16px;height:16px}.dev:hover{color:var(--orange)}
 #hud .big dd{font:900 30px/1 var(--display)}
 
+#timer{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;align-items:baseline;gap:12px;padding:6px 18px 4px;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--ink);pointer-events:none}   /* 방을 비우는 시간. 위쪽 벽에 붙입니다 */
+#timer b{font-weight:400;font-size:28px;line-height:1.1}
+#timer span{font-size:16px;color:var(--soft)}
+#timer span:empty{display:none}
 /* 웨이브 알림과 결과 창. 내가 있는 가운데를 가리지 않게 위쪽에 둡니다 */
 #banner{position:absolute;left:0;right:0;top:12%;display:grid;justify-items:center;gap:6px;color:var(--ink);opacity:0;transition:opacity .3s;pointer-events:none}
 #banner.on{opacity:1}
@@ -104,7 +108,7 @@ canvas{display:block}
 .side .foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 
 /* ───────── 동작 보기 ───────── */
-.lab #hud,.lab #banner,.lab #card,.lab #top [data-act=retry]{display:none}
+.lab #hud,.lab #timer,.lab #banner,.lab #card,.lab #top [data-act=retry]{display:none}
 .lab #arena{cursor:pointer}
 #lab{grid-area:panel;width:250px;overflow:auto;padding:4px 10px 14px;background:var(--black);scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
 #lab h2{position:sticky;top:-4px;margin:0;padding:12px 4px 6px;background:var(--black);font:900 19px/1.1 var(--display)}

@@ -29,7 +29,7 @@ const WAVES = { start: 1, more: 1.4, most: 9, heal: 2, gap: 2.2, first: 0.5, har
 const recorded = key => { try { return JSON.parse(recall(key)) ?? {}; } catch { return {}; } };
 const records = { rooms: recorded(ROOMS_KEY), best: recorded(BEST_KEY) };
 const alive = () => fight.foes.filter(f => !f.dead).length;
-const clock = t => t < 60 ? `${t.toFixed(1)}초` : `${Math.floor(t / 60)}분 ${Math.floor(t % 60)}초`;
+const clock = t => t < 60 ? `${(Math.floor(t * 10) / 10).toFixed(1)}초` : `${Math.floor(t / 60)}분 ${(Math.floor(t % 60 * 10) / 10).toFixed(1).padStart(4, '0')}초`;
 const crowd = foes => Object.entries(foes).filter(([, n]) => n).map(([type, n]) => `${FOES[type].name} ${n}`).join(' · ');
 const lineupNow = () => play.mode === 'lab' ? LINEUP : play.mode === 'rooms' ? ROOMS[play.room].foes : {};
 const startTool = () => play.mode === 'lab' ? play.picked : play.mode === 'rooms' ? ROOMS[play.room].tool ?? null : null;
@@ -163,7 +163,7 @@ function cardNow() {                          // 끝났을 때 보여 줄 것: [
   if (!play.won) return ['쓰러졌습니다', `남은 적 ${alive()}명`, '', '다시 하기'];
   return [lastRoom() ? '마지막 방을 비웠습니다' : '방을 비웠습니다', `${clock(play.time)} · ${hits}${play.record ? ' · 새 기록!' : ` · 최고 ${clock(records.rooms[ROOMS[play.room].id].time)}`}`, lastRoom() ? '' : '다음 방', '다시 하기'];
 }
-function showMode() {                         // 매 화면마다: 결과 창, 웨이브 알림, 상태 띠의 방과 웨이브
+function showMode() {                         // 매 화면마다: 결과 창, 방을 비우는 시간, 웨이브 알림, 상태 띠의 방과 웨이브
   const card = cardNow(), { mode } = play;
   $('card').hidden = !card;
   if (card) {
@@ -177,6 +177,12 @@ function showMode() {                         // 매 화면마다: 결과 창, �
   $('goal').parentElement.hidden = mode === 'lab';
   put($('goal').previousElementSibling, mode === 'rooms' ? '방' : '웨이브');
   put($('goal'), mode === 'rooms' ? `${play.room + 1}/${ROOMS.length}` : play.wave);
+  $('timer').hidden = mode !== 'rooms';
+  if (mode === 'rooms') {                     // 마지막 적이 쓰러지면 그때의 시간에서 멈춥니다
+    const best = records.rooms[ROOMS[play.room].id];
+    put($('timer').firstChild, clock(play.over ? play.time : play.time - play.calm));
+    put($('timer').lastChild, best ? `최고 ${clock(best.time)}` : '');
+  }
   const calling = mode === 'endless' && play.banner > 0 && !fight.lost;
   $('banner').classList.toggle('on', calling);
   if (calling) { put($('bannerTitle'), `웨이브 ${play.wave}`); put($('bannerText'), crowd(play.foes)); }
