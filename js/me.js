@@ -53,12 +53,12 @@ function myLean() {
   if (me.duel) return DUEL[me.duel.kind].lean;
   if (me.stagger) return me.stagger.t < RULES.shaken - 0.15 ? -24 : 8;
   if (me.shield) return holdLean(me.shield);
-  if (me.blow?.mode === 'rob') return 8;
+  if (me.blow?.foe || me.cut || me.whip) return 8;   // 반격
   if (hurl) return !hurl.from ? 24 : hurl.t < 0.12 ? hurl.lean : 8;
   if (me.pitch) return pitchLean(me.pitch);
   if (me.kick) return mix(8, -46, kickBack(me.kick));   // 찰 때는 몸을 뒤로 젖힙니다
   if (me.gut) return 28;
-  if (me.blow || me.cut || me.whip) return 22;
+  if (me.blow) return 22;
   if (!swing) return 8;
   const { back, lean } = SWING[swing.tool];
   return swing.t < back && lean > 8 ? 4 : lean;
@@ -157,7 +157,7 @@ function rewind(w, dt) {                      // 다 되돌아왔으면 true
   return w.off.t >= CALM;
 }
 /* 카운터: 회피하는 동안 공격이 나를 지나가면, 잠깐 동안 그 적의 팔이 파래집니다. 그때 때리면 스웨이 공격이 나가 한 번에 끝냅니다.
-   파란 팔이 있으면 클릭과 Q와 E와 F는 늘 커서에서 가장 가까운 파란 팔을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 다가섭니다.
+   파란 팔이 있으면 클릭과 Q와 E와 F는 늘 커서에서 가장 가까운 파란 팔을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 적이 끌려오고, 나는 제자리에 있습니다(haul).
    회피하는 동안 파란 팔이 없을 때 누른 것은 담아 두었다가, 팔이 파래지는 순간 나갑니다. 회피가 끝날 때까지 파래지지 않으면 버립니다(waitBlue). */
 const gapTo = foe => dist(uprightHead(), foeHead(foe));   // 반격할 수 있는지 재는 거리. 보이는 두 머리의 가운데 사이입니다
 function blueNear(fits = () => true) {
@@ -187,15 +187,20 @@ function swayStrike(foe) {                          // 파란 팔에 손을 뻗�
   me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', foe, at: myFist(0) };
   sound.slip();
 }
+function haul(foe, gap) {                     // 반격할 때 나는 제자리에 서 있고, 닿지 않는 만큼 적이 끌려옵니다. 둘이 함께 움직이면 누가 무엇을 하는지 흐려집니다
+  const { me } = fight, was = vec(foe.x, foe.y);
+  Object.assign(foe, polar(foe, aimAt(foe, me), Math.min(gap, 15)), { vx: 0, vy: 0 });
+  stopAt(foe, was, me, gapOf(foe));
+  fence(foe);
+}
 function swayHit(b) {                         // 노린 팔을 쫓아갑니다(sway, snatch, rob). 팔이 닿을 거리면 반드시 닿습니다
   const { me } = fight, { foe } = b, { hand } = armsOf(foe)[foe.openHand], n = 12;
   if (!fight.foes.includes(foe) || foe.down || !foe.open) { b.done = b.back = true; return; }   // 그사이 맞았거나 그 적이 쓰러졌으면 헛손질입니다
   foe.open = Math.max(foe.open, 0.1);
   me.angle = aimAt(me, foe);
   const chest = chestOf(me), gap = dist(chest, hand) - STEEL.pull * 0.8;
-  if (gap > 0) {                              // 팔이 닿을 때까지 성큼 다가섭니다. 누군가에 막혀도 잠깐 뒤에는 닿은 것으로 칩니다
-    Object.assign(me, polar(me, aimAt(chest, hand), Math.min(gap, 15)));
-    fence(me);
+  if (gap > 0) {                              // 팔이 닿을 때까지 끌어당깁니다. 누군가에 막혀도 잠깐 뒤에는 닿은 것으로 칩니다
+    haul(foe, gap);
     if (gap > 15 && (b.steps = (b.steps ?? 0) + 1) < 14) return;
   }
   if (b.p < 1 && !Array.from({ length: n + 1 }, (_, i) => myFist(mix(b.was, b.p, i / n))).some(at => touchesArm(at, foe))) return;

@@ -260,7 +260,7 @@ function aimNow() {
   if (fight.lost || me.shield || holding()) return null;
   return blow?.foe && !blow.done && !blow.off ? blow.foe : blueNear();
 }
-const openInk = foe => foe === aimedAt || foe.caught || [fight.me.duel, fight.me.twist].some(w => w?.foe === foe) ? openHue(foe) : `color-mix(in srgb, ${openHue(foe)} ${PALE}%, ${COLOR.white})`;
+const openInk = foe => foe === aimedAt || inHands(foe) ? openHue(foe) : `color-mix(in srgb, ${openHue(foe)} ${PALE}%, ${COLOR.white})`;
 function drawAim(foe) {
   const at = foeHead(foe);
   paint(ctx, disc(at.x, at.y, 8), pen.paper, 0);

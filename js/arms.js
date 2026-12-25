@@ -251,7 +251,7 @@ function gutOn(dt) {
 /* 동맥 끊기: 칼을 쥐고 파란 팔을 때리면, 업어치는 대신 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
    버티는 것을 부들부들 끌다가(bite), 확 찢어 끊습니다(slash). 적은 팔을 움켜쥐고 잠깐 버티다가 쓰러집니다.
    업어치기와 달리 다른 적의 파란 팔은 꺼지지 않아 이어서 그을 수 있습니다. */
-const CUT = { pull: 0.13, bite: 0.31, slash: 0.38, end: 0.52, stand: 0.32 };   // 팔을 당겨 칼을 대는 때, 버티던 것이 터지는 때, 다 찢는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간
+const CUT = { pull: 0.13, bite: 0.31, slash: 0.38, end: 0.52, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 버티던 것이 터지는 때, 다 찢는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
 function bladeOnArm(at, angle, foe) {
   const { shoulder, joint, hand } = armsOf(foe)[foe.openHand];
   return [18, 36, 54].some(far => { const p = polar(at, angle, far); return Math.min(offLine(p, shoulder, joint), offLine(p, joint, hand)) < ARM_R + 4; });
@@ -260,7 +260,7 @@ function sever(foe) {
   const me = fight.me, { hand } = armsOf(foe)[foe.openHand], turn = aimAt(me, foe), side = foe.openHand;   // side는 칼을 쥐는 손. 당긴 팔의 반대쪽이라, 왼쪽이면 잠깐 바꿔 쥡니다
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  Object.assign(me, { blow: null, swing: null, queued: false, hand: 1, vx: 0, vy: 0, cut: { t: 0, foe, from: hand, turn, look: foe.angle, side, laid: false, split: false, done: false } });
+  Object.assign(me, { blow: null, swing: null, queued: false, hand: 1, vx: 0, vy: 0, cut: { t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), CUT.near)), turn, look: foe.angle, side, laid: false, split: false, done: false } });
   sound.land();
 }
 // 잡아당긴 손목(hold), 끊을 자리(spot), 칼을 쥔 손(at)과 칼의 방향. 팔은 두 사람의 머리 바깥쪽으로 당겨져 다 드러납니다
@@ -278,7 +278,7 @@ function cutOn(dt) {
   me.angle = turn;
   const { hold, spot, out } = cutPose(w);
   if (!w.done) {
-    foe.held = hold;
+    Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / CUT.pull))), { held: hold });   // 당긴 팔에 몸도 딸려 옵니다
     foe.open = 1;                             // 끊기 전까지 팔은 파랗습니다
     foe.angle = turnTo(w.look, turn + Math.PI + side * 0.35, Math.min(1, w.t / CUT.pull));   // 당겨진 어깨가 딸려 나옵니다
   }
@@ -308,7 +308,7 @@ function whip(foe) {
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   const near = Math.min(dist(me, foe), WHIP.near);
-  Object.assign(me, { blow: null, shot: null, queued: false, hand: 1, vx: 0, vy: 0, whip: { t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, near), far: Math.max(30, near - (me.tool === 'bat' ? WHIP_BAT.deep : 40)), bat: me.tool === 'bat', turn, side, look: foe.angle, spun: 0, done: false } });   // far는 총 쥔 손이 도는 거리. 총이 머리에 닿을 만큼입니다
+  Object.assign(me, { blow: null, shot: null, queued: false, hand: 1, vx: 0, vy: 0, whip: { t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, near), far: Math.max(30, near + 8 - (me.tool === 'bat' ? WHIP_BAT.deep : 40)), bat: me.tool === 'bat', turn, side, look: foe.angle, spun: 0, done: false } });   // far는 총 쥔 손이 도는 거리. 총이 머리에 닿을 만큼입니다
   sound.land();
 }
 function whipPose({ t, from, far, turn, side, bat }) {   // 총이나 몽둥이를 쥔 손(at)과 그 방향, 잡은 손목(hold), 총이 가 있는 쪽(s가 +면 쥔 손의 바깥쪽)

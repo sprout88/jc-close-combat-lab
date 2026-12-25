@@ -113,7 +113,8 @@ function loadTune() {
     if (base) remember(BASE_KEY, JSON.stringify(base));
     kept.moved = 6;
   }
-  if (!(kept.moved >= 7)) { if (kept.lab?.chase === 230) kept.lab.chase = RULES.chase; kept.moved = 7; }   // 반격할 수 있는 거리를 몸 대신 머리끼리 재면서, 손대지 않은 예전 처음 값만 옮깁니다
+  if (!(kept.moved >= 7)) { if (kept.lab?.chase === 230) kept.lab.chase = 210; kept.moved = 7; }   // 반격할 수 있는 거리를 몸 대신 머리끼리 재면서, 손대지 않은 예전 처음 값만 옮깁니다
+  if (!(kept.moved >= 8)) { if (kept.lab?.chase === 210) kept.lab.chase = RULES.chase; kept.moved = 8; }   // 반격할 때 내가 달려들지 않게 하면서, 손이 거의 닿는 거리로 줄입니다
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);

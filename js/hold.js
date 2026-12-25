@@ -4,7 +4,7 @@
    그려진 두 손과 팔이 머리나 파란 팔에 닿은 적이 잡힙니다. 여럿이 닿으면 팔이 파란 적이 먼저이고, 그다음은 두 팔 사이에서 보는 쪽에 가까운 적입니다. 두 팔 밖에 비켜선 그냥 적은 스쳐도 세지 않습니다.
    팔이 파랗지 않은 적은 몸을 홱 틀어 뿌리치고, 나는 뒤로 떠밀려 잠깐 굳습니다(RULES.shaken). 그동안 걷지도 때리지도 피하지도 못하고, 눌러 둔 회피만 풀리자마자 나갑니다.
    당기던 공격은 뿌리친 뒤에도 그대로 나옵니다. 그래서 잡으려 드는 것으로 공격을 끊지는 못합니다. */
-const HUG = { open: 0.08, hit: 0.19, pull: 0.29, end: 0.55, wide: 1, shut: 0.1, near: 108 };   // near는 파란 팔의 적에게 다가서는 거리, wide와 shut은 두 손이 앞에서 벌어진 각도
+const HUG = { open: 0.08, hit: 0.19, pull: 0.29, end: 0.55, wide: 1, shut: 0.1, near: 108 };   // near는 파란 팔의 적을 끌어당기는 거리, wide와 shut은 두 손이 앞에서 벌어진 각도
 const SHRUG = { time: 0.34, push: 36 };       // 뿌리치는 시간, 내가 떠밀리는 거리
 const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 잡는 순간 두 손이 있던 자리. 다음 동작이 거기서 이어집니다
 const hugAt = (side, p) => polar(chestOf(fight.me), fight.me.angle + side * mix(HUG.wide, HUG.shut, p), mix(64, 74, p));
@@ -25,11 +25,11 @@ function hugTouches(p, foe) {                 // 끌어안는 길의 p에서 손
 }
 const along = (from, till) => Array.from({ length: 17 }, (_, i) => mix(from, till, i / 16));
 function hugHit(b) {
-  if (b.foe && !b.done && fight.foes.includes(b.foe) && b.foe.open && !b.foe.down) {   // 노린 파란 팔은 쫓아가서 반드시 붙잡습니다(swayHit처럼)
+  if (b.foe && !b.done && fight.foes.includes(b.foe) && b.foe.open && !b.foe.down) {   // 노린 파란 팔은 끌어당겨 반드시 붙잡습니다(swayHit처럼)
     const { me } = fight, { foe } = b, gap = dist(me, foe) - HUG.near;
     foe.open = Math.max(foe.open, 0.1);
     me.angle = aimAt(me, foe);
-    if (gap > 0) { Object.assign(me, polar(me, me.angle, Math.min(gap, 15))); fence(me); }
+    if (gap > 0) haul(foe, gap);
     if (b.t >= HUG.open && (gap <= 15 || (b.steps = (b.steps ?? 0) + 1) >= 14)) { if (b.p >= 1 || along(b.was, b.p).some(p => hugTouches(p, foe))) seize(foe); return; }
     if (b.t >= HUG.open) return;
   }
