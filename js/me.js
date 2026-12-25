@@ -62,6 +62,7 @@ function moveMe(dt) {
   me.steady = Math.max(0, me.steady - dt);
   me.up = Math.max(0, me.up - dt / LOWER);
   if (fight.lost) return;
+  if (me.wound) bleed(me, dt);
   if (woundOn(me, dt)) return;
   if (me.blow) strikeOn(dt);
   if (me.raise && (me.raise.t += dt) >= RAISE) me.raise = null;

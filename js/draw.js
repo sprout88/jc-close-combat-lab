@@ -131,6 +131,10 @@ function theirHands(o, chest, hands) {
     hands[side] = beside(chest, o.angle, 60 + tremble, side * (24 + shake));
     if (!lameOn(o, -side)) hands[-side] = beside(chest, o.angle, 42 + tremble, side * (18 + shake));
   }
+  if (o.wound && !o.act && !o.stun && o.type !== 'katana') {   // 피 흘리는 동안: 무기를 쥐지 않은 손으로 베인 곳을 부여잡고 떱니다
+    const side = -o.hand, shake = Math.sin(o.wound.t * 40) * 1.4;
+    if (!lameOn(o, side)) hands[side] = beside(chest, o.angle, 14 + shake, side * 3);
+  }
   if (o.shrug > 0) for (const side of [-1, 1]) if (o.type === 'fist' && !o.act || o.type !== 'katana' && side !== o.hand) hands[side] = blend(hands[side], beside(chest, o.angle, 42, side * 52), shrugOf(o));   // 때리거나 무기를 쥔 손은 빼고 뿌리칩니다
   return hands;
 }
@@ -182,7 +186,7 @@ const bareFists = o => o === fight.me || o.type === 'fist';   // 주먹으로 �
 const plainFill = o => o === fight.me ? COLOR.orange : o.dead ? COLOR.dead : o.flash || o.stun ? COLOR.grey : COLOR.ink;   // 주먹은 피 흘려도 깜빡이지 않습니다. 빨간 주먹은 곧 때릴 손이라 헷갈리지 않게 합니다
 const fillOf = o => o.wound && !o.dead ? bleedInk(o, plainFill(o)) : plainFill(o);
 function bleedInk(o, base) {                  // 피 흘리는 동안 몸이 붉게 부드럽게 켜졌다 꺼집니다. 하나씩 깎이는 때에 맞춰 가장 붉습니다
-  const glow = 0.5 - 0.5 * Math.cos(o.wound.t / BLEED.tick * TAU);
+  const glow = 0.5 + 0.5 * Math.cos(o.wound.t / BLEED.tick * TAU);   // 베인 순간부터 가장 붉게 시작합니다
   return `color-mix(in srgb, ${COLOR.red} ${Math.round(25 + 60 * glow)}%, ${base})`;
 }
 function sized(g, o, draw) {                  // 몸집(size)이 큰 사람은 발을 중심으로 크게 그립니다
