@@ -166,7 +166,7 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
 }
 const COUNTER = { time: 0.6 };                // 재장전하는 적의 팔이 파란 가장 짧은 시간
 function openUp(foe) {
-  Object.assign(foe, { open: COUNTER.time, openHand: foe.hand, kept: false, stretch: null });
+  Object.assign(foe, { open: COUNTER.time, openHand: foe.hand, kept: false });
   sound.ready();
 }
 /* 저절로 열리는 팔: 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), RULES.gape가 지날 때까지 반격할 수 있습니다. 어느 적이든, 피 흘려 느려진 적도 같습니다. 팔을 거두는 시간(def.back)과는 따로입니다. 그동안 그 주먹에 손이 닿으면(reachR) 팔이 파래져서, 시간이 다 될 때까지 파랗습니다.
@@ -210,8 +210,6 @@ function ripen(foe, dt) {
   Object.assign(foe, { open: Math.max(0.02, RULES.gape - after.t), openHand: after.hand });
   after.opened = after.shut = after.t;        // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
 }
-const blueReach = foe => foe.open > 0 ? inBody(foe, armsOf(foe)[foe.openHand].hand) : null;   // 맞기 전 파란 팔의 손이 몸에서 있던 자리
-const stayOpen = (foe, reach, time = RULES.gape) => { if (foe.open > 0) { foe.open = Math.max(foe.open, time); foe.stretch ??= reach; } };   // 맞아서 비틀거려도 파란 팔은 맞기 전에 뻗은 그대로 둡니다(stretch)   // 파란 팔인 적을 때리면 파란 팔이 처음 길이만큼 다시 이어집니다. 계속 때리면 계속 파랗고, 그 틈에 Q, E, F로 이을 수 있습니다
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });
 }

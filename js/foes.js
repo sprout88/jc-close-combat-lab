@@ -482,7 +482,7 @@ function moveFoe(foe, dt) {
   if (me.shield && !me.shield.lock) foe.level = Math.min(1, foe.level + dt / 0.3);
   else if (foe.type === 'gun') foe.level = Math.min(1, foe.level + dt / 0.3);   // 총 든 적은 재장전할 때도 늘 팔을 뻗어 총을 들고 있습니다
   else if (foe.act?.phase !== 'wind') foe.level = Math.max(0, foe.level - dt / 0.3);
-  if (foe.open && !(foe.open = Math.max(0, foe.open - dt))) foe.stretch = null;   // RULES.gape가 지날 때까지 파랗습니다(ripen). 꺼지면 붙잡아 둔 팔도 놓습니다
+  if (foe.open) foe.open = Math.max(0, foe.open - dt);   // RULES.gape가 지날 때까지 파랗습니다(ripen)
   if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); foe.reload = foe.shrug = 0; }   // 맞으면 재장전도 처음부터 다시 합니다
   else if (foe.lodged || foe.toss) Object.assign(foe, { act: null, turn: false, goal: null, still: true, vx: 0, vy: 0 });   // 꽂힌 칼에 아파하고 뽑는 동안은 제자리에 서 있습니다
   else if (crippled(foe)) Object.assign(foe, { turn: false, goal: null, still: true, vx: 0, vy: 0, angle: turnTo(foe.angle, to, easeTo(dt, 3)) });   // 두 팔을 다 다친 적은 제자리에서 나를 바라보기만 합니다

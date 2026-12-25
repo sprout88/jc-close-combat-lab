@@ -118,7 +118,6 @@ function theirHands(o, chest, hands) {
   if (o.type === 'katana' && fight.me.duel?.foe === o) hands[-o.hand] = polar(o.held, fight.me.duel.slant, -11);
   else if (o.type === 'katana' && !o.stun) { const { a, angle } = weaponOf(o); hands[-o.hand] = polar(a, angle, -11); }   // 두 손으로 쥡니다
   if (o.held) hands[o.openHand] = o.held;     // 칼이 지나가는 순간까지 팔은 뻗은 그대로입니다
-  else if (o.stretch && o.open > 0) hands[o.openHand] = offBody(o, o.stretch);   // 맞아 비틀거리는 동안에도 파란 팔은 뻗은 그대로입니다
   if (o.type === 'gun' && !o.stun && !o.held) {   // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 뻗은 팔이 반격할 수 있는 팔입니다
     hands[-o.hand] = lerp(hands[-o.hand], cupAt(hands[o.hand], weaponOf(o).angle, o.hand), Math.max(o.level, o.act?.phase === 'out' ? 1 : 0));
     if (o.reload > 0) {                       // 빈손이 허리로 내려가 탄창을 꺼내고, 총에 끼우고, 슬라이드를 당깁니다

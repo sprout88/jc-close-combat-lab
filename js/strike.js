@@ -110,22 +110,21 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
 }
 /* 맞은 적은 걷거나 쉬거나 당기거나 거두던 중이거나 모두 비틀거리고, 그동안 또 맞으면 더 비틀거립니다. 이미 뻗은 공격만 끊기지 않습니다.
    한 명을 계속 때려 묶어 둘 수 있지만, 그동안 다른 적은 막지 못합니다. */
-const JAB_HOLD = { stun: 0.9, open: 1.1 };    // 파란 팔인 적이 주먹에 맞았을 때 굳어 있는 시간과 파란 팔이 이어지는 시간(초)
 function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 것('stab', 'thrown', 'shot'). 던진 칼과 총은 버티는 수와 상관없이 끝내고, 찌르기는 이번에 죽을 적만 끝냅니다
-  const me = fight.me, at = headOf(foe), reach = blueReach(foe);
+  const me = fight.me, at = headOf(foe);
   fumble(foe);                                // 줍던 무기는 놓칩니다
   if (cut === 'stab') { gash(foe, angle, SWING.slice.push); return; }   // 칼은 찌르지 않고 긋습니다
   if (cut === 'stab' && foe.down) { cut = 'shot'; splashAt(at, angle, 14); sound.stab(); }   // 누운 적은 그 자리에서 찔러 끝냅니다
   if (cut === 'stab') { gut(foe, angle); return; }
   foe.hp = cut ? 0 : foe.hp - 1;
   foe.flash = 0.12;
-  if (foe.act?.phase !== 'out') {             // 주먹(잽)은 밀어내지 않고 그 자리에서 움찔하게 합니다. 파란 팔인 적은 더 오래 굳어, 그 틈에 Q, E, F로 이을 수 있습니다
+  if (foe.act?.phase !== 'out') {             // 주먹(잽)은 밀어내지 않고 그 자리에서 움찔하게 합니다
     if (cut) foe.push = polar(vec(0, 0), angle, 40);
-    Object.assign(foe, { stun: !cut && reach ? JAB_HOLD.stun : foe.def.daze, act: null, turn: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0 });
+    Object.assign(foe, { stun: foe.def.daze, act: null, turn: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0 });
   }
   sparkAt(at, angle, 5, COLOR.ink);
   sound.land();
-  if (foe.hp > 0) { stayOpen(foe, reach, cut ? RULES.gape : JAB_HOLD.open); return; }
+  if (foe.hp > 0) { foe.open = 0; return; }   // 맞으면 팔을 거두어, 파란 팔이 꺼집니다
   drop(foe, cut, angle);
 }
 /* 파란 팔에 F: 상대가 든 것으로 정해집니다. 맨손인 적은 업어치고(toss, 즉사), 칼, 몽둥이, 일본도를 든 적은 손목을 꺾어 뺏고(wrench), 총 든 적은 총을 뺏습니다(snatch). 뺏기는 적을 깎지 않습니다.
