@@ -518,10 +518,15 @@ function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }, color) {
   circle(hp, color, 1);
   ctx.globalAlpha = 1;
 }
+const PICK_INK = { glow: '#2ecc71', beat: 2 };   // 무기를 줍는 적의 머리가 켜졌다 꺼지는 초록색과, 1초에 깜빡이는 횟수
+function pickInk(o, base) {                   // 줍는 동안 머리가 초록색으로 부드럽게 켜졌다 꺼져, 지금 때리면 무기를 놓친다는 것을 알립니다
+  const glow = 0.5 - 0.5 * Math.cos(o.act.t * TAU * PICK_INK.beat);
+  return `color-mix(in srgb, ${PICK_INK.glow} ${Math.round(45 + 55 * glow)}%, ${base})`;
+}
 function drawHead(o) {
-  const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead;
+  const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead, picking = !mine && o.act?.phase === 'pick';
   sized(ctx, o, () => {
-    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash || o.dead ? hit : color, 6.5);
+    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash || o.dead ? hit : picking ? pickInk(o, color) : color, 6.5);
     if (!o.dead) drawLife(o, head, color);
   });
 }
