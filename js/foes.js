@@ -258,7 +258,7 @@ function spread() {
 /* 적의 무기 줍기: 바닥에 떨어졌거나 쓰러진 사람에게 꽂힌 무기가 나보다 그 적에게 더 가까우면, 달려가 집습니다. 가는 동안 내가 더 가까워지면 그만둡니다.
    총 든 적은 줍지 않습니다. 장전된 총은 나머지가 모두 줍고(들고 있던 무기는 버립니다), 칼과 몽둥이는 빈손인 적만 줍습니다. 빈 총은 아무도 줍지 않습니다.
    무기 하나에는 가장 가까운 한 명만 갑니다. 집는 데 시간이 걸리고, 그동안(act의 'pick') 맞으면 쥐던 무기를 그 자리에 떨어뜨리고 뒤로 넘어집니다(fumble). */
-const SCOOP = { near: 64, grab: 1.2, end: 1.8, shove: 45 };   // 손을 뻗기 시작하는 거리, 무기를 쥐는 때, 자세를 다 잡는 때, 줍다가 맞아 밀려나는 거리
+const SCOOP = { near: 64, grab: 1.2, end: 1.8, shove: 200 };   // 손을 뻗기 시작하는 거리, 무기를 쥐는 때, 자세를 다 잡는 때, 줍다가 맞아 넘어지며 밀려나는 거리
 function fumble(foe) {                        // 줍다가 맞은 적: 쥐던 무기를 그 자리에 떨어뜨리고 뒤로 넘어집니다. 내가 대신 주울 수 있습니다
   const { act } = foe;
   if (act?.phase !== 'pick') return;
@@ -271,7 +271,7 @@ function fumble(foe) {                        // 줍다가 맞은 적: 쥐던 �
     Object.assign(foe, bared(foe));
     sound.click();
   }
-  foe.push = vec(foe.push.x + away.x, foe.push.y + away.y);
+  foe.tumble = away;                          // 맞은 공격의 밀림보다 우선해서, 다음 걸음에 멀리 튕겨 나갑니다
   topple(foe, aimAt(fight.me, foe));           // 굽힌 채 맞아 뒤로 벌렁 넘어집니다
 }
 const TYPE_OF = { dagger: 'knife', bat: 'bat', katana: 'katana', pistol: 'gun' };   // 그 무기를 쥔 적의 종류
@@ -469,6 +469,7 @@ function moveFoe(foe, dt) {
   }   // 출혈로 곧 죽을 적은 뽑지 못하고, 칼은 시체에 꽂힌 채 남습니다
   if (foe.pain) foe.pain = foe.stun ? Math.max(0, foe.pain - dt) : 0;   // 다시 맞아 비틀거림이 끝나도 아파하기는 끝납니다
   const me = fight.me, { def } = foe, far = dist(foe, me), to = aimAt(foe, me), was = vec(foe.x, foe.y);
+  if (foe.tumble) { Object.assign(foe, { push: foe.tumble, flung: true }); foe.tumble = null; }   // 줍다가 맞아 넘어지며 멀리 밀려납니다(fumble)
   shoved(foe, dt);
   foe.flash = Math.max(0, foe.flash - dt);
   foe.shrug = Math.max(0, foe.shrug - dt);
