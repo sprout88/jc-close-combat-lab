@@ -212,40 +212,37 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
 const COUNTER = { time: 0.6 };              // 팔이 파란 가장 짧은 시간. 거두는 데 더 걸리면 다 거둘 때까지입니다
 const uprightHead = () => vec(fight.me.x + fight.me.lean.x, fight.me.y + fight.me.lean.y);   // 고개를 빼지 않았으면 머리가 있을 자리
 function openUp(foe) {
-  Object.assign(foe, { open: RULES.auto ? RULES.gape : COUNTER.time, openHand: foe.hand, kept: false });
+  Object.assign(foe, { open: COUNTER.time, openHand: foe.hand, kept: false });
   if (foe.act && foe.act.phase !== 'wind') foe.act.missed = true;
   sound.ready();
 }
-/* 저절로 열리는 팔(RULES.auto): 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), 열릴 수 있는 때(windowOf) 안에 내가 반격할 수 있는 거리(RULES.chase)에 있으면 팔이 파래집니다. 거리는 두 머리의 가운데 사이입니다.
+/* 저절로 열리는 팔(RULES.auto): 적이 팔을 거두는 동안(def.back)이 곧 반격할 수 있는 시간입니다. 그동안 내가 반격할 수 있는 거리(RULES.chase)에 있으면 팔이 파래져서, 다 거둘 때까지 파랗습니다. 거리는 두 머리의 가운데 사이입니다.
    공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
    ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
-const windowOf = after => [RULES.ripe, after.back + RULES.linger];
 const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
-  const { me } = fight, { after, act } = foe, far = gapTo(foe), loading = reloading(foe);
+  const { me } = fight, { act } = foe, far = gapTo(foe), loading = reloading(foe);
   if (!RULES.auto) return [false, 'Space로 회피해야 반격 가능'];
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
   if (act?.phase === 'wind') return [false, '당기는 중'];
   if (act?.phase === 'out') return [false, '뻗는 중'];
   if (!loading) {
-    if (!after) return [false, '공격 전'];
-    if (after.struck) return [false, '내가 맞아서 반격 불가'];
-    if (after.used) return [false, '반격 시간 지남'];
-    const [from, till] = windowOf(after);
-    if (after.t < from) return [false, `${(from - after.t).toFixed(2)}초 뒤부터`];
-    if (after.t > till) return [false, '반격 시간 지남'];
+    if (act?.phase !== 'back') return [false, '공격 전'];
+    if (act.struck) return [false, '내가 맞아서 반격 불가'];
+    if (act.missed) return [false, '반격 기회 끝남'];
   }
   if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
   if (far >= RULES.chase) return [false, `멀음 (${Math.floor(far - RULES.chase) + 1} 더 가까이)`];
   return [true, '반격 가능'];
 }
-function ripen(foe, dt) {
-  if (foe.after) { foe.after.t += dt; if (foe.stun || foe.act && foe.act.phase !== 'back') foe.after = null; }
-  if (foe.after && foe.open) foe.after.shut = foe.after.t;
+function ripen(foe) {
+  const { act } = foe;
+  if (act?.opened !== undefined && foe.open) act.shut = act.t;
   if (!ripeness(foe)[0]) return;
-  if (foe.open) { if (reloading(foe)) foe.open = Math.max(foe.open, 0.1); return; }
+  if (reloading(foe)) { if (!foe.open) openUp(foe); foe.open = Math.max(foe.open, 0.1); return; }
   openUp(foe);
-  if (foe.after) Object.assign(foe.after, { used: true, opened: foe.after.t, shut: foe.after.t });   // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
+  foe.open = Math.max(0.02, (foe.def.back[0] - act.t) / paceOf(foe));
+  act.opened = act.shut = act.t;              // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
 }
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });

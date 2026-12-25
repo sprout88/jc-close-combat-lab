@@ -657,8 +657,8 @@ function drawThumbs() {
 }
 
 /* 반격 판정 보기: 나를 두른 원은 반격할 수 있는 거리(RULES.chase)입니다. 적마다 머리의 가운데까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
-   머리 위 막대는 시간이고, 세로줄이 지금입니다. 당기기(회색), 뻗기(빨강), 거두기(노랑), 그 위에 팔이 실제로 열려 있는 시간(파랑)을 덮어 칠합니다.
-   거둔 뒤에도 열릴 수 있으면(RULES.linger) 그만큼 빈 칸이 붙고, 늦게 열리기 시작하면(RULES.ripe) 그때에 파란 금이 섭니다. */
+   머리 위 막대는 시간이고, 세로줄이 지금입니다. 당기기(회색), 뻗기(빨강), 거두기(노랑), 그 위에 반격할 수 있는 때(파랑)를 덮어 칠합니다.
+   맞았거나 멀어서 반격하지 못한 때는 노랑으로 남습니다. */
 const JUDGE = { sec: 90, tall: 9, back: '#ffc800' };   // 1초의 길이, 막대의 높이, 거두는 때의 색
 function drawJudge() {
   const { foes } = fight, mine = uprightHead(), line = (a, b, color, width, dash = []) => { ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); };
@@ -675,19 +675,16 @@ function drawJudge() {
   }
   if (aimedAt?.open && pointer.seen && !pointer.touch) line(vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom), armsOf(aimedAt)[aimedAt.openHand].hand, COLOR.orange, 2, [3, 4]);   // 커서가 고른 팔
   for (const foe of foes) {
-    const { act, after, def, open } = foe, { x, y: top } = foeHead(foe), y = Math.max(top - 50, WALL / fight.zoom + 34), wind = def.wind[0], hit = wind + def.out[0], back = after?.back ?? def.back[0], [from, till] = windowOf({ back });
-    const left = x - (hit + back) * JUDGE.sec / 2, at = t => left + t * JUDGE.sec, box = (a, b, color, dy = 0) => { if (b > a) { ctx.fillStyle = color; ctx.fillRect(at(a), y - dy, (b - a) * JUDGE.sec, JUDGE.tall + dy * 2); } };
-    const blue = after?.opened !== undefined ? [hit + after.opened, hit + (open ? after.t + open * paceOf(foe) : after.shut)] : open ? [hit, hit + open] : [hit, hit], end = Math.max(hit + back, RULES.auto ? hit + till : 0, blue[1]);
+    const { act, def, open } = foe, { x, y: top } = foeHead(foe), y = Math.max(top - 50, WALL / fight.zoom + 34), wind = def.wind[0], hit = wind + def.out[0], end = hit + def.back[0], left = x - end * JUDGE.sec / 2;
+    const box = (a, b, color, dy = 0) => { if (b > a) { ctx.fillStyle = color; ctx.fillRect(left + a * JUDGE.sec, y - dy, (b - a) * JUDGE.sec, JUDGE.tall + dy * 2); } };
     box(-0.03, end + 0.03, COLOR.white, 3);
     box(0, wind, COLOR.grey);
     box(wind, hit, COLOR.red);
-    box(hit, hit + back, JUDGE.back);
-    if (RULES.auto && till > back) { ctx.strokeStyle = JUDGE.back; ctx.lineWidth = 2; ctx.strokeRect(at(hit + back), y + 1, (till - back) * JUDGE.sec, JUDGE.tall - 2); }
-    box(...blue, COLOR.blue);
-    if (RULES.auto && from > 0) box(hit + from - 0.01, hit + from + 0.01, COLOR.blue, 3);
-    const now = act?.phase === 'wind' ? act.t : act?.phase === 'out' ? wind + act.t : after && hit + after.t <= end ? hit + after.t : null;
-    if (now !== null) box(now - 0.015, now + 0.015, COLOR.ink, 5);
-    say(`${Math.round(gapTo(foe))} · ${open ? `반격 가능 ${open.toFixed(2)}초` : ripeness(foe)[1]}`, x, y - 15, open ? COLOR.blue : COLOR.ink);
+    box(hit, end, JUDGE.back);
+    if (act?.opened !== undefined) box(hit + act.opened, open ? end : hit + act.shut, COLOR.blue);
+    const now = { wind: 0, out: wind, back: hit }[act?.phase];
+    if (now !== undefined) box(now + act.t - 0.015, now + act.t + 0.015, COLOR.ink, 5);
+    say(`${Math.round(gapTo(foe))} · ${!open ? ripeness(foe)[1] : reloading(foe) ? '재장전 중 반격 가능' : `반격 가능 ${open.toFixed(2)}초`}`, x, y - 15, open ? COLOR.blue : COLOR.ink);
   }
   ctx.restore();
 }
