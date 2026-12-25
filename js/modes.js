@@ -12,11 +12,11 @@ const MODE_KEY = 'jc-close-combat-lab.mode', ROOMS_KEY = 'jc-close-combat-lab.ro
 const ROOMS = [
   { id: 'two', name: '맨주먹 둘', foes: { fist: 2 } },
   { id: 'gang', name: '골목 패거리', foes: { fist: 4 } },
-  { id: 'stabber', name: '칼잡이', foes: { knife: 1, fist: 2 } },
+  { id: 'stabber', name: '단검잡이', foes: { knife: 1, fist: 2 } },
   { id: 'clubs', name: '몽둥이 형제', foes: { bat: 2, fist: 1 } },
   { id: 'gunman', name: '총 든 하나', foes: { gun: 1, fist: 2 } },
-  { id: 'knives', name: '칼부림', foes: { knife: 4 } },
-  { id: 'lone', name: '혼자 든 칼', tool: 'katana', foes: { fist: 4, bat: 2 } },
+  { id: 'knives', name: '단검 넷', foes: { knife: 4 } },
+  { id: 'lone', name: '혼자 든 일본도', tool: 'katana', foes: { fist: 4, bat: 2 } },
   { id: 'swordsman', name: '검객', foes: { katana: 1, knife: 2 } },
   { id: 'three', name: '세 발', tool: 'pistol', foes: { gun: 3 } },
   { id: 'dojo', name: '도장 깨기', foes: { katana: 3 } },
@@ -167,7 +167,7 @@ function showRooms() {
   });
   put($('roomDone'), `${ROOMS.filter(r => records.rooms[r.id]).length} / ${ROOMS.length}`);
 }
-const TOOL_NAME = { dagger: '칼', katana: '일본도', bat: '몽둥이', pistol: '권총' };
+const TOOL_NAME = { dagger: '단검', katana: '일본도', bat: '몽둥이', pistol: '권총' };
 $('roomList').replaceChildren(...ROOMS.map(({ name, foes, tool }, i) => {
   const b = document.createElement('button');
   for (const [cls, text] of [['no', i + 1], ['name', name], ['best', ''], ['who', crowd(foes) + (tool ? ` / ${TOOL_NAME[tool]} 들고 시작` : '')]]) b.append(Object.assign(document.createElement('span'), { className: cls, textContent: text }));

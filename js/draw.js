@@ -866,14 +866,14 @@ function drawSight({ x, y }) {
 /* ───────── 상태 띠와 도구 ───────── */
 /* 지금 쓸 수 있는 조작. 쥔 무기와 붙잡은 적, 가까운 기회에 따라 바뀝니다. [이름, 상태]에서 상태는 'hot'이면 지금만 되는 기회(파랑), 'off'면 지금은 안 되는 것(흐림) */
 const MOVES = ['클릭', 'Q', 'E', 'F'];
-const lootName = item => ({ dagger: '칼', pistol: '총', katana: spent(item) ? '부러진 일본도' : '일본도', bat: '몽둥이' }[kindOf(item)]);
-const withName = name => name + (name === '총' ? '으로' : '로');   // '총으로', '칼로'
+const lootName = item => ({ dagger: '단검', pistol: '총', katana: spent(item) ? '부러진 일본도' : '일본도', bat: '몽둥이' }[kindOf(item)]);
+const withName = name => { const c = name.charCodeAt(name.length - 1) - 0xAC00, end = c >= 0 && c < 11172 ? c % 28 : 0; return name + (end && end !== 8 ? '으로' : '로'); };   // 받침이 있으면(ㄹ 빼고) '으로': '총으로', '단검으로', '일본도로'
 const NONE = ['—', 'off'];
 const FINISH = new Map([[slitOn, '목 찢기'], [pressOn, '머리 쏘기'], [slugOn, '세게 때리기'], [shank, '가슴 찌르기'], [runThrough, '꿰뚫기'], [headshot, '머리 쏘기'], [pummel, '머리 내리치기'], [snapNeck, '목 꺾기']]);
 function holdMoves(shield) {   // 적을 붙든 동안
   const { lock, foe } = shield, { tool } = fight.me, busy = handsFull(shield) ? 'off' : undefined, how = finisher(lock);
   const hit = {
-    dagger: [lock ? '한 손으로 찌르기' : '칼 휘젓기', busy],
+    dagger: [lock ? '한 손으로 찌르기' : `${tool === 'katana' ? '일본도' : '단검'} 휘젓기`, busy],
     bat: [lock ? '한 손으로 후려치기' : '몽둥이 휘젓기', busy],
     pistol: loaded() ? [lock ? '한 손으로 쏘기' : '방패 뒤 쏘기', busy] : lock ? ['총으로 때리기', busy] : ['빈 총', 'off'],
   }[tool === 'katana' ? 'dagger' : tool] ?? (lock ? ['남은 손으로 때리기', busy] : foe.dead ? NONE : ['옆머리 때리기', busy]);
@@ -897,7 +897,7 @@ function plainMoves() {
     pistol: () => loaded() ? ['쏘기'] : ['빈 총', 'off'],
   }[tool]?.() ?? ['때리기'];
   const foot = !tool ? '차서 쫓기' : tool === 'pistol' ? '후려쳐 쫓기' : '휘저어 쫓기';
-  const hand = tool ? [{ pistol: '총 던지기', bat: '몽둥이 던지기' }[tool] ?? '칼 던지기'] : NONE;   // 맨손의 E는 아무것도 하지 않습니다. 붙잡기는 Q로 팔을 꺾은 뒤 E입니다
+  const hand = tool ? [{ pistol: '총 던지기', bat: '몽둥이 던지기', katana: '일본도 던지기' }[tool] ?? '단검 던지기'] : NONE;   // 맨손의 E는 아무것도 하지 않습니다. 붙잡기는 Q로 팔을 꺾은 뒤 E입니다
   const grab = item ? [tool ? `${withName(loot)} 바꾸기` : `${loot} 줍기`, 'hot'] : tool ? ['내려놓기'] : ['줍기', 'off'];
   return [hit, [foot], hand, grab];
 }
