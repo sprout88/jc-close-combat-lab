@@ -49,7 +49,7 @@ const SHELVES = [                             // 저장하고 되돌리는 단�
   { id: 'lab', o: RULES, knobs: [ARM_KNOB, ...GRIP_KNOBS, ...RULE_KNOBS], more: [{ path: ['guide'] }, { path: ['debug'] }, { path: ['immortal'] }, { path: ['endless'] }] },
   { id: 'me', o: ME, knobs: BODY_KNOBS },
   { id: 'count', o: LINEUP, knobs: Object.keys(FOES).map(COUNT_KNOB) },
-  { id: 'view', o: fight, knobs: [], more: [{ path: ['speed'], min: 0.1, max: 1.6 }, { path: ['zoom'], min: 0.6, max: 1.5 }] },   // 위쪽 도구의 게임 빠르기와 확대
+  { id: 'view', o: view, knobs: [], more: [{ path: ['speed'], min: 0.1, max: 1.6 }, { path: ['zoom'], min: 0.6, max: 1.5 }] },   // 위쪽 도구의 게임 빠르기와 확대
 ];
 for (const shelf of SHELVES) shelf.base = structuredClone(shelf.o);   // 처음 값
 
@@ -210,6 +210,7 @@ function buildPanel() {
 function reset(ids) {
   for (const id of ids) { const shelf = shelfOf(id); for (const { path } of specsOf(shelf)) write(shelf.o, path, read(shelf.base, path)); if (FOES[id]) heal(id); }
   mend();
+  applyView();
   saveTune();
   buildPanel();
   showTools();

@@ -1,9 +1,9 @@
-// 세 가지 놀이: 실험실, 교전 테스트, 무한 전투
+// 메뉴: 실험실, 교전 테스트, 무한 전투, 모션 랩
 
-/* 실험실은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한은 여기서만 통합니다(cheating).
+/* 실험실은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한, 빠르기와 확대는 여기서만 통합니다(cheating, applyView).
    교전 테스트는 적의 조합이 정해진 방(ROOMS)을 골라 모두 해치우는 것이고, 방마다 가장 빠른 기록이 남습니다.
    무한 전투는 한 웨이브를 다 해치우면 더 센 웨이브가 화면 밖에서 걸어 들어옵니다. 어디까지 갔는지가 기록입니다.
-   실험실에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. */
+   실험실에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. 모션 랩은 motion.js에 있습니다. */
 const MODE_KEY = 'jc-close-combat-lab.mode', ROOMS_KEY = 'jc-close-combat-lab.rooms', BEST_KEY = 'jc-close-combat-lab.best';
 // id는 기록이 저장된 이름이니 바꾸지 않습니다. tool은 들고 시작하는 무기이고, 없으면 맨손입니다
 const ROOMS = [
@@ -30,7 +30,7 @@ const clock = t => t < 60 ? `${t.toFixed(1)}초` : `${Math.floor(t / 60)}분 ${M
 const crowd = foes => Object.entries(foes).filter(([, n]) => n).map(([type, n]) => `${FOES[type].name} ${n}`).join(' · ');
 const lineupNow = () => play.mode === 'lab' ? LINEUP : play.mode === 'rooms' ? ROOMS[play.room].foes : {};
 const startTool = () => play.mode === 'lab' ? play.picked : play.mode === 'rooms' ? ROOMS[play.room].tool ?? null : null;
-const rushNow = () => RULES.rush + (play.mode === 'endless' && !lab.on ? Math.min(WAVES.extra, Math.floor(play.wave / WAVES.harder)) : 0);
+const rushNow = () => RULES.rush + (play.mode === 'endless' ? Math.min(WAVES.extra, Math.floor(play.wave / WAVES.harder)) : 0);
 
 /* ───────── 진행 ───────── */
 function pickWave(n) {
@@ -98,7 +98,7 @@ function pickRoom(i) {
 }
 const lastRoom = () => play.room >= ROOMS.length - 1;
 function goOn() {                             // 스페이스: 비운 방에서는 다음 방으로, 쓰러졌으면 다시
-  if (play.mode === 'lab' || lab.on || !play.over) return false;
+  if (play.mode === 'lab' || !play.over) return false;
   play.won && !lastRoom() ? pickRoom(play.room + 1) : callFoes();
   return true;
 }
@@ -109,18 +109,19 @@ function setMode(mode) {
   Object.assign(play, { mode, fresh: true });
   fight.tuning = false;
   remember(MODE_KEY, mode);
+  applyView();
   release();
+  if (mode === 'motion') { setLab(true); return; }
   showSides();
   showRooms();
   resize();
   callFoes();
 }
 function showSides() {                        // 놀이에 맞는 양옆의 칸과 단추만 보입니다
-  const tuning = play.mode === 'lab' && !lab.on;
+  const tuning = play.mode === 'lab';
   $('mine').hidden = $('panel').hidden = !(tuning && panelOpen);
-  $('rooms').hidden = play.mode !== 'rooms' || lab.on;
-  document.querySelector('[data-act=panel]').hidden = !tuning;
-  document.querySelector('[data-act=lab]').hidden = play.mode !== 'lab';
+  $('rooms').hidden = play.mode !== 'rooms';
+  document.querySelector('[data-act=panel]').hidden = $('tools').hidden = !tuning;
   for (const b of $('modes').children) b.ariaPressed = String(b.dataset.mode === play.mode);
 }
 function showRooms() {
@@ -139,7 +140,7 @@ $('roomList').replaceChildren(...ROOMS.map(({ name, foes, tool }, i) => {
   b.addEventListener('click', () => pickRoom(i));
   return b;
 }));
-for (const b of $('modes').children) b.addEventListener('click', () => { if (b.dataset.mode !== play.mode || lab.on) setMode(b.dataset.mode); });
+for (const b of $('modes').children) b.addEventListener('click', () => { if (b.dataset.mode !== play.mode) setMode(b.dataset.mode); });
 function cardNow() {                          // 끝났을 때 보여 줄 것: [제목, 설명, 앞 단추, 뒤 단추]
   if (play.mode === 'lab' || !play.over || !play.won && fight.wait < 0.7) return null;
   const hits = `맞은 횟수 ${fight.hurt}`;

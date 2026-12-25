@@ -10,7 +10,6 @@ function setNight(on) {
 const ACTS = {
   retry: callFoes,
   next: goOn,
-  lab: () => setLab(!lab.on),
   panel: () => setPanel(!panelOpen),
   night: () => setNight(!mood.night),
   sound: () => setMuted(!muted),
@@ -58,6 +57,6 @@ mood.k = mood.night ? 1 : 0;
 resize();
 showTools();
 for (const b of $('arms').children) b.addEventListener('click', () => askTool(b.dataset.tool || null));
-setMode(['rooms', 'endless'].find(mode => mode === recall(MODE_KEY)) ?? 'lab');
+setMode(['rooms', 'endless', 'motion'].find(mode => mode === recall(MODE_KEY)) ?? 'lab');
 new ResizeObserver(() => { resize(); draw(); }).observe($('stage'));
 requestAnimationFrame(frame);

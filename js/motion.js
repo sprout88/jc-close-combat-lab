@@ -282,27 +282,21 @@ function showLab() {
   for (const b of $('labSpeed').children) b.ariaPressed = String(+b.dataset.v === lab.speed);
   put($('labZoom').querySelector('b'), `${lab.zoom.toFixed(1)}배`);
 }
-function setLab(on) {
+function setLab(on) {                         // 모션 랩을 켜고 끕니다. 메뉴(setMode)가 부르고, 끈 뒤의 판도 거기서 새로 시작합니다
   if (on === lab.on) return;
   if (on) {
-    lab.kept = { rules: { ...RULES }, zoom: fight.zoom, tool: fight.me.tool, rounds: fight.me.rounds };
+    lab.kept = { ...RULES };
     $('hold').hidden = true;
     Object.assign(RULES, { rush: 0, immortal: false, endless: false });
     fight.zoom = lab.zoom;
-  }
+  } else Object.assign(RULES, lab.kept);
   lab.on = on;
   document.body.classList.toggle('lab', on);
   $('lab').hidden = $('labBar').hidden = !on;
+  if (!on) return;
   showSides();
-  for (const b of document.querySelectorAll('[data-act=lab]')) { b.ariaPressed = String(on); b.textContent = on ? '실험실로' : '모션 랩'; }
-  if (on) { resize(); labPick(lab.i); return; }
-  Object.assign(RULES, lab.kept.rules);       // 게임은 쥐고 있던 무기 그대로 처음부터 다시 대치합니다
-  fight.zoom = lab.kept.zoom;
-  release();
   resize();
-  fight.lost = false;
-  Object.assign(fight.me, { tool: lab.kept.tool, rounds: lab.kept.rounds });
-  callFoes();
+  labPick(lab.i);
 }
 Object.entries(MOTIONS).forEach(([group, list]) => {
   const h = Object.assign(document.createElement('h2'), { textContent: group });
@@ -332,7 +326,7 @@ addEventListener('keydown', e => {
   if (!lab.on || e.ctrlKey || e.metaKey || e.altKey) return;
   if (['KeyM', 'KeyI', 'Tab', 'Enter'].includes(e.code)) return;
   e.stopImmediatePropagation();
-  const does = { Space: labToggle, ArrowLeft: () => labStep(e.shiftKey ? -10 : -1), ArrowRight: () => labStep(e.shiftKey ? 10 : 1), ArrowUp: () => labPick(lab.i - 1), ArrowDown: () => labPick(lab.i + 1), KeyR: () => labPick(lab.i), Escape: () => setLab(false) }[e.code];
+  const does = { Space: labToggle, ArrowLeft: () => labStep(e.shiftKey ? -10 : -1), ArrowRight: () => labStep(e.shiftKey ? 10 : 1), ArrowUp: () => labPick(lab.i - 1), ArrowDown: () => labPick(lab.i + 1), KeyR: () => labPick(lab.i), Escape: () => setMode('lab') }[e.code];
   if (!does || e.repeat && e.code === 'Space') return;
   e.preventDefault();
   does();

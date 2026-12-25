@@ -863,8 +863,13 @@ function hud() {
   put($('hold'), why);
 }
 function showTools() {
-  put($('gameSpeed').querySelector('b'), `${Math.round(fight.speed * 100)}%`);
-  put($('zoom').querySelector('b'), `${fight.zoom.toFixed(1)}배`);
+  put($('gameSpeed').querySelector('b'), `${Math.round(view.speed * 100)}%`);
+  put($('zoom').querySelector('b'), `${view.zoom.toFixed(1)}배`);
 }
-$('gameSpeed').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { fight.speed = clamp(+(fight.speed + (i ? 0.1 : -0.1)).toFixed(1), 0.1, 1.6); showTools(); saveTune(); }));
-$('zoom').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { fight.zoom = clamp(+(fight.zoom + (i ? 0.1 : -0.1)).toFixed(1), 0.6, 1.5); follow(); showTools(); saveTune(); }));
+for (const [id, key, min, max] of [['gameSpeed', 'speed', 0.1, 1.6], ['zoom', 'zoom', 0.6, 1.5]]) $(id).querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => {
+  view[key] = clamp(+(view[key] + (i ? 0.1 : -0.1)).toFixed(1), min, max);
+  applyView();
+  follow();
+  showTools();
+  saveTune();
+}));

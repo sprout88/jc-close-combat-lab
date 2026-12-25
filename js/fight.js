@@ -41,12 +41,14 @@ const RULES = {
 };
 
 const fight = {
-  zoom: 0.8, speed: 1,                        // 도구에서 고치는 값: 확대, 게임의 빠르기(나와 적의 시간에 모두 곱함)
+  zoom: 0.8, speed: 1,                        // 지금의 확대와 게임의 빠르기(나와 적의 시간에 모두 곱함). 실험실에서는 view를 따르고, 나머지에서는 늘 이 처음 값입니다
   me: null, foes: [], shots: [], bodies: [], knives: [], ghosts: [],   // knives는 바닥에 떨어진 칼과 총. 내 것(mine)과 적이 놓친 것입니다. tool은 무엇인지, rounds는 남은 총탄이나 내구도, ghosts는 탄이 지나온 자리의 잔상
   beat: 0, lost: false, wait: 0, on: false, rested: false, away: false, tuning: false, hurt: 0,   // on은 싸움이 시작됐는지, rested는 대치를 시작한 뒤 걷는 키를 다 뗀 적이 있는지
 };
+const VIEW = { zoom: fight.zoom, speed: fight.speed }, view = { ...VIEW };   // 처음 값과, 실험실의 도구에서 고친 값
+const applyView = () => Object.assign(fight, play.mode === 'lab' ? view : VIEW);
 const play = {                                // 지금 하는 놀이(modes.js)
-  mode: 'lab', room: 0, picked: null, want: null, fresh: false,   // 'lab' 실험실, 'rooms' 교전 테스트, 'endless' 무한 전투. room은 고른 방, picked는 실험실에서 고른 무기, want는 손이 비면 바꿔 쥘 무기, fresh는 놀이를 막 바꿨는지
+  mode: 'lab', room: 0, picked: null, want: null, fresh: false,   // 'lab' 실험실, 'rooms' 교전 테스트, 'endless' 무한 전투, 'motion' 모션 랩. room은 고른 방, picked는 실험실에서 고른 무기, want는 손이 비면 바꿔 쥘 무기, fresh는 놀이를 막 바꿨는지
   wave: 0, foes: {}, sent: 0, time: 0, calm: 0, banner: 0, over: false, won: false, record: false,   // foes는 이번 웨이브의 적, sent는 지금까지 나온 적의 수, calm은 적이 하나도 없던 시간
 };
 const cheating = id => RULES[id] && play.mode === 'lab';   // 무적과 내구도 무한은 실험실에서만 통합니다

@@ -103,7 +103,7 @@ canvas{display:block}
 .side .foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 
 /* ───────── 모션 랩 ───────── */
-.lab #tools,.lab #hud,.lab #banner,.lab #card,.lab #top [data-act=retry]{display:none}
+.lab #hud,.lab #banner,.lab #card,.lab #top [data-act=retry]{display:none}
 .lab #arena{cursor:pointer}
 #lab{grid-area:panel;width:250px;overflow:auto;padding:4px 10px 14px;background:var(--black);scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
 #lab h2{position:sticky;top:-4px;margin:0;padding:12px 4px 6px;background:var(--black);font:900 19px/1.1 var(--display)}
