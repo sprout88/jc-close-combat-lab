@@ -153,6 +153,7 @@ function showSides() {                        // 놀이에 맞는 양옆의 칸�
   const tuning = play.mode === 'lab';
   $('mine').hidden = $('panel').hidden = !(tuning && panelOpen);
   $('rooms').hidden = play.mode !== 'rooms';
+  $('lessons').hidden = play.mode !== 'tutorial';
   document.querySelector('[data-act=panel]').hidden = $('tools').hidden = !tuning;
   for (const b of $('modes').children) b.ariaPressed = String(b.dataset.mode === play.mode);
 }

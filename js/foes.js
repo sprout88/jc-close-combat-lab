@@ -260,7 +260,7 @@ const looseArms = () => [...fight.bodies.filter(o => o.how === 'thrown' && !o.pu
 function scavenge() {                         // 누가 무엇을 주우러 갈지 정합니다. 총이 먼저이고, 그다음은 가까운 순서입니다
   const { me, foes } = fight, arms = looseArms(), taken = new Set(foes.map(f => f.act?.phase === 'pick' && f.act.item));
   for (const f of foes) f.goal = null;
-  if (fight.lost) return;
+  if (fight.lost || play.mode === 'tutorial' && lessonNow().calm) return;
   const free = foes.filter(f => f.type !== 'gun' && !f.stun && !f.act && !f.open && !f.shrug && !(f.scared > 0) && !f.caught), pairs = [];
   for (const item of arms) {
     const gun = kindOf(item) === 'pistol', mine = dist(me, item);
