@@ -38,6 +38,7 @@ const RULES = {
   shaken: 0.5,                                // 잡으려다 뿌리쳐진 내가 굳는 시간(초)
   guide: true,                                // 안내 표시: 적의 공격이 지나갈 붉은 자리와, 내가 반격할 수 있는 파란 원
   debug: false,                               // 반격 판정 보기
+  spacing: true,                              // 적끼리 퍼지는 거리와 무기 끝 사거리 보기(개발자 모드)
   immortal: false, endless: false,            // 나는 무적, 내구도 무한(내 총탄이 줄지 않고 일본도와 몽둥이가 부러지지 않음)
 };
 

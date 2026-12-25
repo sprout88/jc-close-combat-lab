@@ -820,7 +820,7 @@ function drawFight() {
   drawFloor();
   drawDecor();
   if (RULES.guide && !me.down) drawReach();
-  if (play.dev && !lab.on) drawSpacing();
+  if (play.dev && RULES.spacing && !lab.on) drawSpacing();
   drawStains();
   drawShells();
   const litter = litterAlpha();                // 웨이브 사이에 옅어지며 사라집니다
