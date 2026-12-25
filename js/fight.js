@@ -138,5 +138,5 @@ function faceOff(dt) {                        // 대치하는 동안: 손을 든
 }
 
 const HALT = { act: null, swept: null, turn: false };   // 하던 공격을 그만두는 적
-const jolt = (foe, more) => Object.assign(foe, { flash: 0.12, ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, ...more });   // 맞은 적: 하던 것이 끊기고 그 자리에 멈춥니다. more는 비틀거리는 시간(stun)과 밀리는 쪽(push) 같은 것
+const jolt = (foe, more) => (fumble(foe), Object.assign(foe, { flash: 0.12, ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, ...more }));   // 맞은 적: 하던 것이 끊기고 그 자리에 멈춥니다. more는 비틀거리는 시간(stun)과 밀리는 쪽(push) 같은 것
 const closeArms = () => { for (const foe of fight.foes) foe.open = 0; };   // 파란 팔이 모두 꺼집니다

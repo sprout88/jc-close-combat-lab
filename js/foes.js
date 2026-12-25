@@ -257,8 +257,22 @@ function spread() {
 }
 /* 적의 무기 줍기: 바닥에 떨어졌거나 쓰러진 사람에게 꽂힌 무기가 나보다 그 적에게 더 가까우면, 달려가 집습니다. 가는 동안 내가 더 가까워지면 그만둡니다.
    총 든 적은 줍지 않습니다. 장전된 총은 나머지가 모두 줍고(들고 있던 무기는 버립니다), 칼과 몽둥이는 빈손인 적만 줍습니다. 빈 총은 아무도 줍지 않습니다.
-   무기 하나에는 가장 가까운 한 명만 갑니다. 집으려고 몸을 굽힌 동안(act의 'pick') 맞으면 줍지 못합니다. */
-const SCOOP = { near: 64, grab: 0.2, end: 0.5 };   // 손을 뻗기 시작하는 거리, 무기를 쥐는 때, 자세를 다 잡는 때
+   무기 하나에는 가장 가까운 한 명만 갑니다. 집는 데 시간이 걸리고, 그동안(act의 'pick') 맞으면 쥐던 무기를 그 자리에 떨어뜨리고 조금 밀려납니다(fumble). */
+const SCOOP = { near: 64, grab: 0.75, end: 1.2, shove: 45 };   // 손을 뻗기 시작하는 거리, 무기를 쥐는 때, 자세를 다 잡는 때, 줍다가 맞아 밀려나는 거리
+function fumble(foe) {                        // 줍다가 맞은 적: 쥐던 무기를 그 자리에 떨어뜨리고 조금 밀려납니다. 내가 대신 주울 수 있습니다
+  const { act } = foe;
+  if (act?.phase !== 'pick') return;
+  foe.act = null;
+  const away = polar(vec(0, 0), aimAt(fight.me, foe), SCOOP.shove);
+  if (act.got && foe.def.tool) {
+    const from = scoopHands(foe, handsOf(foe, chestOf(foe)), chestOf(foe))[foe.hand] ?? act.spot, to = polar(from, Math.random() * TAU, 14);
+    fence(to);
+    layKnife({ x: from.x, y: from.y, angle: foe.angle + 0.8, from, to, t: 0, tool: foe.def.tool, rounds: foe.rounds });
+    Object.assign(foe, bared(foe));
+    sound.click();
+  }
+  foe.push = vec(foe.push.x + away.x, foe.push.y + away.y);
+}
 const TYPE_OF = { dagger: 'knife', bat: 'bat', katana: 'katana', pistol: 'gun' };   // 그 무기를 쥔 적의 종류
 const kindOf = o => o.stuck ?? o.tool;
 const looseArms = () => [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.stuck !== 'splinter' && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && !SCRAP.includes(o.tool))];   // 집을 수 있게 놓여 있는 무기. 부러진 일본도(내구도 0)도 집을 수 있습니다
