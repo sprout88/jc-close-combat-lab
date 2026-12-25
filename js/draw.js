@@ -15,6 +15,7 @@ function scoopHands(o, hands, chest) {       // 무기를 집는 적: 한 손을
   if (!got) return { ...hands, [hand]: blend(hands[hand], spot, Ease.cubicInOut(Math.min(1, t / SCOOP.grab))) };
   return { [hand]: blend(spot, hands[hand], k), [-hand]: blend(guardAt(o, -hand, chest), hands[-hand], k) };
 }
+const tuckAt = (o, side, chest) => beside(chest, o.angle, 12, side * 21);   // 한 손으로 총을 겨눌 때 굽혀 붙인 빈손
 function placeHands(o, chest) {
   const hands = { [-1]: guardAt(o, -1, chest), 1: guardAt(o, 1, chest) };
   return o === fight.me ? myHands(o, chest, hands) : theirHands(o, chest, hands);
@@ -54,8 +55,8 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   }
   if (o.tool === 'katana') { const { at, angle } = swordRest(), k = Math.max(o.sheath ?? 0, encased(o)), grip = polar(at, angle, -11), mouth = polar(hipOf(o).at, hipOf(o).angle, 16); hands[1] = lift(1, at); hands[-1] = lift(-1, lerp(grip, mouth, k)); }
   if (o.tool === 'bat') { const { at, left } = restOf('bat'); hands[1] = lift(1, at); hands[-1] = lift(-1, left); }
-  if (o.tool === 'pistol') {                // 두 손으로 곧게 겨눕니다. 쏘면 반동으로 밀립니다
-    const { at, angle, up } = gripOf(o, chest), to = polar(polar(at, angle, -7), angle - TAU / 4, 10), p = Math.min(1, up);
+  if (o.tool === 'pistol') {                // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
+    const { at, up } = gripOf(o, chest), to = tuckAt(o, -1, chest), p = Math.min(1, up);
     hands[1] = lift(1, at);
     hands[-1] = lift(-1, lerp(hands[-1], to, p));
   }
@@ -113,9 +114,8 @@ function theirHands(o, chest, hands) {
   else if (o.type === 'katana' && !o.stun) { const { a, angle } = weaponOf(o); hands[-o.hand] = polar(a, angle, -11); }   // 두 손으로 쥡니다
   if (o.held) hands[o.openHand] = o.held;     // 칼이 지나가는 순간까지 팔은 뻗은 그대로입니다
   else if (o.stretch && o.open > 0) hands[o.openHand] = offBody(o, o.stretch);   // 맞아 비틀거리는 동안에도 파란 팔은 뻗은 그대로입니다
-  if (o.type === 'gun' && !o.stun && !o.held) {   // 겨눌 때 빈손으로 총을 받쳐 쥡니다
-    const v = pullOf(o), p = o.act?.phase === 'out' ? 1 : Math.max(o.level, Math.abs(v)), to = beside(hands[o.hand], o.angle, -7, -o.hand * 10), rest = hands[-o.hand];
-    hands[-o.hand] = lerp(rest, to, p);
+  if (o.type === 'gun' && !o.stun && !o.held) {   // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 뻗은 팔이 반격할 수 있는 팔입니다
+    hands[-o.hand] = tuckAt(o, -o.hand, chest);
     if (o.reload > 0) {                       // 빈손이 허리로 내려가 탄창을 꺼내고, 총에 끼우고, 슬라이드를 당깁니다
       const t = o.reload / o.def.reload, k = (from, till) => Ease.cubicInOut(span(t, from, till)), { a, angle } = weaponOf(o), on = far => polar(polar(a, angle, far), angle - o.hand * TAU / 4, 9), waist = beside(chest, o.angle, -8, -o.hand * 32);
       const path = [[hands[-o.hand], 0], [waist, LOAD.waist], [on(-4), LOAD.seat], [on(16), LOAD.rack - 0.06], [on(-10), LOAD.home - 0.01], [hands[-o.hand], 1]], i = Math.max(0, path.findLastIndex(([, when]) => t >= when)), [from, when] = path[i], [next, till] = path[Math.min(i + 1, path.length - 1)], q = i === path.length - 1 ? 1 : k(when, till);
