@@ -15,7 +15,12 @@ function scoopHands(o, hands, chest) {       // 무기를 집는 적: 한 손을
   if (!got) return { ...hands, [hand]: blend(hands[hand], spot, Ease.cubicInOut(Math.min(1, t / SCOOP.grab))) };
   return { [hand]: blend(spot, hands[hand], k), [-hand]: blend(guardAt(o, -hand, chest), hands[-hand], k) };
 }
-const tuckAt = (o, side, chest) => beside(chest, o.angle, 12, side * 21);   // 한 손으로 총을 겨눌 때 굽혀 붙인 빈손
+/* 권총 파지(위버 자세): 총 쥔 팔은 곧게 뻗고, 빈손은 팔꿈치를 굽혀 총을 감싸 쥡니다. 총 쥔 쪽 어깨를 뒤로 빼고 빈손 쪽 어깨를 앞으로 내밀어서, 뻗은 팔과 굽힌 팔이 또렷이 갈립니다.
+   뻗은 팔이 반격할 수 있는 팔입니다. gunStance는 총 쥔 손의 쪽(1 오른손, -1 왼손)이고, 그 자세가 아니면 0입니다 */
+const GRIP = { twist: 0.5, back: 8, aside: 6 };   // 어깨를 트는 각도, 빈손이 총 쥔 손에서 뒤로, 빈손 쪽으로 떨어진 거리
+const gunStance = o => o === fight.me ? (o.tool === 'pistol' && !o.shield && !o.lay && !o.hurl && !o.pitch && !o.blow && !o.kick && !o.swing && !o.flow ? 1 : 0)
+  : o.type === 'gun' && !o.stun && !o.held && !o.down && !o.caught ? o.hand : 0;
+const cupAt = (hand, angle, side) => polar(polar(hand, angle, -GRIP.back), angle - side * TAU / 4, GRIP.aside);   // 총 쥔 손을 감싸는 빈손
 function placeHands(o, chest) {
   const hands = { [-1]: guardAt(o, -1, chest), 1: guardAt(o, 1, chest) };
   return o === fight.me ? myHands(o, chest, hands) : theirHands(o, chest, hands);
@@ -56,7 +61,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   if (o.tool === 'katana') { const { at, angle } = swordRest(), k = Math.max(o.sheath ?? 0, encased(o)), grip = polar(at, angle, -11), mouth = polar(hipOf(o).at, hipOf(o).angle, 16); hands[1] = lift(1, at); hands[-1] = lift(-1, lerp(grip, mouth, k)); }
   if (o.tool === 'bat') { const { at, left } = restOf('bat'); hands[1] = lift(1, at); hands[-1] = lift(-1, left); }
   if (o.tool === 'pistol') {                // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
-    const { at, up } = gripOf(o, chest), to = tuckAt(o, -1, chest), p = Math.min(1, up);
+    const { at, angle, up } = gripOf(o, chest), to = cupAt(at, angle, 1), p = Math.min(1, up);
     hands[1] = lift(1, at);
     hands[-1] = lift(-1, lerp(hands[-1], to, p));
   }
@@ -115,7 +120,7 @@ function theirHands(o, chest, hands) {
   if (o.held) hands[o.openHand] = o.held;     // 칼이 지나가는 순간까지 팔은 뻗은 그대로입니다
   else if (o.stretch && o.open > 0) hands[o.openHand] = offBody(o, o.stretch);   // 맞아 비틀거리는 동안에도 파란 팔은 뻗은 그대로입니다
   if (o.type === 'gun' && !o.stun && !o.held) {   // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 뻗은 팔이 반격할 수 있는 팔입니다
-    hands[-o.hand] = tuckAt(o, -o.hand, chest);
+    hands[-o.hand] = lerp(hands[-o.hand], cupAt(hands[o.hand], weaponOf(o).angle, o.hand), Math.max(o.level, o.act?.phase === 'out' ? 1 : 0));
     if (o.reload > 0) {                       // 빈손이 허리로 내려가 탄창을 꺼내고, 총에 끼우고, 슬라이드를 당깁니다
       const t = o.reload / o.def.reload, k = (from, till) => Ease.cubicInOut(span(t, from, till)), { a, angle } = weaponOf(o), on = far => polar(polar(a, angle, far), angle - o.hand * TAU / 4, 9), waist = beside(chest, o.angle, -8, -o.hand * 32);
       const path = [[hands[-o.hand], 0], [waist, LOAD.waist], [on(-4), LOAD.seat], [on(16), LOAD.rack - 0.06], [on(-10), LOAD.home - 0.01], [hands[-o.hand], 1]], i = Math.max(0, path.findLastIndex(([, when]) => t >= when)), [from, when] = path[i], [next, till] = path[Math.min(i + 1, path.length - 1)], q = i === path.length - 1 ? 1 : k(when, till);
@@ -177,7 +182,7 @@ function slideOf(o) {
 const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 11 : FIST_R;
 function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔의 어깨, 팔꿈치, 손. 그림과 판정이 함께 씁니다
-  const twist = clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다
+  const stance = gunStance(o), twist = stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세)
   for (const side of [-1, 1]) {
     const shoulder = polar(chest, o.angle + TAU / 4 + twist, side * 24);
     const lock = lockOf(o), bent = elbow(shoulder, hands[side], side);
