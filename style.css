@@ -56,6 +56,20 @@ canvas{display:block}
 #timer b{font-weight:400;font-size:28px;line-height:1.1}
 #timer span{font-size:16px;color:var(--soft)}
 #timer span:empty{display:none}
+/* 튜토리얼의 설명과 목표. 단추만 눌리고, 나머지 위에서는 그대로 싸웁니다 */
+#lesson{position:absolute;left:50%;top:0;transform:translateX(-50%);width:min(640px,100%);padding:12px 18px 14px;background:var(--black);pointer-events:none}
+#lesson .head{display:flex;align-items:center;gap:10px}
+#lesson strong{margin-right:auto;font:900 26px/1.1 var(--display)}
+#lessonNo{color:var(--soft);font-variant-numeric:tabular-nums}
+#lesson button{min-height:28px;padding:0 10px;font-size:15px;background:var(--ink);pointer-events:auto}
+#lesson button:hover{color:var(--orange)}
+#lesson button:disabled{visibility:hidden}
+#lessonText{margin:6px 0 10px;font-size:18px;line-height:1.35;word-break:keep-all}
+#lessonGoals{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none}
+#lessonGoals li{display:flex;align-items:center;gap:7px;font-size:18px;line-height:1}
+#lessonGoals kbd{padding:4px 7px 2px;font:inherit;font-size:15px;line-height:1;background:var(--white);color:var(--ink)}
+#lessonGoals b{font-weight:400;color:var(--orange)}
+#lessonGoals .done{color:var(--grey)}#lessonGoals .done kbd{background:var(--dim);color:var(--soft)}
 /* 웨이브 알림과 결과 창. 내가 있는 가운데를 가리지 않게 위쪽에 둡니다 */
 #banner{position:absolute;left:0;right:0;top:12%;display:grid;justify-items:center;gap:6px;color:var(--ink);opacity:0;transition:opacity .3s;pointer-events:none}
 #banner.on{opacity:1}
@@ -108,7 +122,7 @@ canvas{display:block}
 .side .foot{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 
 /* ───────── 동작 보기 ───────── */
-.lab #hud,.lab #timer,.lab #banner,.lab #card,.lab #top [data-act=retry]{display:none}
+.lab #hud,.lab #lesson,.lab #timer,.lab #banner,.lab #card,.lab #top [data-act=retry]{display:none}
 .lab #arena{cursor:pointer}
 #lab{grid-area:panel;width:250px;overflow:auto;padding:4px 10px 14px;background:var(--black);scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
 #lab h2{position:sticky;top:-4px;margin:0;padding:12px 4px 6px;background:var(--black);font:900 19px/1.1 var(--display)}

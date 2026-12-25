@@ -35,7 +35,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyQ') trigger.kick = true;
   else if (e.code === 'KeyE') trigger.hand = true;
   else if (e.code === 'KeyF') trigger.pick = true;
-  else if (e.code === 'KeyR') callFoes();
+  else if (e.code === 'KeyR') again();
   else if (e.code === 'Space') { if (goOn()) e.preventDefault(); }
   else if (e.code === 'KeyG') setRule('guide', !RULES.guide);
   else if (e.code === 'KeyV' && play.dev) setRule('debug', !RULES.debug);

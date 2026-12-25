@@ -14,7 +14,7 @@
 
 <header id="top">
   <h1>JC Close Combat Lab</h1>
-  <nav id="modes" aria-label="놀이 고르기"><button data-mode="lab">밸런스 조절</button><button data-mode="rooms">교전 테스트</button><button data-mode="endless">무한 전투</button><button data-mode="motion">동작 보기</button></nav>
+  <nav id="modes" aria-label="놀이 고르기"><button data-mode="lab">밸런스 조절</button><button data-mode="tutorial">튜토리얼</button><button data-mode="rooms">교전 테스트</button><button data-mode="endless">무한 전투</button><button data-mode="motion">동작 보기</button></nav>
   <button data-act="panel">조절판</button>
   <button data-act="retry">다시 하기</button>
   <div id="tools">
@@ -30,6 +30,11 @@
     <canvas id="arena" aria-label="위에서 내려다본 싸움터. WASD로 움직이고, 마우스가 있는 쪽을 보며, 클릭해서 때립니다."></canvas>
     <p id="hold" role="status" hidden></p>
     <p id="timer" aria-label="방을 비우는 시간" hidden><b></b><span></span></p>
+    <section id="lesson" aria-label="튜토리얼" hidden>
+      <div class="head"><span id="lessonNo"></span><strong id="lessonTitle"></strong><button id="lessonBack">이전</button><button id="lessonSkip">건너뛰기</button></div>
+      <p id="lessonText"></p>
+      <ul id="lessonGoals"></ul>
+    </section>
     <div id="banner" role="status"><strong id="bannerTitle"></strong><span id="bannerText"></span></div>
     <section id="card" aria-label="결과" hidden>
       <strong id="cardTitle"></strong>
@@ -119,6 +124,7 @@
 <script src="js/draw.js"></script>
 <script src="js/panel.js"></script>
 <script src="js/modes.js"></script>
+<script src="js/tutorial.js"></script>
 <script src="js/motion.js"></script>
 <script src="js/main.js"></script>
 </body>

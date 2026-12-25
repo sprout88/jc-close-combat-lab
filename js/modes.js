@@ -1,9 +1,9 @@
-// 메뉴: 밸런스 조절, 교전 테스트, 무한 전투, 동작 보기
+// 메뉴: 밸런스 조절, 튜토리얼, 교전 테스트, 무한 전투, 동작 보기
 
 /* 밸런스 조절은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한, 빠르기와 확대는 여기서만 통합니다(cheating, applyView).
    교전 테스트는 적의 조합이 정해진 방(ROOMS)을 골라 모두 해치우는 것이고, 방마다 가장 빠른 기록이 남습니다.
    무한 전투는 한 웨이브를 다 해치우면 더 센 웨이브가 화면 밖에서 걸어 들어옵니다. 어디까지 갔는지가 기록입니다.
-   밸런스 조절에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. 동작 보기는 motion.js에 있습니다. */
+   밸런스 조절에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. 튜토리얼은 tutorial.js에, 동작 보기는 motion.js에 있습니다. */
 /* 개발자 모드: 화면 맨 아래에서 켜고 끕니다. 끄면 밸런스 조절과 동작 보기가 메뉴에서 사라지고, 거기 있었으면 교전 테스트로 갑니다. 반격 판정 보기(V)도 함께 꺼집니다. 고쳐 둔 값은 그대로 쓰입니다.
    처음 온 사람에게는 꺼져 있고, 전에 쓰던 사람에게는 켜져 있습니다. */
 const DEV_KEY = 'jc-close-combat-lab.dev', DEV_MODES = ['lab', 'motion'];
@@ -31,9 +31,9 @@ const records = { rooms: recorded(ROOMS_KEY), best: recorded(BEST_KEY) };
 const alive = () => fight.foes.filter(f => !f.dead).length;
 const clock = t => t < 60 ? `${(Math.floor(t * 10) / 10).toFixed(1)}초` : `${Math.floor(t / 60)}분 ${(Math.floor(t % 60 * 10) / 10).toFixed(1).padStart(4, '0')}초`;
 const crowd = foes => Object.entries(foes).filter(([, n]) => n).map(([type, n]) => `${FOES[type].name} ${n}`).join(' · ');
-const lineupNow = () => play.mode === 'lab' ? LINEUP : play.mode === 'rooms' ? ROOMS[play.room].foes : {};
+const lineupNow = () => play.mode === 'lab' ? LINEUP : play.mode === 'rooms' ? ROOMS[play.room].foes : play.mode === 'tutorial' ? lessonNow().foes ?? {} : {};
 const startTool = () => play.mode === 'lab' ? play.picked : play.mode === 'rooms' ? ROOMS[play.room].tool ?? null : null;
-const rushNow = () => RULES.rush + (play.mode === 'endless' ? Math.min(WAVES.extra, Math.floor(play.wave / WAVES.harder)) : 0);
+const rushNow = () => play.mode === 'tutorial' && !lessonNow().real ? (lessonNow().calm ? 0 : 1) : RULES.rush + (play.mode === 'endless' ? Math.min(WAVES.extra, Math.floor(play.wave / WAVES.harder)) : 0);
 
 /* ───────── 진행 ───────── */
 function pickWave(n) {
@@ -72,6 +72,7 @@ function runMode(dt) {
   play.banner = Math.max(0, play.banner - dt);
   if (fight.lost) { if (!play.over) finish(false); return; }
   if (play.over) return;
+  if (play.mode === 'tutorial') { runLesson(dt); return; }
   play.time += dt;
   if (alive()) { play.calm = 0; return; }
   const { me } = fight;
@@ -87,7 +88,7 @@ function finish(won) {                        // 방을 비웠거나 쓰러졌�
     if (play.wave > wave || play.wave === wave && kills > most) { records.best = { wave: play.wave, kills }; play.record = true; remember(BEST_KEY, JSON.stringify(records.best)); }
     return;
   }
-  if (!won) return;
+  if (!won || play.mode === 'tutorial') return;
   const { id } = ROOMS[play.room], time = play.time - play.calm, was = records.rooms[id];   // 마지막 적이 쓰러진 때까지
   play.time = time;
   if (!was || time < was.time) { records.rooms[id] = { time, hurt: fight.hurt }; play.record = true; remember(ROOMS_KEY, JSON.stringify(records.rooms)); }
@@ -102,8 +103,14 @@ function pickRoom(i) {
 const lastRoom = () => play.room >= ROOMS.length - 1;
 function goOn() {                             // 스페이스: 비운 방에서는 다음 방으로, 쓰러졌으면 다시
   if (play.mode === 'lab' || !play.over) return false;
+  if (play.won && play.mode === 'tutorial') { setMode('rooms'); return true; }
   play.won && !lastRoom() ? pickRoom(play.room + 1) : callFoes();
   return true;
+}
+
+function again() {                            // R과 '다시 하기': 지금 판을 처음부터. 튜토리얼을 마쳤으면 첫 단계부터입니다
+  if (play.mode === 'tutorial' && play.won) play.lesson = 0;
+  callFoes();
 }
 
 /* ───────── 화면 ───────── */
@@ -160,6 +167,7 @@ function cardNow() {                          // 끝났을 때 보여 줄 것: [
   if (play.mode === 'lab' || !play.over || !play.won && fight.wait < 0.7) return null;
   const hits = `맞은 횟수 ${fight.hurt}`;
   if (play.mode === 'endless') return [`웨이브 ${play.wave}에서 쓰러졌습니다`, `해치운 적 ${play.sent - alive()}명 · ${clock(play.time)} · ${play.record ? '새 기록!' : `최고 웨이브 ${records.best.wave}`}`, '', '다시 하기'];
+  if (play.won && play.mode === 'tutorial') return ['다 배웠습니다', '이제 교전 테스트에서 방을 하나씩 비워 보세요', '교전 테스트로', '처음부터'];
   if (!play.won) return ['쓰러졌습니다', `남은 적 ${alive()}명`, '', '다시 하기'];
   return [lastRoom() ? '마지막 방을 비웠습니다' : '방을 비웠습니다', `${clock(play.time)} · ${hits}${play.record ? ' · 새 기록!' : ` · 최고 ${clock(records.rooms[ROOMS[play.room].id].time)}`}`, lastRoom() ? '' : '다음 방', '다시 하기'];
 }
@@ -174,7 +182,8 @@ function showMode() {                         // 매 화면마다: 결과 창, �
     put($('cardNext'), `${next} (Space)`);
     put($('cardAgain'), `${again} (${next ? 'R' : 'Space'})`);
   }
-  $('goal').parentElement.hidden = mode === 'lab';
+  showLesson();
+  $('goal').parentElement.hidden = mode === 'lab' || mode === 'tutorial';
   put($('goal').previousElementSibling, mode === 'rooms' ? '방' : '웨이브');
   put($('goal'), mode === 'rooms' ? `${play.room + 1}/${ROOMS.length}` : play.wave);
   $('timer').hidden = mode !== 'rooms';

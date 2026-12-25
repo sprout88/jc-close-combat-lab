@@ -8,7 +8,7 @@ function setNight(on) {
   for (const b of document.querySelectorAll('[data-act=night]')) b.ariaPressed = String(on);
 }
 const ACTS = {
-  retry: callFoes,
+  retry: again,
   next: goOn,
   panel: () => setPanel(!panelOpen),
   night: () => setNight(!mood.night),
@@ -58,6 +58,6 @@ resize();
 showTools();
 for (const b of $('arms').children) b.addEventListener('click', () => askTool(b.dataset.tool || null));
 setDev((recall(DEV_KEY) ?? (used ? '1' : '0')) === '1');   // used는 저장된 값이 있던 사람인지(panel.js)
-setMode(['rooms', 'endless', 'motion'].find(mode => mode === recall(MODE_KEY)) ?? 'lab');
+setMode(['lab', 'tutorial', 'rooms', 'endless', 'motion'].find(mode => mode === recall(MODE_KEY)) ?? (used ? 'lab' : 'tutorial'));   // 처음 온 사람은 튜토리얼부터입니다
 new ResizeObserver(() => { resize(); draw(); }).observe($('stage'));
 requestAnimationFrame(frame);
