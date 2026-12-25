@@ -1,6 +1,6 @@
 // 메뉴: 밸런스 조절, 튜토리얼, 교전 테스트, 무한 전투, 동작 보기
 
-/* 밸런스 조절은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한, 빠르기와 확대는 여기서만 통합니다(cheating, applyView).
+/* 밸런스 조절은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한, 확대는 여기서만 통합니다(빠르기는 어디서나)(cheating, applyView).
    교전 테스트는 적의 조합이 정해진 방(ROOMS)을 골라 모두 해치우는 것이고, 방마다 가장 빠른 기록이 남습니다.
    무한 전투는 한 웨이브를 다 해치우면 더 센 웨이브가 화면 밖에서 걸어 들어옵니다. 어디까지 갔는지가 기록입니다.
    밸런스 조절에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. 튜토리얼은 tutorial.js에, 동작 보기는 motion.js에 있습니다. */
@@ -154,7 +154,8 @@ function showSides() {                        // 놀이에 맞는 양옆의 칸�
   $('mine').hidden = $('panel').hidden = !(tuning && panelOpen);
   $('rooms').hidden = play.mode !== 'rooms';
   $('lessons').hidden = play.mode !== 'tutorial';
-  document.querySelector('[data-act=panel]').hidden = $('tools').hidden = !tuning;
+  document.querySelector('[data-act=panel]').hidden = $('zoom').hidden = !tuning;
+  $('tools').hidden = play.mode === 'motion';   // 빠르기는 어느 놀이에서나 고칩니다. 동작 보기에는 따로 빠르기가 있습니다
   for (const b of $('modes').children) b.ariaPressed = String(b.dataset.mode === play.mode);
 }
 function showRooms() {
