@@ -59,6 +59,14 @@ function sendFoe(type) {                      // 화면 바로 밖, 내게서 �
   }
   Object.assign(foe, at, { angle: aimAt(at, me), level: 0 });
 }
+/* 웨이브를 넘기면 바닥의 무기와 시체가 옅어지다가(from부터) 사라집니다(till). 다음 적이 주워 쓰지 못합니다. 쥔 무기는 그대로이고, 옅어지는 동안에는 아직 주울 수 있습니다 */
+const TIDY = { from: 0.7, till: 1.9 };
+const tidying = () => play.mode === 'endless' && !lab.on && !fight.lost && play.wave > 0 && play.calm > 0 && play.calm < TIDY.till;
+const litterAlpha = () => tidying() ? 1 - span(play.calm, TIDY.from, TIDY.till) : 1;   // 바닥의 무기와 시체를 그리는 진하기
+function tidy() {
+  fight.bodies = fight.bodies.filter(o => o === fight.me.grab);
+  fight.knives = [];
+}
 function nextWave() {
   play.wave++;
   play.foes = pickWave(play.wave);
@@ -77,7 +85,9 @@ function runMode(dt) {
   if (alive()) { play.calm = 0; return; }
   const { me } = fight;
   if (!play.calm && play.wave) { me.hp = Math.min(me.full, me.hp + WAVES.heal); sound.ready(); }   // 웨이브를 넘긴 순간
+  const littered = tidying();
   play.calm += dt;
+  if (littered && !tidying()) tidy();
   if (play.mode === 'rooms') { if (play.calm > 0.6) finish(true); }
   else if (play.calm > (play.wave ? WAVES.gap : WAVES.first)) nextWave();
 }

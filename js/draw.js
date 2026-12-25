@@ -731,9 +731,12 @@ function drawFight() {
   if (RULES.guide && !me.down) drawReach();
   drawStains();
   drawShells();
+  const litter = litterAlpha();                // 웨이브 사이에 옅어지며 사라집니다
+  ctx.globalAlpha = litter;
   for (const o of fight.bodies) if (!o.toss || o.toss.down) drawBody(o, o.t < DROP_TIME ? COLOR.grey : COLOR.dead);
   if (flat.canvas.width !== canvas.width || flat.canvas.height !== canvas.height) Object.assign(flat.canvas, { width: canvas.width, height: canvas.height });
   for (const o of fight.knives) if (!o.hop) drawItem(o);
+  ctx.globalAlpha = 1;
   fight.ghosts.forEach(drawGhost);
   if (me.down) drawBody({ ...me, ...me.down }, COLOR.orange);
   // 아래에서부터: 몸, 적의 주먹과 무기, 인디케이터, 날아다니는 것, 내 주먹, 적의 머리, 내 머리
