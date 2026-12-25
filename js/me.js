@@ -167,6 +167,13 @@ const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
   const { me } = fight, { act, after } = foe, far = gapTo(foe), loading = false;   // 재장전하는 팔은 굽어 있어 열리지 않습니다
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
+  if (foe.type === 'gun') {                   // 총 든 적은 늘 총을 겨눠 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간과 재장전하는 동안만 빼고
+    if (reloading(foe)) return [false, '재장전 중'];
+    if (act?.phase === 'out') return [false, '쏘는 중'];
+    if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
+    if (far >= reachR()) return [false, `멀음 (${Math.floor(far - reachR()) + 1} 더 가까이)`];
+    return [true, '겨눈 팔'];
+  }
   if (act?.phase === 'wind') return [false, '당기는 중'];
   if (act?.phase === 'out') return [false, '뻗는 중'];
   if (foe.left) return [false, '원 밖으로 나가서 끝남'];
@@ -189,7 +196,7 @@ function ripen(foe, dt) {
   if (foe.left && foe.left !== now) foe.left = null;   // 다음 공격이나 재장전에서는 다시 열립니다
   if (foe.open && now && gapTo(foe) >= reachR() && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
   if (!ripeness(foe)[0]) return;
-  if (load) { if (!foe.open) openUp(foe); foe.open = Math.max(foe.open, 0.1); return; }
+  if (load || foe.type === 'gun') { if (!foe.open) openUp(foe); Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }   // 총 든 적은 닿아 있는 동안 계속 파랗고, 벗어나면 곧 꺼집니다
   openUp(foe);
   Object.assign(foe, { open: Math.max(0.02, RULES.gape - after.t), openHand: after.hand });
   after.opened = after.shut = after.t;        // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
