@@ -800,10 +800,10 @@ function drawReach() {
   ctx.lineWidth = 2;
   for (const [a, b, open] of zones) {
     const path = band(a, b, BAND);
-    ctx.globalAlpha = open ? 0.22 : 0.1;
+    ctx.globalAlpha = open ? 0.12 : 0.05;
     ctx.fillStyle = COLOR.blue;
     ctx.fill(path);
-    ctx.globalAlpha = open ? 0.9 : 0.35;
+    ctx.globalAlpha = open ? 0.55 : 0.2;
     ctx.strokeStyle = COLOR.blue;
     ctx.stroke(path);
   }
@@ -824,19 +824,19 @@ function drawSpacing() {
     if (foe.caught || foe.fly) continue;
     const r = SPREAD.far * foe.size / 2, pushed = foes.some(o => o !== foe && !o.caught && !o.fly && dist(foe, o) < SPREAD.far * (foe.size + o.size) / 2 - SPACING_EDGE);
     ctx.setLineDash([5, 5]);
-    ctx.lineWidth = pushed ? 3 : 1;
-    ctx.strokeStyle = pushed ? COLOR.blue : `color-mix(in srgb, ${COLOR.blue} 20%, transparent)`;
+    ctx.lineWidth = pushed ? 2 : 1;
+    ctx.strokeStyle = `color-mix(in srgb, ${COLOR.blue} ${pushed ? 45 : 12}%, transparent)`;
     ctx.beginPath(); ctx.arc(foe.x, foe.y, r, 0, TAU); ctx.stroke();
-    if (pushed) { ctx.fillStyle = `color-mix(in srgb, ${COLOR.blue} 10%, transparent)`; ctx.fill(); }   // 밀어내는 중이면 굵고 진하게, 안을 옅게 칠합니다
+    if (pushed) { ctx.fillStyle = `color-mix(in srgb, ${COLOR.blue} 4%, transparent)`; ctx.fill(); }   // 밀어내는 중이면 굵고 진하게, 안을 옅게 칠합니다
     ctx.lineWidth = 1.5;
     const keep = foe.def.near - BACKOFF.near, inside = dist(foe, me) < keep - SPACING_EDGE;
     ctx.setLineDash([]);
-    ctx.strokeStyle = inside ? COLOR.red : `color-mix(in srgb, ${COLOR.red} 30%, transparent)`;
+    ctx.strokeStyle = `color-mix(in srgb, ${COLOR.red} ${inside ? 45 : 12}%, transparent)`;
     ctx.beginPath(); ctx.arc(foe.x, foe.y, keep, 0, TAU); ctx.stroke();
   }
   ctx.setLineDash([]);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = COLOR.blue;
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = `color-mix(in srgb, ${COLOR.blue} 35%, transparent)`;
   foes.forEach((a, i) => foes.slice(i + 1).forEach(b => {   // 서로 밀어내는 두 적을 잇습니다
     if (a.caught || b.caught || a.fly || b.fly || dist(a, b) >= SPREAD.far * (a.size + b.size) / 2 - SPACING_EDGE) return;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
