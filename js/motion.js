@@ -105,7 +105,6 @@ const MOTIONS = {
   ],
   '단검': [
     ['긋기', '클릭', act('dagger', [['fist', 112]], 'tap')],
-    ...FORMS.map(form => [form.name, '클릭', stabWith(form)]),
     ['휘저어 쫓기', 'Q', act('dagger', [['fist', 170, -0.7], ['fist', 150, 0], ['fist', 190, 0.8]], 'kick', 45)],
     ['칼 던지기', 'E', act('dagger', [['fist', 260]], 'hand', 40)],
     ['칼 버리고 총 뺏기', '비켜선 뒤 F', answer('dagger', 'gun', 'pick', 60)],

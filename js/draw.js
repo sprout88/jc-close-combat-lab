@@ -179,7 +179,11 @@ const hotOf = o => o.act && o.act.phase !== 'back' && o.act.phase !== 'pick';
    모든 사람의 같은 겹을 함께 그려서, 머리는 누구의 몸에도 가려지지 않습니다. */
 const BODY_ALPHA = 0.55, FIST_ALPHA = 0.72;   // 몸과 맨주먹의 진하기. 겹치면 아래 것이 비쳐 보입니다
 const bareFists = o => o === fight.me || o.type === 'fist';   // 주먹으로 때리는 사람. 나머지의 손은 판정이 없어 몸과 함께 그립니다
-const fillOf = o => o === fight.me ? COLOR.orange : o.dead ? COLOR.dead : o.flash || o.stun ? COLOR.grey : COLOR.ink;
+const fillOf = o => { const base = o === fight.me ? COLOR.orange : o.dead ? COLOR.dead : o.flash || o.stun ? COLOR.grey : COLOR.ink; return o.wound && !o.dead ? bleedInk(o, base) : base; };
+function bleedInk(o, base) {                  // 피 흘리는 동안 몸이 붉게 부드럽게 켜졌다 꺼집니다. 하나씩 깎이는 때에 맞춰 가장 붉습니다
+  const glow = 0.5 - 0.5 * Math.cos(o.wound.t / BLEED.tick * TAU);
+  return `color-mix(in srgb, ${COLOR.red} ${Math.round(25 + 60 * glow)}%, ${base})`;
+}
 function sized(g, o, draw) {                  // 몸집(size)이 큰 사람은 발을 중심으로 크게 그립니다
   g.save();
   if (o.size > 1) { g.translate(o.x, o.y); g.scale(o.size, o.size); g.translate(-o.x, -o.y); }
@@ -849,7 +853,7 @@ function blueMoves(foe) {                     // 파란 팔이 가까이 있을 
 function plainMoves() {
   const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);
   const hit = {
-    dagger: () => [me.gut || me.blow?.form || !me.swing && stabNow() ? '찌르기' : '긋기'],   // 앞의 적이 이번에 죽으면 찌르기입니다
+    dagger: () => ['긋기'],
     katana: () => reeling() ? ['팔 올려 베기', 'hot'] : ['내려치기'],
     bat: () => ['크게 휘두르기'],
     pistol: () => loaded() ? ['쏘기'] : ['빈 총', 'off'],

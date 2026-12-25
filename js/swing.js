@@ -43,7 +43,7 @@ function kick() {
    총: 몸을 틀어 뒤로 크게 뺐다가 한 번 후려쳐 쫓아냅니다. 발차기처럼 앞쪽(scare)의 적들이 겁먹고 물러나고, 맞은 한 명은 한 대만큼 깎이며 멀리 밀려났다가 역시 물러납니다(flee). 총탄은 쓰지 않습니다. */
 const SWING = {                               // back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도
   dagger: { back: 0.07, hit: 0.5, end: 0.64, curve: 'line', arc: 1, near: 52, far: 62, twist: 0.2, hurt: 1, stun: 0.5, push: 110, scare: 240 },
-  slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 50, far: 56, twist: 0.3, push: 8, one: true },   // 깎는 수는 cutOf가 정합니다. 바로 이어서 찌를 수 있게 조금만 밉니다
+  slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 50, far: 56, twist: 0.3, push: 8, one: true },   // 깎는 것은 출혈입니다(wound). 바로 이어서 찌를 수 있게 조금만 밉니다
   pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 48, far: 80, twist: 0.6, hurt: 1, stun: 0.4, push: 170, scare: 240, one: true, flee: true },
   katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 99, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
   fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 99, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
@@ -271,7 +271,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
       if (w.hit.includes(foe) || !swingTouches(w, p, foe)) continue;
       w.hit.push(foe);
       if (hurt > 9) { slay(foe, way); continue; }
-      if (w.tool === 'slice') { fatal(foe) ? foe.down ? land(foe, w.angle, 'stab') : gut(foe, w.angle) : gash(foe, way, push); return; }
+      if (w.tool === 'slice') { gash(foe, way, push); return; }
       clout(foe, way, SWING[w.tool]);
       wear();
       if (splintered()) return;
@@ -280,12 +280,11 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
 }
 function clout(foe, way, { hurt, stun, push, flee }) {   // flee면 넘어지는 대신 겁먹고 물러납니다. 휘두른 무기에 맞아 way 쪽으로 비스듬히 밀려납니다. 단검에 맞으면 피를 흘리고, 총이나 몽둥이에 맞으면 튕겨 나갑니다
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
-  foe.hp -= hurt;
+  if (knife) wound(foe, hurt); else foe.hp -= hurt;   // 칼은 피를 흘리게 합니다
   jolt(foe, { stun: Math.max(stun, foe.def.daze), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   if (flee) foe.scared = fear();
   if (foe.hp > 0) stayOpen(foe);
-  if (knife) foe.bleed ||= 0.001;
-  else sparkAt(head, way, bat ? 10 : 16, COLOR.ink);
+  if (!knife) sparkAt(head, way, bat ? 10 : 16, COLOR.ink);
   if (!bat) splashAt(head, way, knife ? 10 : 8);
   knife ? sound.cut() : bat ? sound.bonk() : sound.whip();
   if (foe.hp <= 0) drop(foe);

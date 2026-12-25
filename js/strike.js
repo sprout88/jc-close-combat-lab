@@ -26,7 +26,7 @@ function strike() {
   if (me.tool === 'pistol') { shoot(); return; }
   if (me.tool === 'katana') { const late = reeling(); late ? duel(late, true) : swingWith('katana'); return; }
   if (me.tool === 'bat') { swingWith('bat'); return; }
-  if (me.tool === 'dagger' && !stabNow()) { swingWith('slice'); return; }   // 이번에 죽을 적이 아니면 긋습니다
+  if (me.tool === 'dagger') { swingWith('slice'); return; }
   me.hand = me.tool ? 1 : -me.hand;              // 칼은 오른손에 있습니다
   me.blow = { t: 0, p: 0, far: 1, done: false, form: me.tool === 'dagger' ? nextForm() : null, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
   sound.punch();
@@ -38,24 +38,10 @@ function myFist(p) {
   const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
   return polar(lerp(rest, to, p), me.angle + TAU / 4, curve('bow', 'carry', p));
 }
-/* 칼의 클릭: 처음 닿을 적이 그 한 번에 죽으면 찌르고(FORMS, gut), 아니면 쉭 긋습니다(SWING.slice). 한 번 그으면 처음 버티던 수의 절반이 깎여서, 버티는 수가 얼마든 두 번이면 죽습니다.
-   팔이 파란 적은 언제나 한 번에 죽습니다(sever). */
-const cutOf = foe => Math.ceil(foe.full / 2);
-const fatal = foe => foe.open > 0 || foe.hp <= cutOf(foe);
-function stabNow() {                          // 지금 손을 뻗으면 처음 닿는 적이 그 한 번에 죽는지. 찌르는 꼴마다 길이 조금씩 달라서, 살짝 스칠 자리는 세지 않고 넓게 긋게 둡니다(sure)
-  const { me } = fight, { hand } = me, near = fight.foes.filter(f => !f.caught && dist(me, f) < 190), sure = HEAD_R - 9;
-  let foe = null;
-  me.hand = 1;
-  for (let i = 1; i <= 12 && near.length && !foe; i++) {
-    const at = myFist(i / 12), angle = steelAngle(i / 12);
-    foe = near.find(f => f.open && (touchesArm(at, f) || bladeOnArm(at, angle, f))) ?? near.find(f => dist(at, foeHead(f)) < FIST_R + sure * f.size || touchesTool(foeHead(f), 'blade', at, angle, HELD_SCALE, sure));
-  }
-  me.hand = hand;
-  return !!foe && fatal(foe);
-}
+/* 칼의 클릭: 언제나 쉭 긋습니다(SWING.slice). 그인 적은 한 번에 깎이지 않고 피를 흘리며 하나씩 깎이고, 그동안 느립니다(wound). */
 function gash(foe, way, push) {               // 칼에 그인 적: 하던 것이 끊기고 비틀거리며 조금 밀려납니다. way는 칼이 지나간 쪽
   const from = aimAt(fight.me, foe);
-  foe.hp -= cutOf(foe);
+  wound(foe);
   jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   splashAt(foeHead(foe), way, 12);
   sound.cut();
@@ -124,7 +110,7 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
    한 명을 계속 때려 묶어 둘 수 있지만, 그동안 다른 적은 막지 못합니다. */
 function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 것('stab', 'thrown', 'shot'). 던진 칼과 총은 버티는 수와 상관없이 끝내고, 찌르기는 이번에 죽을 적만 끝냅니다
   const me = fight.me, at = headOf(foe);
-  if (cut === 'stab' && !fatal(foe)) { gash(foe, angle, SWING.slice.push); return; }   // 찌르러 나간 손에 다른 적이 끼어들었을 때
+  if (cut === 'stab') { gash(foe, angle, SWING.slice.push); return; }   // 칼은 찌르지 않고 긋습니다
   if (cut === 'stab' && foe.down) { cut = 'shot'; splashAt(at, angle, 14); sound.stab(); }   // 누운 적은 그 자리에서 찔러 끝냅니다
   if (cut === 'stab') { gut(foe, angle); return; }
   foe.hp = cut ? 0 : foe.hp - 1;

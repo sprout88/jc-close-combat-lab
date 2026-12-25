@@ -42,8 +42,8 @@ const nearest = () => fight.foes.filter(f => !f.caught).reduce((a, b) => !a || d
 
 const RECOIL = { slow: 0.55, back: 7 };       // 총을 쏜 직후 걸음이 느려지는 배율(다음 발까지 점점 돌아옵니다), 반동에 어깨와 몸이 뒤로 밀리는 거리
 const recoilSlow = () => { const { shot } = fight.me; return shot ? mix(RECOIL.slow, 1, Ease.quadIn(Math.min(1, shot.t / GUN.gap))) : 1; };
-function myPace() {                           // 걷는 빠르기(배). 때리는 동안에도 조금은 걷습니다
-  return paceNow() * recoilSlow();
+function myPace() {                           // 걷는 빠르기(배). 때리는 동안에도 조금은 걷습니다. 피를 흘리는 동안은 느립니다
+  return paceNow() * recoilSlow() * (fight.me.wound ? RULES.slow : 1);
 }
 function paceNow() {
   const { me } = fight;
@@ -62,6 +62,7 @@ function moveMe(dt) {
   me.steady = Math.max(0, me.steady - dt);
   me.up = Math.max(0, me.up - dt / LOWER);
   if (fight.lost) return;
+  if (woundOn(me, dt)) return;
   if (me.blow) strikeOn(dt);
   if (me.raise && (me.raise.t += dt) >= RAISE) me.raise = null;
   if (me.shot && (me.shot.t += dt) >= GUN.gap) { me.shot = null; if (me.queued === true && !acting() && !holding()) next(); }

@@ -57,16 +57,22 @@ function runBodies(dt) {
   for (const o of fight.bodies) if (!o.toss) sink(o, o, dt);
   if (fight.me.down) sink(fight.me.down, fight.me, dt);
 }
-function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 무기마다 다릅니다
+function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 무기마다 다릅니다. cut이면 칼에 베인 것이라, 한 번에 깎이지 않고 피를 흘리며 하나씩 깎입니다(woundOn)
   const me = fight.me;
   if (guarded() || fight.lost) return false;
-  if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
+  if (cut) wound(me, hurt);
+  else if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
   closeArms();   // 맞으면 기회도 사라집니다
   me.flash = 0.15;                            // 맞은 뒤에 봐주는 시간은 없습니다. 여럿이 한꺼번에 때리면 맞은 만큼 모두 답니다
   sparkAt(headOf(me), angle, 6 + Math.min(hurt, 4) * 3, COLOR.red);
   if (me.shield) letGo();                     // 한 대라도 맞으면 붙잡은 적을 놓칩니다
   if (me.hp > 0) { sound.hurt(); return true; }
+  fallDown();
+  return true;
+}
+function fallDown() {                         // 내가 쓰러집니다
+  const me = fight.me;
   sound.fall();
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
   if (me.duel && !me.duel.done) Object.assign(me.duel.foe, { open: 0, held: null, stun: 0.4 });   // 베기 전에 내가 쓰러졌습니다
@@ -76,7 +82,6 @@ function takeHit(angle, hurt) {               // hurt는 깎이는 수. 적의 �
   me.hurl = me.pitch = null;
   Object.assign(fight, { lost: true, wait: 0 });
   me.down = slumpOf(me.angle);
-  return true;
 }
 
 /* ───────── 한 걸음 ───────── */

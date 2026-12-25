@@ -27,7 +27,7 @@ const LESSONS = [
 
   { id: 'pick', part: '무기', title: '줍고 던지기', text: '바닥의 무기가 파래지면 F로 줍습니다. 무기를 쥐고 있으면 바꿔 듭니다. E를 누르면 마우스 쪽으로 던집니다. 쓰러진 적에게 꽂힌 칼도 F로 뽑습니다.', foes: { fist: 2 }, calm: true, floor: ['dagger', 'katana', 'bat', 'dagger'],
     goals: [goal('F', '무기 줍기', () => picking()), goal('E', '던져 맞히기', () => play.struck && play.flying)] },
-  { id: 'steal', part: '무기', title: '무기 뺏기', text: '무기를 든 적의 파란 팔에 F를 누르면 그 무기를 뺏습니다. 칼을 쥐면 클릭이 긋기와 찌르기가 되고, 두 번이면 쓰러뜨립니다.', foes: { knife: 2 },
+  { id: 'steal', part: '무기', title: '무기 뺏기', text: '무기를 든 적의 파란 팔에 F를 누르면 그 무기를 뺏습니다. 칼을 쥐면 클릭이 긋기가 됩니다. 그인 적은 피를 흘리며 느려지고, 시간을 두고 하나씩 깎입니다.', foes: { knife: 2 },
     goals: [goal('F', '칼 뺏기', () => flowing('wrench')), goal('클릭', '칼로 맞히기', () => play.struck && mine().tool === 'dagger')] },
   { id: 'bat', part: '무기', title: '몽둥이', text: '적의 몽둥이는 넓으니 뒤로 물러나거나 안쪽으로 파고들어 피하세요. 내가 쥐면 한 번에 여럿을 맞힙니다. 맞힐 때마다 닳아서, 마우스 둘레의 고리가 다 비면 부러집니다.', tool: 'bat', foes: { bat: 2 },
     goals: [goal('WASD', '휘두르기 피하기', missed), goal('클릭', '휘둘러 맞히기', () => hitWith('bat'))] },

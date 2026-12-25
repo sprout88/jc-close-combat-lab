@@ -344,7 +344,7 @@ function jabHit() {                           // 모두 움직인 뒤에, 주먹
     else Object.assign(j, { done: true, far: p, t: Math.max(j.t, jabTime(j).hit) });
     foe.open = 0;
     if (tool === 'katana') { slay(foe, angle); continue; }   // 칼로는 한 번에 한 명만 벱니다
-    if (tool) { if (foe.hp > cutOf(foe)) gash(foe, angle, SWING.slice.push); else { sound.gut(); splashAt(foeHead(foe), angle, 14); drop(foe, 'shot', aimAt(fight.me, foe)); } continue; }
+    if (tool) { gash(foe, angle, SWING.slice.push); continue; }
     land(foe, angle);
     const left = fight.foes.includes(foe);
     if (j.swing) {
@@ -425,7 +425,7 @@ function hitHeld(way = fight.me.angle) {
   const { me } = fight, s = me.shield, { foe } = s, tool = edged() && me.tool;
   s.jolt = { t: 0, way };
   foe.flash = 0.12;
-  foe.hp -= tool === 'katana' ? foe.hp : tool ? cutOf(foe) : 1;
+  if (tool === 'dagger') wound(foe); else foe.hp -= tool === 'katana' ? foe.hp : 1;   // 칼은 피를 흘리게 합니다
   if (tool) { foe.hp > 0 ? sound.stab() : sound.gut(); splashAt(foeHead(foe), way + (Math.random() - 0.5) * 0.5, foe.hp > 0 ? 10 : 18); }
   else { sparkAt(foeHead(foe), way, 6, COLOR.ink); me.tool === 'bat' ? sound.bonk() : foe.hp > 0 ? sound.land() : sound.counter(); }
   wear();

@@ -78,7 +78,7 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
       if (!def.tool) { foe.act.done = true; continue; }   // 주먹은 붙든 적에게서 멈춥니다
       foe.act.pierced = true;                             // 칼, 몽둥이, 일본도는 붙든 적을 꿰뚫고 나까지 닿습니다. 총은 fire에서 막힙니다
     }
-    if (hits(head)) { foe.act.done = true; if ((foe.act.struck = takeHit(foe.angle, def.hurt)) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
+    if (hits(head)) { foe.act.done = true; if ((foe.act.struck = takeHit(foe.angle, def.hurt, def.tool === 'dagger')) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
   }
 }
 // 내딛기. 칼은 찌르는 직선을 따라, 나머지는 보는 쪽으로 나갑니다. 나와 부딪힐 만큼은 나가지 않습니다. 몽둥이는 굵은 끝이 내 머리에 오도록 발을 앞뒤로 맞추므로, 당기기 시작한 뒤에 파고들어야 삽니다. 일본도는 물러서지 않으므로 처음부터 붙어 있어도 맞지 않습니다
@@ -331,7 +331,33 @@ function foresee(foe) {
   const time = (def.wind[0] + def.out[0] * (def.arc ? 0.5 : 0.3)) / paceOf(foe);
   return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
 }
-const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
+const paceOf = foe => foe.bleed || foe.wound ? RULES.slow : 1;   // 베인 적은 걷고 때리는 것이 모두 느립니다
+/* 출혈: 칼에 베이면 한 번에 깎이지 않고, 피를 흘리며 붉게 깜빡이다가 BLEED.tick마다 하나씩 깎입니다. 그동안 느립니다. 나와 적이 똑같습니다.
+   이어서 또 베이면 남은 수에 더해집니다. 다 깎이면 피가 멎고 빠르기가 돌아옵니다. 손목을 베인 적(bleed)은 그와 따로 영영 느립니다. */
+const BLEED = { per: 2, tick: 1 };            // 한 번 베일 때 깎일 수, 하나씩 깎이는 간격(초)
+function wound(o, n = BLEED.per) {
+  o.wound = { left: (o.wound?.left ?? 0) + n, t: o.wound?.t ?? 0 };
+}
+function woundOn(o, dt) {                     // 하나씩 깎습니다. 다 깎여 쓰러지면 true
+  const w = o.wound;
+  if (!w || (w.t += dt) < BLEED.tick) return false;
+  w.t -= BLEED.tick;
+  if (--w.left <= 0) o.wound = null;
+  o.flash = 0.12;
+  splashAt(o === fight.me ? headOf(o) : foeHead(o), Math.random() * TAU, 5);
+  if (o === fight.me) {
+    if (!cheating('immortal')) o.hp = Math.max(0, o.hp - 1);
+    if (o.hp > 0) { sound.hurt(); return false; }
+    o.wound = null;
+    fallDown();
+    return true;
+  }
+  o.hp -= 1;
+  if (o.hp > 0) return false;
+  o.wound = null;
+  if (o.caught && fight.me.shield?.foe === o) killHeld(); else drop(o, 'shot', o.angle + Math.PI);
+  return true;
+}
 /* 상태이상(파란 팔에 Q): 다친 팔(lame[side])은 영영 못 씁니다. 그 팔은 옅은 노란색으로 축 늘어져 끌리고, 다른 손으로만 때립니다. 칼과 일본도에 베였으면 피를 흘려 영영 느립니다(bleed).
    다친 직후에는 그 자리에서 팔을 움켜쥐고 아파하며 굳어 있습니다(LAME.pain). 두 팔을 다 다친 적(crippled)은 무기를 줍지도 때리지도 못하고 그 자리에 서 있습니다. */
 const LAME = { pain: 1.6, fling: 170 };       // 아파하며 굳어 있는 시간(초), 놓친 무기가 내 뒤로 떨어지는 거리(나에게서)
@@ -366,9 +392,8 @@ function knockAway(foe) {                     // 쥐고 있던 무기가 손을 
   Object.assign(foe, { ...bared(foe), ...HALT });
 }
 function bleed(foe, dt) {                     // 피가 걸음을 따라 바닥에 떨어집니다
-  const beats = Math.floor(foe.bleed / 0.2);
-  foe.bleed += dt;
-  if (Math.floor(foe.bleed / 0.2) > beats) { const at = polar(foe, Math.random() * TAU, Math.random() * 16); fx.stains.push({ x: at.x, y: at.y, r: 1 + Math.random() * 1.6, angle: foe.way }); }
+  foe.drip = (foe.drip ?? 0) + dt;
+  if (foe.drip >= 0.2 && !(foe.drip = 0)) { const at = polar(foe, Math.random() * TAU, Math.random() * 16); fx.stains.push({ x: at.x, y: at.y, r: 1 + Math.random() * 1.6, angle: foe.way }); }
 }
 /* 넘어짐: 맨손 반격(밀어내며 치기)에 맞은 적, 무기를 뺏긴 적, 총으로 맞은 총 든 적은 뒤로 벌렁 넘어져(fall), 누워 있다가(RULES.lie), 무릎을 짚고 일어섭니다(rise). 선 채로 비틀거리는 것보다 깁니다.
    누운 동안에도 머리는 그려진 자리에 있어서 거기를 때리면 맞고, 칼로 찌르면 그대로 끝납니다. */
@@ -411,10 +436,11 @@ function foeLean(foe) {                        // 적이 보는 쪽으로 숙이
   return act ? (v < 0 ? v * 10 : v * 26) + 6 : 10;
 }
 function moveFoe(foe, dt) {
-  if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed) bleed(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
+  if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed || foe.wound) bleed(foe, dt); woundOn(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
   if (foe.fly) { flyOn(foe, dt); return; }
   const pace = paceOf(foe);
-  if (foe.bleed) bleed(foe, dt);
+  if (foe.bleed || foe.wound) bleed(foe, dt);
+  if (woundOn(foe, dt)) return;
   if (foe.pain) foe.pain = foe.stun ? Math.max(0, foe.pain - dt) : 0;   // 다시 맞아 비틀거림이 끝나도 아파하기는 끝납니다
   const me = fight.me, { def } = foe, far = dist(foe, me), to = aimAt(foe, me), was = vec(foe.x, foe.y);
   shoved(foe, dt);
