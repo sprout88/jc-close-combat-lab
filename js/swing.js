@@ -60,6 +60,30 @@ function wear() {
   const { at, angle } = me.duel ? duelPose(me.duel) : me.swing ? swingPose(me.swing) : me.shield.how === slitOn ? slitPose(me.shield) : me.shield.jab ? jabPose(me.shield.jab) : runPose(me.shield.snap);
   shatter(at, angle);
 }
+/* 몽둥이도 내구도(FOES.bat.ammo)가 있습니다. 적을 맞힌 동작마다, 그리고 던질 때마다 하나씩 답니다. 한 번에 여럿을 맞혀도 하나만 닳습니다(move.worn).
+   다하면 맞히는 순간 부러져 굵은 끝이 날아가고, 하던 동작을 마치면 남은 손잡이를 버려 맨손이 됩니다(dropStub). */
+const splintered = () => !RULES.endless && fight.me.tool === 'bat' && fight.me.rounds <= 0;
+function chip(move = {}) {
+  const { me } = fight;
+  if (me.tool !== 'bat' || RULES.endless || move.worn || me.rounds <= 0) return;
+  move.worn = true;
+  if (--me.rounds <= 0) splinter(myGrip(me, handsOf(me, chestOf(me))), mySlant(me));
+}
+function splinter(at, angle) {                // at은 쥔 자리
+  const from = polar(at, angle, 60), to = polar(from, angle + (Math.random() - 0.5) * 1.6, 90 + Math.random() * 50);
+  fence(to);
+  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, hop: 0.5, turn: angle, tool: 'batTip', rounds: 0 });
+  sparkAt(polar(at, angle, 36), angle, 14, COLOR.orange);
+  sound.cracked();
+}
+function dropStub() {
+  const { me } = fight;
+  if (!splintered()) return;
+  const angle = restSlant(), from = myGrip(me, handsOf(me, chestOf(me))), to = beside(me, me.angle, 10, 55);
+  fence(to);
+  layKnife({ x: from.x, y: from.y, angle, from, to, t: 0, tool: 'batStub', rounds: 0 });
+  me.tool = null;
+}
 function shatter(at, angle) {                 // 날이 부러져 튀어 날아갑니다. at은 쥔 자리
   const from = polar(at, angle, 66), to = polar(from, angle + (Math.random() - 0.5) * 1.6, 110 + Math.random() * 50);
   fence(to);
@@ -256,6 +280,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
       if (hurt > 9) { slay(foe, way); continue; }
       if (w.tool === 'slice') { foe.open ? sever(foe) : fatal(foe) ? foe.down ? land(foe, w.angle, 'stab') : gut(foe, w.angle) : gash(foe, way, push); return; }
       clout(foe, way, SWING[w.tool]);
+      chip(w);
     }
   }
 }

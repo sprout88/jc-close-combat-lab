@@ -218,5 +218,6 @@ function flipped(turn, grip) {
 function next() {
   const { me } = fight, { queued } = me;
   me.queued = false;
+  dropStub();                                 // 이어서 누른 것은 맨손으로 합니다
   if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : typeof queued === 'string' ? pickUp(queued) : strike();
 }

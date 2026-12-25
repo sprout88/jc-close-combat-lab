@@ -97,6 +97,7 @@ function kaliHit(w, i) {
   w.done = true;
   splashAt(foeHead(foe), way, 14);
   sound.counter();
+  chip();
   drop(foe);
   fight.bodies.at(-1).angle = way - side * 0.5;   // 맞은 쪽으로 고꾸라집니다
 }

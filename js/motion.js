@@ -22,7 +22,7 @@ function* push(...keys) {                     // 키를 차례로 누릅니다. 
 }
 function stage(tool, foes = [], more = {}) {  // 나는 가운데에서 오른쪽을 보고, 적은 [종류, 거리, 방향, 고칠 값]대로 섭니다
   const { me } = fight, { w, h } = ring();
-  Object.assign(me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool, rounds: tool === 'katana' ? FOES.katana.ammo : tool === 'pistol' ? FOES.gun.ammo : 0, hp: 99, ...more });
+  Object.assign(me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool, rounds: FOES[TYPE_OF[tool]]?.ammo ?? 0, hp: 99, ...more });
   for (const [type, far, way = 0, change] of foes) {
     placeFoe(type);
     const foe = fight.foes.at(-1);
@@ -150,6 +150,7 @@ const MOTIONS = {
     ['크게 휘두르기', '클릭', act('bat', [['fist', 130, -0.7], ['fist', 135, 0], ['fist', 130, 0.7]], 'tap', 45)],
     ['휘저어 쫓기', 'Q', act('bat', [['fist', 190, -0.7], ['fist', 180, 0], ['fist', 210, 0.8]], 'kick', 45)],
     ['몽둥이 던지기', 'E', act('bat', [['fist', 260]], 'hand', 60)],
+    ['몽둥이가 부러짐', '클릭', function* () { stage('bat', [['fist', 135, -0.3], ['fist', 135, 0.5]], { rounds: 1 }); yield* rest(12); yield* push('tap', 3); yield* till(idle); yield* rest(15); }],
     ['칼리 막대기 반격', '비켜선 뒤 클릭', answer('bat', 'fist', 'tap'), MIRROR],
     ['칼리 막대기 반격 (일본도 든 적)', '비켜선 뒤 클릭', answer('bat', 'katana', 'tap')],
     ['몽둥이 버리고 일본도 뺏기', '비켜선 뒤 F', answer('bat', 'katana', 'pick', 75)],

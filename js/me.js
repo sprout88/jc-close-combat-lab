@@ -113,6 +113,7 @@ function moveMe(dt) {
   const bow = vec(me.lean.x, me.lean.y);
   if (!me.grab) leanTo(me, myLean(), dt, me.kick || me.swing || me.pitch ? 45 : 18, leanWay());   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
   if (me.hurl?.still) { me.x -= me.lean.x - bow.x; me.y -= me.lean.y - bow.y; fence(me); }   // 자세가 바뀌는 만큼 몸이 물러나, 머리는 제자리에 있습니다
+  if (!acting() && !holding() && !me.shield) dropStub();
   if (!me.grab && !me.duel && !me.flow) runSheath(dt);
   stride(me, was, dt);
 }

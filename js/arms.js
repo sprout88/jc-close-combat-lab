@@ -13,7 +13,7 @@ const guarded = () => holding() && !fight.me.duel?.plain && !fight.me.grab && !f
 const edged = () => bladed(fight.me.tool);
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const melee = () => !!fight.me.tool && fight.me.tool !== 'pistol';   // 칼이나 몽둥이를 쥐었는지
-const counted = tool => tool === 'pistol' || tool === 'katana';   // 쓸 수 있는 수가 정해진 무기
+const counted = tool => tool === 'pistol' || tool === 'katana' || tool === 'bat';   // 쓸 수 있는 수가 정해진 무기
 const armed = foe => !!foe.def.tool;          // 뺏을 무기를 든 적
 const steelAngle = (p, tool = fight.me.tool) => fight.me.angle - (tool === 'katana' ? 0.16 : tool === 'bat' ? 0.4 : 0.5) * (1 - p);   // 쥔 칼이나 몽둥이의 방향. 겨눌 때는 안쪽을 보고, 찌르면 곧아집니다
 const worth = (tool, rounds = 0) => tool !== fight.me.tool || !RULES.endless && rounds > fight.me.rounds;   // 쥔 것과 바꿀 만한 무기인지. 같은 무기는 더 오래 쓸 수 있을 때만입니다
@@ -125,7 +125,7 @@ function pitchOn(dt) {
   me.angle = w.angle + twist * pitchPose(w).twist;
   if (t < out && w.t >= out) {
     const chest = chestOf(me), from = polar(chest, w.angle, 70);   // 날아가는 길은 가슴에서부터 살펴서, 바짝 붙은 적도 맞습니다
-    fight.shots.push({ mine: true, tool: w.tool, rounds: counted(w.tool) ? me.rounds - (w.tool === 'katana' && !RULES.endless ? 1 : 0) : undefined, from, to: polar(from, w.angle, STEEL.far), angle: w.angle, t: 0, time: fly, x: chest.x, y: chest.y });
+    fight.shots.push({ mine: true, tool: w.tool, rounds: counted(w.tool) ? me.rounds - (w.tool !== 'pistol' && !RULES.endless ? 1 : 0) : undefined, from, to: polar(from, w.angle, STEEL.far), angle: w.angle, t: 0, time: fly, x: chest.x, y: chest.y });
     me.tool = null;
     w.tool === 'katana' ? sound.slash() : sound.swing();
   }
@@ -137,7 +137,7 @@ function takeTool(tool) {                     // 위쪽 단추로 무기를 꺼�
   const me = fight.me;
   if (fight.lost || holding() || me.shield || acting()) return;
   me.tool = me.tool === tool ? null : tool;
-  Object.assign(me, { rounds: me.tool === 'pistol' ? FOES.gun.ammo : me.tool === 'katana' ? FOES.katana.ammo : 0, shot: null, raise: me.tool === 'pistol' && !stopped() ? { t: 0 } : null, queued: false });
+  Object.assign(me, { rounds: FOES[TYPE_OF[me.tool]]?.ammo ?? 0, shot: null, raise: me.tool === 'pistol' && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
 }
 /* 찌르기: 적의 어깨를 잡아 확 끌어당기며 배에 끝까지 박고(sink), 적이 칼 위로 허리를 꺾은 채 멎었다가, 물린 칼을 떨며 당기다가(tug), 팍 뽑으면(hold~out) 배를 감싸고 무너집니다.

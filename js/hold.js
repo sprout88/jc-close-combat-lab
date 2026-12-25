@@ -144,6 +144,7 @@ function pummel(dt) {
     me.tool === 'bat' ? sound.bonk(1.1 - i * 0.12) : sound.whip();
     sparkAt(foeHead(foe), way, 6 + i * 3, COLOR.ink);
     splashAt(foeHead(foe), way, 4 + i * 4);
+    if (i === n - 1) chip();
   }
   foe.lean = polar(vec(0, 0), way, jolt);
   if (now < PUMMEL.start + PUMMEL.each * n + PUMMEL.rest) return;
@@ -341,6 +342,7 @@ function jabOn(dt) {
   if (!j.done) j.p = (j.swing ? Ease.cubicInOut : Ease.cubicOut)(Math.min(1, j.t / hit));
   if (j.t < end || !j.done) return;
   s.jab = null;
+  dropStub();
   if (j.trade) { trade(); return; }
   if (j.again && s.snap === undefined && !s.spin && !s.cast) jab();
 }
@@ -354,7 +356,7 @@ function jabHit() {                           // 모두 움직인 뒤에, 주먹
     for (let i = 1; i <= n; i++) {
       const p = mix(before, j.p, i / n), { at, angle } = jabPose(j, p);
       if (p < SWAT.cock) continue;
-      for (const foe of [...fight.foes]) if (!inHands(foe) && !j.hit.includes(foe) && touchesTool(foeHead(foe), 'bat', at, angle, HELD_SCALE)) { j.hit.push(foe); clout(foe, j.swing ? angle + j.side * (j.round < TAU / 4 ? -1 : 1) * TAU / 4 : j.way, SWING.bat); }
+      for (const foe of [...fight.foes]) if (!inHands(foe) && !j.hit.includes(foe) && touchesTool(foeHead(foe), 'bat', at, angle, HELD_SCALE)) { j.hit.push(foe); clout(foe, j.swing ? angle + j.side * (j.round < TAU / 4 ? -1 : 1) * TAU / 4 : j.way, SWING.bat); chip(j); }
     }
     j.was = j.p;
     if (j.p >= 1) j.done = true;
@@ -451,7 +453,7 @@ function hitHeld(way = fight.me.angle) {
   foe.flash = 0.12;
   foe.hp -= tool === 'katana' ? foe.hp : tool ? cutOf(foe) : 1;
   if (tool) { foe.hp > 0 ? sound.stab() : sound.gut(); splashAt(foeHead(foe), way + (Math.random() - 0.5) * 0.5, foe.hp > 0 ? 10 : 18); wear(); }
-  else { sparkAt(foeHead(foe), way, 6, COLOR.ink); me.tool === 'bat' ? sound.bonk() : foe.hp > 0 ? sound.land() : sound.counter(); }
+  else { sparkAt(foeHead(foe), way, 6, COLOR.ink); me.tool === 'bat' ? sound.bonk() : foe.hp > 0 ? sound.land() : sound.counter(); chip(); }
   if (foe.hp <= 0) killHeld();
 }
 function killHeld() {                         // 붙든 채로 죽으면 바로 쓰러지지 않고 내 손에 늘어집니다. 방패 노릇은 그대로 하지만 끝낼 것이 없어 Q는 옆으로 치우기가 되고, 놓으면 그 자리에 쓰러집니다
@@ -520,6 +522,7 @@ function slugOn(dt) {
   sound.crack();
   sparkAt(at, way, 26, COLOR.ink);
   splashAt(foeHead(foe), way, 8);
+  chip();
   Object.assign(me, { shield: null, hurl: { t: 0, lean: SLUG.lean, loose: -side, edge: me.tool === 'bat' ? edgeNow() : undefined, from: { [side]: inBody(me, me.tool === 'bat' ? at : polar(at, way, SLUG.through)), [-side]: s.grip } } });   // 뻗은 주먹은 잠깐 그대로 두었다가 거두고, 붙들던 손(loose)은 곧바로 가슴 앞으로 당깁니다
   foe.caught = false;
   drop(foe, 'shot', way);

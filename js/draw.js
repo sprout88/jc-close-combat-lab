@@ -148,7 +148,7 @@ function slideOf(o) {
   if (o.clip <= 0) { const k = o.reload / def.reload; return k > LOAD.home ? 1 - clamp((k - LOAD.home) / 0.02, 0, 1) : t !== null ? Math.min(1, t / 0.03) : 1; }   // 다 쏘면 밀린 채로 멈췄다가, 재장전이 끝날 때 닫힙니다
   return t === null ? 0 : slideAt(t);
 }
-const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : broken() ? 'stump' : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
+const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : broken() ? 'stump' : splintered() ? 'batStub' : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 11 : FIST_R;
 function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔의 어깨, 팔꿈치, 손. 그림과 판정이 함께 씁니다
   const twist = clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다
@@ -377,7 +377,7 @@ function myGrip(o, hands) {                   // 무기를 쥔 자리. 칼을 �
 function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   const trail = trailOf(o);
   if (o.duel?.kind === 'kote' && !broken()) drawChop(o.duel);
-  if (trail && !broken()) drawTrail(o, trail);
+  if (trail && !broken() && !splintered()) drawTrail(o, trail);
   if (o.swing?.sheath > 0.5) drawSheath(o);
   if (!o.tool) return;
   const gun = o.tool === 'pistol', grip = myGrip(o, hands), stuck = o.gut && gutPose(o.gut).stuck, pose = o.pitch ? pitchPose(o.pitch) : o.duel ? duelPose(o.duel) : o.flow ? flowPose(o.flow) : o.swing ? swingPose(o.swing) : {};
@@ -731,7 +731,7 @@ function drawFight() {
   if (pointer.inside && !pointer.touch) drawSight(pointer.at);
   drawThumbs();
 }
-/* 마우스 자리. 권총과 일본도를 쥐면 남은 총탄이나 내구도만큼 칸이 이어진 고리가 되고, 쓸 때마다 위에서부터 시계 방향으로 한 칸씩 비워집니다. */
+/* 마우스 자리. 권총이나 일본도, 몽둥이를 쥐면 남은 총탄이나 내구도만큼 칸이 이어진 고리가 되고, 쓸 때마다 위에서부터 시계 방향으로 한 칸씩 비워집니다. */
 const SIGHT = { r: 13, wide: 4.5, gap: 2.6, dot: 2.6, empty: 0.25 };   // 고리의 반지름과 두께, 칸 사이의 틈, 가운데 점, 빈 칸의 짙기
 function drawSight({ x, y }) {
   const { me } = fight;
@@ -813,9 +813,8 @@ function hud() {
   const { me } = fight;
   showMoves();
   for (const [act, tool, name] of [['knife', 'dagger', '칼'], ['katana', 'katana', '일본도'], ['bat', 'bat', '몽둥이'], ['pistol', 'pistol', '권총']]) put(document.querySelector(`[data-act=${act}]`), `${name} ${me.tool === tool ? '넣기' : '들기'}`);
-  const sword = me.tool === 'katana';
-  $('ammo').parentElement.hidden = me.tool !== 'pistol' && !sword;
-  put($('ammo').previousElementSibling, broken() ? '부러짐' : sword ? '내구도' : '총탄');
+  $('ammo').parentElement.hidden = !counted(me.tool);
+  put($('ammo').previousElementSibling, broken() ? '부러짐' : me.tool === 'pistol' ? '총탄' : '내구도');
   put($('ammo'), RULES.endless ? '∞' : me.rounds);
   put($('hurt'), fight.hurt);
   put($('left'), fight.foes.filter(f => !f.dead).length);

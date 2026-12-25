@@ -123,6 +123,7 @@ const sound = {
   rip() { air(0.2, 2600, 1, { to: 420, kind: 'bandpass', q: 0.5 }); air(0.1, 5200, 0.35, { kind: 'highpass' }); thump(85, 0.16, 0.9); air(0.22, 700, 0.35, { to: 200, delay: 0.09, rise: 0.03 }); },   // 팍 찢어지고 바닥에 후두둑
   sheathe() { air(0.5, 1500, 0.16, { to: 2600, kind: 'bandpass', q: 1.4, rise: 0.2 }); },    // 납도: 칼등이 칼집을 스르륵 타고 들어감
   seated() { clack(1250, 0.55); thump(150, 0.05, 0.3, 0.004); },                            // 코등이가 칼집에 딸깍 닿음
+  cracked() { knock(WOOD, 520, 0.16, 1); knock(WOOD, 900, 0.09, 0.7, 0.025); air(0.07, 2600, 0.9, { to: 700, kind: 'bandpass', q: 0.9 }); thump(120, 0.08, 0.6); },   // 몽둥이가 우지끈 부러짐
   snapped() { knock(METAL, 1900, 0.4, 0.55); knock(METAL, 2650, 0.22, 0.35, 0.03); air(0.05, 4800, 0.8, { to: 2000, kind: 'bandpass', q: 1.1 }); thump(150, 0.06, 0.5); },   // 일본도가 쨍 하고 부러짐
   swish() { air(0.12, 2400, 0.6, { to: 5200, kind: 'bandpass', q: 1.1, rise: 0.03 }); air(0.09, 900, 0.3, { to: 1700, kind: 'bandpass', rise: 0.025 }); },   // 짧은 칼로 쉭 그음
   slash() { air(0.16, 2600, 0.7, { to: 5200, kind: 'bandpass', q: 0.9, rise: 0.05 }); air(0.14, 700, 0.5, { to: 1500, kind: 'bandpass', rise: 0.05 }); },   // 긴 날이 공기를 가름
