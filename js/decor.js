@@ -2,13 +2,13 @@
 
 /* 걸음도 총알도 막지 않고, 적도 피해 가지 않습니다. 나와 적의 총알, 휘두르거나 찌른 무기, 던진 무기가 지나가면 부서지고, 조각이 바닥에 남습니다. 맨주먹과 발에는 부서지지 않습니다.
    무기나 시체처럼 속이 찬 종이 오림 그림이지만, 사람들의 회색과 갈리게 벽과 같은 계열의 옅은 청록(wood, plank)이고 모든 것의 아래에 그립니다. 판을 새로 시작하면 자리를 새로 뽑습니다. */
-const DECOR = { piles: 14, apart: 270, clear: 170 };   // 더미의 수, 서로 떨어진 거리, 내가 서는 자리에서 떨어진 거리
+const DECOR = { on: false, piles: 14, apart: 270, clear: 170 };   // 소품을 놓을지(지금은 꺼 두었습니다. true로 바꾸면 다시 나옵니다), 더미의 수, 서로 떨어진 거리, 내가 서는 자리에서 떨어진 거리
 let decor = [];
 const anyOf = (a, b) => mix(a, b, Math.random());
 const some = (a, b) => Math.floor(anyOf(a, b + 1));   // a개에서 b개까지
 function placeDecor() {
   decor = [];
-  if (lab.on) return;                         // 모션 랩은 빈 방입니다
+  if (!DECOR.on || lab.on) return;                         // 모션 랩은 빈 방입니다
   const { w, h } = HALL, spots = [], edge = WALL + 90;
   for (let i = 0; i < 2000 && spots.length < DECOR.piles; i++) {
     const p = vec(anyOf(edge, w - edge), anyOf(edge, h - edge));
