@@ -431,7 +431,7 @@ function hitHeld(way = fight.me.angle) {
   wear();
   if (foe.hp <= 0) killHeld();
 }
-function killHeld() {                         // 붙든 채로 죽으면 바로 쓰러지지 않고 내 손에 늘어집니다. 방패 노릇은 그대로 하지만 끝낼 것이 없어 Q는 옆으로 치우기가 되고, 놓으면 그 자리에 쓰러집니다
+function killHeld() {                         // 붙든 채로 죽으면 내 손에 늘어지고, 하던 손짓이 끝나는 대로 놓아 그 자리에 쓰러집니다(carry)
   const { foe } = fight.me.shield;
   if (foe.dead) return;                       // 뻗던 손이 시체에 닿아도, 늘어진 몸이 처음부터 다시 늘어지지 않습니다
   Object.assign(foe, { hp: 0, dead: true, open: 0, limp: 0, toes: { [-1]: footOf(foe, -1), 1: footOf(foe, 1) } });
@@ -527,6 +527,7 @@ function shieldGun() {                        // 붙잡은 적의 오른쪽 어�
 }
 function carry(dt) {                          // 내가 움직인 뒤에 붙잡은 적을 앞에 둡니다. 그 적이 벽이나 다른 적에 막히면 나도 막힙니다
   if (fight.me.shield.spin && fight.me.shield.t >= SHIELD.pull && whirlOn(dt)) return;
+  { const s = fight.me.shield; if (s.foe.dead && s.snap === undefined && !s.spin && !s.cast && !s.jab && !s.sock && !s.trade && !s.wave) { letGo(); return; } }   // 붙든 적이 죽으면 하던 손짓이 끝나는 대로 놓아, 그 자리에 쓰러집니다
   const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), hold = s.lock ? offBody(me, [LOCKED[0] - (s.how === slitOn ? slitBy() : SLUG).pull * yankOf(s.snap), LOCKED[1] * -s.lock.side]) : polar(me, me.angle, SHIELD.near), spot = s.cast ? castSpot(hold, s.cast) : hold, at = vec(spot.x, spot.y);
   if (p === 1) {
     if (!s.spin && !s.cast) for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(at, was, o, between(foe, o));   // 휘돌리는 몸은 막히지 않습니다
