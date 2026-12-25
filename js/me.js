@@ -159,10 +159,11 @@ function rewind(w, dt) {                      // 다 되돌아왔으면 true
 /* 카운터: 회피하는 동안 공격이 나를 지나가면, 잠깐 동안 그 적의 팔이 파래집니다. 그때 때리면 스웨이 공격이 나가 한 번에 끝냅니다.
    파란 팔이 있으면 클릭과 Q와 E와 F는 늘 커서에서 가장 가까운 파란 팔을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 다가섭니다.
    회피하는 동안 파란 팔이 없을 때 누른 것은 담아 두었다가, 팔이 파래지는 순간 나갑니다. 회피가 끝날 때까지 파래지지 않으면 버립니다(waitBlue). */
+const gapTo = foe => dist(uprightHead(), foeHead(foe));   // 반격할 수 있는지 재는 거리. 보이는 두 머리의 가운데 사이입니다
 function blueNear(fits = () => true) {
   const { me } = fight, at = !pointer.touch && pointer.seen ? vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom) : me;
   const off = foe => { const { shoulder, joint, hand } = armsOf(foe)[foe.openHand]; return Math.min(offLine(at, shoulder, joint), offLine(at, joint, hand)); };
-  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && dist(me, f) < RULES.chase && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
+  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && gapTo(f) < RULES.chase && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
 }
 function waitBlue(what) {                     // 회피하는 동안 아직 파란 팔이 없으면, 누른 것을 담아 두고 true
   if (!slipping() || blueNear()) return false;
@@ -210,13 +211,13 @@ function openUp(foe) {
   if (foe.act && foe.act.phase !== 'wind') foe.act.missed = true;
   sound.ready();
 }
-/* 저절로 열리는 팔(RULES.auto): 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), 열릴 수 있는 때(windowOf) 안에 내가 반격할 수 있는 거리(RULES.chase)에 있으면 팔이 파래집니다. 거리는 두 몸의 가운데 사이입니다.
+/* 저절로 열리는 팔(RULES.auto): 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), 열릴 수 있는 때(windowOf) 안에 내가 반격할 수 있는 거리(RULES.chase)에 있으면 팔이 파래집니다. 거리는 두 머리의 가운데 사이입니다.
    공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
    ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
 const windowOf = after => [RULES.ripe, after.back + RULES.linger];
 const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
-  const { me } = fight, { after, act } = foe, far = dist(me, foe), loading = reloading(foe);
+  const { me } = fight, { after, act } = foe, far = gapTo(foe), loading = reloading(foe);
   if (!RULES.auto) return [false, 'Space로 회피해야 열림'];
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
   if (act?.phase === 'wind') return [false, '당기는 중'];

@@ -656,21 +656,21 @@ function drawThumbs() {
   }
 }
 
-/* 반격 판정 보기: 나를 두른 원은 반격할 수 있는 거리(RULES.chase)입니다. 적마다 몸의 가운데까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
+/* 반격 판정 보기: 나를 두른 원은 반격할 수 있는 거리(RULES.chase)입니다. 적마다 머리의 가운데까지 선을 긋고, 머리 위에 거리와 지금 열리지 않는 까닭을 적습니다.
    머리 위 막대는 시간입니다. 당기기(회색), 뻗기(빨강), 거두기(연한 회색)이고, 파란 칸이 열릴 수 있는 때, 세로줄이 지금입니다. 그 아래 막대는 열린 팔이 남은 시간입니다. */
 const JUDGE = { sec: 90, tall: 9 };           // 1초의 길이, 막대의 높이
 function drawJudge() {
-  const { me, foes } = fight, line = (a, b, color, width, dash = []) => { ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); };
+  const { foes } = fight, mine = uprightHead(), line = (a, b, color, width, dash = []) => { ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); };
   const say = (text, x, y, color) => { ctx.strokeStyle = COLOR.white; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y); };
   ctx.save();
   Object.assign(ctx, { font: "15px 'Do Hyeon', sans-serif", textAlign: 'center', textBaseline: 'middle', lineCap: 'butt' });
   ctx.strokeStyle = COLOR.blue;
   ctx.lineWidth = 2;
-  ctx.stroke(disc(me.x, me.y, RULES.chase));
+  ctx.stroke(disc(mine.x, mine.y, RULES.chase));
   for (const foe of foes) {
-    const far = dist(me, foe), near = far < RULES.chase;
-    line(me, foe, near ? COLOR.blue : COLOR.grey, 2);
-    paint(ctx, disc(foe.x, foe.y, 4), near ? COLOR.blue : COLOR.grey, 2);
+    const head = foeHead(foe), near = gapTo(foe) < RULES.chase;
+    line(mine, head, near ? COLOR.blue : COLOR.grey, 2);
+    paint(ctx, disc(head.x, head.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
   if (aimedAt?.open && pointer.seen && !pointer.touch) line(vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom), armsOf(aimedAt)[aimedAt.openHand].hand, COLOR.orange, 2, [3, 4]);   // 커서가 고른 팔
   for (const foe of foes) {
@@ -684,7 +684,7 @@ function drawJudge() {
     const now = act?.phase === 'wind' ? act.t : act?.phase === 'out' ? wind + act.t : after && after.t <= Math.max(back, till) ? wind + out + after.t : null;
     if (now !== null) box(now - 0.015, now + 0.015, COLOR.ink, -5, JUDGE.tall + 10);
     if (foe.open) { ctx.fillStyle = COLOR.blue; ctx.fillRect(x - foe.open * JUDGE.sec / 2, y + 16, foe.open * JUDGE.sec, 4); }
-    say(`${Math.round(dist(me, foe))} · ${foe.open ? `열림 ${foe.open.toFixed(2)}초 남음` : ripeness(foe)[1]}`, x, y - 15, foe.open ? COLOR.blue : COLOR.ink);
+    say(`${Math.round(gapTo(foe))} · ${foe.open ? `열림 ${foe.open.toFixed(2)}초 남음` : ripeness(foe)[1]}`, x, y - 15, foe.open ? COLOR.blue : COLOR.ink);
   }
   ctx.restore();
 }
