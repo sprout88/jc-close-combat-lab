@@ -550,7 +550,7 @@ function carry(dt) {                          // 내가 움직인 뒤에 붙잡�
   if (s.lock) foe.lean = lockLean(s, struggle);
   limpen(foe, s, dt);
   if (s.lock && me.tool === 'pistol') aimLock(dt);
-  stride(foe, was, dt);
+  stride(foe, Math.hypot(me.moved?.x ?? 0, me.moved?.y ?? 0) > 20 ? was : vec(foe.x, foe.y), dt);   // 내가 걸을 때만 다리를 젓습니다. 몸이 떨리며 생기는 작은 움직임으로는 발을 놀리지 않습니다
   if (s.wave) waveOn(dt);
   if (s.jab) jabOn(dt);
   if (s.trade) tradeOn(dt);
