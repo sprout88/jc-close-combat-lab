@@ -119,6 +119,7 @@ function tickFight(dt) {
   kickHit();
   swingHit();
   runShots(dt);
+  runDecor(dt);
   runBodies(dt);
   runWounds(dt);
   follow(easeTo(dt, CAM_EASE));

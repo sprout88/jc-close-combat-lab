@@ -203,6 +203,7 @@ function runShots(dt) {                       // 내가 던진 칼과 총은 빠
     const p = Ease.quadOut(Math.min(1, (s.t += dt) / s.time));
     Object.assign(s, lerp(s.from, s.to, p));
     if (s.tool === 'pistol' || s.tool === 'bat') s.spin = p * (s.tool === 'bat' ? 15 : 24);
+    breakAlong(was, s, 10);
     flyMine(s, was);
     if (s.t >= s.time || s.x < edge || s.y < edge || s.x > w - edge || s.y > h - edge) {
       if (!s.gone) { landItem(s); sound.click(); }   // 빗나가면 바닥에 떨어집니다

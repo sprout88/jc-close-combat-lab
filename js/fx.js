@@ -3,7 +3,7 @@
 const fx = { sparks: [], drops: [], stains: [], trails: [], shells: [] };   // shells는 재장전하며 떨어진 빈 탄피, trails는 총알이 지나간 자국, drops는 튀는 먹물, stains는 바닥에 떨어진 자국
 function clearFx() { Object.assign(fx, { sparks: [], drops: [], stains: [], trails: [], shells: [] }); }
 const TRAIL = 0.13;                           // 자국이 남는 시간
-function trailAt(a, b, color) { fx.trails.push({ a, b, color, age: 0 }); }
+function trailAt(a, b, color) { fx.trails.push({ a, b, color, age: 0 }); breakAlong(a, b); }   // 총알이 지나간 길의 배경 소품은 부서집니다
 
 function sparkAt(at, angle, n, color) {
   if (calm.matches) n = Math.ceil(n / 3);

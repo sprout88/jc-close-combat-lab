@@ -106,6 +106,8 @@ const sound = {
   punch() { air(0.1, 900, 0.45, { to: 1300, kind: 'bandpass', rise: 0.03 }); },
   land() { thump(105, 0.09, 0.6); air(0.04, 900, 0.35, { to: 400 }); },
   stab() { thump(120, 0.08, 0.8); air(0.07, 420, 0.7, { to: 180 }); },                   // 칼이 푹 박힘
+  crate() { knock(WOOD, 480, 0.06, 0.4); knock(WOOD, 720, 0.04, 0.25, 0.03); air(0.08, 1800, 0.35, { to: 600, kind: 'bandpass', q: 0.8 }); },   // 배경의 나무 상자가 부서짐
+  glass() { for (const [pitch, delay] of [[3100, 0], [4300, 0.025], [3700, 0.06]]) knock(METAL, pitch, 0.09, 0.14, delay); air(0.09, 6200, 0.35, { kind: 'highpass' }); },   // 배경의 병이 깨짐
   gut() { thump(58, 0.24, 1); thump(135, 0.07, 0.8); air(0.1, 520, 0.9, { to: 130 }); knock(WOOD, 150, 0.06, 0.3); },   // 배에 푹, 자루까지 박힘
   pull() { knock(WOOD, 240, 0.04, 0.35); air(0.07, 700, 1, { to: 2200, kind: 'bandpass', q: 1.2 }); thump(110, 0.08, 0.6); air(0.24, 800, 0.35, { to: 200, delay: 0.06, rise: 0.02 }); },   // 팍 뽑힘
   drag() { air(0.17, 260, 0.7, { to: 620, kind: 'bandpass', q: 1.6, rise: 0.12 }); },      // 버티는 것을 억지로 끌어냄

@@ -727,6 +727,7 @@ function drawFight() {
   ctx.scale(fight.zoom, fight.zoom);
   ctx.translate(-cam.x, -cam.y);
   drawFloor();
+  drawDecor();
   if (RULES.guide && !me.down) drawReach();
   drawStains();
   drawShells();
