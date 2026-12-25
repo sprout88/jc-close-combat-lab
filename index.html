@@ -16,23 +16,20 @@
   <h1>JC Close Combat Lab</h1>
   <button data-act="lab">모션 랩</button>
   <button data-act="panel">적 조절</button>
-  <button data-act="retry">적 다시 부르기</button>
+  <button data-act="retry">다시 부르기</button>
   <button data-act="knife">칼 들기</button>
   <button data-act="katana">일본도 들기</button>
   <button data-act="bat">몽둥이 들기</button>
   <button data-act="pistol">권총 들기</button>
+  <div id="tools">
+    <span class="step" id="gameSpeed">빠르기 <button aria-label="느리게">◀</button><b></b><button aria-label="빠르게">▶</button></span>
+    <span class="step" id="zoom">확대 <button aria-label="작게">◀</button><b></b><button aria-label="크게">▶</button></span>
+  </div>
   <button data-act="night">흑백 뒤집기</button>
   <button data-act="sound">소리 켜짐</button>
 </header>
 
 <main id="center">
-  <div id="tools">
-    <span class="step" id="gameSpeed">게임 빠르기 <button aria-label="느리게">◀</button><b></b><button aria-label="빠르게">▶</button></span>
-    <span class="step" id="zoom">확대 <button aria-label="작게">◀</button><b></b><button aria-label="크게">▶</button></span>
-    <span class="keys by-key">WASD 이동 · 마우스로 방향 · R 다시 · 나머지 조작은 아래에 그때그때 나옵니다</span>
-    <span class="keys by-touch">왼손 이동 · 오른손 톡 때리기</span>
-  </div>
-
   <div id="stage">
     <canvas id="arena" aria-label="위에서 내려다본 싸움터. WASD로 움직이고, 마우스가 있는 쪽을 보며, 클릭해서 때립니다."></canvas>
     <p id="hold" role="status" hidden></p>
@@ -40,6 +37,7 @@
 
   <footer id="hud">
     <div id="moves" class="by-key" aria-label="지금 쓸 수 있는 조작"></div>
+    <span class="keys by-key">WASD 이동 · 마우스로 방향 · R 다시</span>
     <dl>
       <div hidden><dt>총탄</dt><dd id="ammo"></dd></div>
       <div><dt>맞은 횟수</dt><dd id="hurt"></dd></div>
