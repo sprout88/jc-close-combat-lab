@@ -401,12 +401,12 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   if (o.shot?.t < 0.08 && !o.kick) { const { angle } = gripOf(o); drawFlash(polar(grip, angle, MUZZLE), angle, COLOR.orange, o.shot.t / 0.08); }
 }
 function drawArms(o) {                        // 판정이 있는 맨주먹과 무기
-  if (o.down) {                               // 넘어져도 총은 쥐고 있습니다
+  if (o.down) {                               // 넘어져도 무기는 쥐고 있던 손에 있습니다. 뒤로 누우면 좌우가 뒤집힙니다
     if (!o.def.tool) return;
-    const [x, y] = downPose(o.down).arms[1][1], at = beside(o, o.down.angle, x * BODY_K, y * BODY_K);
+    const side = o.hand * (Math.cos(o.down.angle - o.angle) < 0 ? -1 : 1), [x, y] = downPose(o.down).arms[side > 0 ? 1 : 0][1], at = beside(o, o.down.angle, x * BODY_K, y * BODY_K);
     ctx.save();
     ctx.translate(at.x, at.y);
-    ctx.rotate(o.down.angle + 0.5);
+    ctx.rotate(o.down.angle + side * 0.5);
     ctx.scale(HELD_SCALE, HELD_SCALE);
     inHand(ctx, o.def.tool === 'pistol' ? 'laid' : heldAs(o));
     ctx.restore();

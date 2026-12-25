@@ -144,7 +144,7 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   if (foe.hp > 0) return;
   drop(foe, cut, angle);
 }
-/* 반격(파란 팔): 클릭은 쥔 무기를 바꾸지 않고, F(take)는 끝내면서 적의 무기로 바꿔 듭니다. 어느 것이나 한 번에 끝납니다. 일본도는 손을 뻗지 않고 바로 벱니다(swayStrike).
+/* 반격(파란 팔): 클릭은 쥔 무기를 바꾸지 않고, F(take)는 끝내면서 적의 무기로 바꿔 듭니다. 맨손의 클릭만 멀리 밀어 넘어뜨리고, 나머지는 한 번에 끝납니다. 일본도는 손을 뻗지 않고 바로 벱니다(swayStrike).
      맨손    클릭 밀어내며 치기(brush)   F 업어치기(toss)
      칼      클릭 손목 찢기(sever)       F 손목 찢기
      몽둥이  클릭 칼리 막대기(kali)      F 머리 때리기(whip)

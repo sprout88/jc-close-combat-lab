@@ -330,7 +330,7 @@ function bleed(foe, dt) {                     // 피가 걸음을 따라 바닥�
   foe.bleed += dt;
   if (Math.floor(foe.bleed / 0.2) > beats) { const at = polar(foe, Math.random() * TAU, Math.random() * 16); fx.stains.push({ x: at.x, y: at.y, r: 1 + Math.random() * 1.6, angle: foe.way }); }
 }
-/* 넘어짐: 발차기에 맞은 적, 총을 뺏기거나 총으로 맞은 총 든 적은 뒤로 벌렁 넘어져(fall), 누워 있다가(RULES.lie), 무릎을 짚고 일어섭니다(rise). 선 채로 비틀거리는 것보다 깁니다.
+/* 넘어짐: 발차기나 맨손 반격(밀어내며 치기)에 맞은 적, 총을 뺏기거나 총으로 맞은 총 든 적은 뒤로 벌렁 넘어져(fall), 누워 있다가(RULES.lie), 무릎을 짚고 일어섭니다(rise). 선 채로 비틀거리는 것보다 깁니다.
    누운 동안에도 머리는 그려진 자리에 있어서 거기를 때리면 맞고, 칼로 찌르면 그대로 끝납니다. */
 const KNOCK = { fall: 0.3, rise: 0.5 };
 function topple(foe, angle) {                  // angle은 넘어가는 쪽
@@ -359,7 +359,7 @@ function foeLean(foe) {                        // 적이 보는 쪽으로 숙이
   const { me } = fight, by = w => w?.foe === foe, { act } = foe;
   if (by(me.duel) || by(me.cut) || by(me.whip)) return 22;
   if (by(me.gut)) return 38;
-  if (by(me.flow)) return 8;
+  if (by(me.flow) && !me.flow.done) return 8;
   if (by(me.parry) && !me.parry.free) return 22;
   if (foe.stun) return foe.open ? 6 : -20;
   if (foe.shrug && !act) return 20;
