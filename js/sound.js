@@ -6,12 +6,13 @@
 const SOUND_KEY = 'jc-close-combat-lab.muted';
 const VOLUME = 0.5;                           // 기본 음량 (0~1). 위쪽 도구의 '소리'가 여기에 곱해집니다
 const LOUD_KEY = 'jc-close-combat-lab.loud';
-const LOUD = { min: 0, max: 1.5, step: 0.1 };  // 음량 배율의 범위
+const LOUDS = [0, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.25, 1.5];   // 고를 수 있는 음량 배율. 작을수록 잘게 나눕니다
 const ROOM = 0.22;                            // 방의 울림이 섞이는 양 (0~1)
 let audio = null, master = null, hiss = null, muted = false, loud = 1;
 let drift = 1;                                 // 같은 소리도 칠 때마다 높이가 조금씩 다릅니다
 try { muted = localStorage.getItem(SOUND_KEY) === '1'; } catch {}
-try { const v = parseFloat(localStorage.getItem(LOUD_KEY)); if (Number.isFinite(v)) loud = Math.min(LOUD.max, Math.max(LOUD.min, v)); } catch {}
+const nearLoud = v => LOUDS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+try { const v = parseFloat(localStorage.getItem(LOUD_KEY)); if (Number.isFinite(v)) loud = nearLoud(v); } catch {}
 const masterLevel = () => muted ? 0 : VOLUME * loud;
 
 function wakeAudio() {
@@ -179,12 +180,13 @@ function setMuted(on) {
   for (const b of document.querySelectorAll('[data-act=sound]')) b.textContent = on ? '소리 꺼짐' : '소리 켜짐';
 }
 function setLoud(v) {                         // 음량 배율. 바꾸면 소리를 켜고, 어느 만큼인지 짧게 들려줍니다
-  loud = Math.min(LOUD.max, Math.max(LOUD.min, +v.toFixed(1)));
+  loud = nearLoud(v);
   try { localStorage.setItem(LOUD_KEY, String(loud)); } catch {}
   if (muted && loud > 0) setMuted(false);
   if (master) master.gain.value = masterLevel();
   const b = document.querySelector('#loud b');
   if (b) b.textContent = `${Math.round(loud * 100)}%`;
 }
+const stepLoud = dir => setLoud(LOUDS[Math.min(LOUDS.length - 1, Math.max(0, LOUDS.indexOf(loud) + dir))]);
 addEventListener('pointerdown', wakeAudio, true);
 addEventListener('keydown', wakeAudio, true);
