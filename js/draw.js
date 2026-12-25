@@ -801,10 +801,7 @@ function drawReach() {
     const path = band(a, b, BAND);
     ctx.globalAlpha = open ? 0.12 : 0.05;
     ctx.fillStyle = COLOR.blue;
-    ctx.fill(path);
-    ctx.globalAlpha = open ? 0.55 : 0.2;
-    ctx.strokeStyle = COLOR.blue;
-    ctx.stroke(path);
+    ctx.fill(path);                           // 테두리 없이 옅게 칠하기만 합니다
   }
   ctx.globalAlpha = 0.8;
   const me = chestOf(fight.me);
