@@ -262,14 +262,14 @@ function lockSpot(s) {                        // 팔을 꺾어 붙든 적의 발
   return vec(head.x - lean.x * foe.size, head.y - lean.y * foe.size);
 }
 const lockOf = foe => { const s = fight.me.shield; return s?.lock && s.foe === foe ? s : null; };
-function lockHand({ foe, lock, t, snap = 0 }) {   // 비틀린 손의 자리. 부들부들 떨다가, 끝낼 때 내 옆구리 쪽으로 확 당겨집니다
-  const { side, from } = lock, chest = chestOf(foe), a = yankOf(snap), shake = foe.dead ? 0 : 1.6 * (1 - a);
+function lockHand(s) {                        // 비틀린 손의 자리. 부들부들 떨다가(빠져나가기 1초 전부터 점점 세게), 끝낼 때 내 옆구리 쪽으로 확 당겨집니다. 몸은 떨지 않고 이 팔만 떱니다
+  const { foe, lock, t, snap = 0 } = s, { side, from } = lock, chest = chestOf(foe), a = yankOf(snap), struggle = clamp(1 - (holdTime(s) - t) / 1, 0, 1), shake = foe.dead ? 0 : (1.6 + 4 * struggle) * (1 - a);
   const at = beside(chest, foe.angle, mix(40, 54, a) + Math.sin(t * 61) * shake, side * mix(28, 36, a) + Math.sin(t * 49) * shake);
   return blend(from, at, Ease.cubicOut(Math.min(1, t / SHIELD.pull)));
 }
 function lockLean({ foe, lock, t, snap = 0 }, struggle = 0) {   // 휘두른 쪽으로 확 고꾸라질 듯 쏠렸다가(surge), 잡힌 팔에 걸려 숙인 채 멈춥니다
-  const a = slugOut(snap), surge = 12 * Math.sin(Math.PI * clamp((t - 0.06) / 0.26, 0, 1)), shake = foe.dead ? 0 : Math.sin(t * 53) * (1.8 + 4 * struggle) * (1 - a);
-  return beside(vec(0, 0), foe.angle, 26 + surge, lock.side * -4 + shake);
+  const surge = 12 * Math.sin(Math.PI * clamp((t - 0.06) / 0.26, 0, 1));   // 몸은 떨지 않습니다. 떠는 것은 비틀린 팔뿐입니다(lockHand)
+  return beside(vec(0, 0), foe.angle, 26 + surge, lock.side * -4);
 }
 /* 붙든 채 때리기(클릭): 팔을 꺾어 붙든 동안 내 몸은 마우스 쪽으로 천천히 돌고(lockTurn), 남은 손으로 마우스 쪽을 때립니다.
    앞은 곧게 지르고(JAB.wide보다 좁은 쪽), 옆과 뒤는 남은 손 쪽으로 팔을 크게 돌려 붕 휘두릅니다. 붙든 손 쪽 옆은 팔이 돌아갈 수 없어 가슴 앞을 가로질러 곧게 지릅니다.
