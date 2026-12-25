@@ -121,6 +121,7 @@ function tickFight(dt) {
   runShots(dt);
   runBodies(dt);
   runWounds(dt);
+  follow(easeTo(dt, CAM_EASE));
 }
 addEventListener('blur', () => { fight.away = true; });
 addEventListener('focus', () => { fight.away = false; });

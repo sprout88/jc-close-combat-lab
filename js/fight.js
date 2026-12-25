@@ -1,6 +1,6 @@
 // 싸움: 혼자서 여럿을 상대합니다. 적의 주먹과 칼이 곧 탄이고, 당겼다가 뻗는 트윈으로 움직입니다. 적 하나는 한 가지 공격만 합니다
 
-/* 시간은 실제 초, 길이는 fight.zoom으로 나눈 단위입니다. 내가 맞는 자리는 머리뿐이고, 판정은 그려진 모습과 똑같습니다. */
+/* 시간은 실제 초, 길이는 방(HALL)의 단위입니다. 내가 맞는 자리는 머리뿐이고, 판정은 그려진 모습과 똑같습니다. */
 const HEAD_R = 21, FIST_R = 13.5;             // 머리와 주먹의 반지름. 그림과 판정이 같은 값을 씁니다
 const ME = { hp: 5, speed: 250 };
 
@@ -41,7 +41,7 @@ const RULES = {
 };
 
 const fight = {
-  zoom: 0.9, speed: 1,                        // 도구에서 고치는 값: 확대, 게임의 빠르기(나와 적의 시간에 모두 곱함)
+  zoom: 0.8, speed: 1,                        // 도구에서 고치는 값: 확대, 게임의 빠르기(나와 적의 시간에 모두 곱함)
   me: null, foes: [], shots: [], bodies: [], knives: [], ghosts: [],   // knives는 바닥에 떨어진 칼과 총. 내 것(mine)과 적이 놓친 것입니다. tool은 무엇인지, rounds는 남은 총탄이나 내구도, ghosts는 탄이 지나온 자리의 잔상
   beat: 0, lost: false, wait: 0, on: false, rested: false, away: false, tuning: false, hurt: 0,   // on은 싸움이 시작됐는지, rested는 대치를 시작한 뒤 걷는 키를 다 뗀 적이 있는지
 };
@@ -57,21 +57,32 @@ const lerp = (a, b, k) => vec(mix(a.x, b.x, k), mix(a.y, b.y, k));   // 두 자�
 const beside = (o, angle, ahead, aside) => polar(polar(o, angle, ahead), angle + TAU / 4, aside);   // angle 쪽으로 ahead, 그 오른쪽으로 aside만큼 간 자리
 const inBody = (o, p) => { const far = dist(o, p), way = aimAt(o, p) - o.angle; return [far * Math.cos(way), far * Math.sin(way)]; };   // 몸에서 본 자리(앞으로, 옆으로)와, 거기서 다시 판 위의 자리
 const offBody = (o, [ahead, aside]) => beside(o, o.angle, ahead, aside);
-const ring = () => ({ w: world.w / fight.zoom, h: world.h / fight.zoom });
-function fence(o, edge = WALL / fight.zoom + 30) {
-  const { w, h } = ring();
+function fence(o, edge = WALL + 30) {
+  const { w, h } = HALL;
   o.x = clamp(o.x, edge, w - edge);
   o.y = clamp(o.y, edge, h - edge);
 }
 
+/* ───────── 카메라 ─────────
+   화면에 보이는 곳의 왼쪽 위 모서리입니다. 내 머리를 가운데에 두고 부드럽게 따라가다가, 벽에 닿으면 멈춥니다. 방이 화면보다 좁으면 방을 가운데에 둡니다. */
+const cam = vec(0, 0);
+const CAM_EASE = 10;                          // 따라가는 빠르기
+const viewSize = () => ({ w: world.w / fight.zoom, h: world.h / fight.zoom });
+function follow(k = 1) {                      // k가 1이면 곧바로 옮깁니다
+  const head = headOf(fight.me), { w, h } = viewSize(), fit = (at, view, room) => view >= room ? (room - view) / 2 : clamp(at - view / 2, 0, room - view);
+  Object.assign(cam, lerp(cam, vec(fit(head.x, w, HALL.w), fit(head.y, h, HALL.h)), k));
+}
+const onScreen = (p, r = 0) => { const { w, h } = viewSize(); return p.x > cam.x + r && p.y > cam.y + r && p.x < cam.x + w - r && p.y < cam.y + h - r; };
+const toScreen = p => vec((p.x - cam.x) * fight.zoom, (p.y - cam.y) * fight.zoom);
+
 /* ───────── 판 ───────── */
 const stander = (x, y, angle) => ({ x, y, angle, vx: 0, vy: 0, moved: vec(0, 0), lean: vec(0, 0), push: vec(0, 0), step: 0, gait: 0, way: angle, flash: 0 });
 
-/* 대치: 시작할 때 나는 가운데에서 두 손을 들고 있고, 적들은 아무 데나 흩어져 서서 나를 겨눕니다. 내가 걷거나 때리면 그때 싸움이 시작됩니다(fight.on).
+/* 대치: 시작할 때 나는 가운데에서 두 손을 들고 있고, 적들은 화면에 보이는 곳 아무 데나 흩어져 서서 나를 겨눕니다. 내가 걷거나 때리면 그때 싸움이 시작됩니다(fight.on).
    대치하는 동안에는 고개만 돌릴 수 있습니다. 적의 수를 고치면 언제나 이 장면으로 돌아옵니다. */
 const LOWER = 0.16;                           // 든 손을 내리는 시간
 function callFoes() {                         // 고른 적과 처음부터 다시 대치합니다. 쥐고 있던 무기는 그대로이고, 쓰러졌었으면 빈손입니다
-  const { w, h } = ring(), kept = fight.me && !fight.lost ? fight.me : null;
+  const { w, h } = HALL, kept = fight.me && !fight.lost ? fight.me : null;
   clearFx();
   fight.me = {
     ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, full: ME.hp, size: 1,
@@ -83,6 +94,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
     shot: null, raise: null, steady: 0, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
   };
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });
+  follow();
   for (const type of Object.entries(LINEUP).flatMap(([type, k]) => Array(k).fill(type)).sort(() => Math.random() - 0.5)) placeFoe(type);
   fight.me.up = fight.foes.length ? 1 : 0;
 }
@@ -93,11 +105,11 @@ function changeLineup(type, by) {             // 대치 중이면 그만큼만 �
   fight.me.up = fight.foes.length ? 1 : 0;
 }
 const NEAREST = 110;                          // 대치할 때 가장 가까이 설 수 있는 거리
-function placeFoe(type) {                     // 싸움터 어디든 고르게 뽑습니다. 종류에 따라 자리를 가리지 않습니다
-  const def = FOES[type], size = def.size ?? 1, { w, h } = ring(), edge = WALL / fight.zoom + 34;
+function placeFoe(type) {                     // 처음부터 다 보이도록, 화면 안에서 고르게 뽑습니다. 종류에 따라 자리를 가리지 않습니다
+  const def = FOES[type], size = def.size ?? 1, { w, h } = viewSize(), edge = WALL + 34, inside = (at, view, room) => mix(Math.max(edge, at + 40), Math.min(room - edge, at + view - 40), Math.random());
   let at = null, best = -Infinity;
   for (let i = 0; i < 200 && best < 0; i++) {   // 자리가 모자라면 그중 가장 덜 붙는 자리에 섭니다
-    const p = vec(mix(edge, w - edge, Math.random()), mix(edge, h - edge, Math.random()));
+    const p = vec(inside(cam.x, w, HALL.w), inside(cam.y, h, HALL.h));
     const room = Math.min(dist(p, fight.me) - NEAREST, ...fight.foes.map(o => dist(o, p) - between(o, { size }) - 14));
     if (room > best) { at = p; best = room; }
   }

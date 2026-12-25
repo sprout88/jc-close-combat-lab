@@ -27,17 +27,15 @@ document.addEventListener('click', e => {
 });
 
 /* ───────── 화면 ───────── */
-// 짧은 변이 언제나 500이 되도록 배율을 맞춥니다. 크기가 바뀌면 서 있던 사람들도 같은 비율의 자리로 옮깁니다.
+// 짧은 변이 언제나 500이 되도록 배율을 맞춥니다. 방은 그대로이고 보이는 넓이만 달라집니다.
 function resize() {
   const { width, height } = $('stage').getBoundingClientRect();
   if (!width || !height) return;
   const scale = Math.min(width, height) / SHORT_SIDE, dpr = Math.min(2, devicePixelRatio || 1);
-  const kx = width / scale / world.w, ky = height / scale / world.h;
   Object.assign(world, { w: width / scale, h: height / scale, scale, dpr });
-  if (fight.me) for (const o of [fight.me, ...fight.foes, ...fight.bodies, ...fight.knives]) { o.x *= kx; o.y *= ky; }
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
-  if (lab.on && lab.script) labSeek(lab.n);     // 랩에서는 새 크기에 맞춰 같은 장면을 다시 만듭니다
+  if (fight.me) follow();
 }
 function draw(dt = 0) {
   const step = calm.matches ? 1 : dt / 0.3;   // 흑백은 0.3초에 걸쳐 뒤집힙니다

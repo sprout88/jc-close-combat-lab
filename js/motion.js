@@ -21,7 +21,7 @@ function* push(...keys) {                     // 키를 차례로 누릅니다. 
   }
 }
 function stage(tool, foes = [], more = {}) {  // 나는 가운데에서 오른쪽을 보고, 적은 [종류, 거리, 방향, 고칠 값]대로 섭니다
-  const { me } = fight, { w, h } = ring();
+  const { me } = fight, { w, h } = HALL;
   Object.assign(me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool, rounds: FOES[TYPE_OF[tool]]?.ammo ?? 0, hp: 99, ...more });
   for (const [type, far, way = 0, change] of foes) {
     placeFoe(type);
@@ -195,10 +195,11 @@ const LAB_LIST = Object.entries(MOTIONS).flatMap(([group, list]) => list.map(([n
 
 /* ───────── 재생 ───────── */
 function labReset() {
-  const { w, h } = ring();
+  const { w, h } = HALL;
   callFoes();
   Object.assign(fight, { foes: [], on: true, rested: true, away: false, tuning: false, beat: 0 });
   Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0 });
+  follow();
   release();
   Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, missed: false, over: false });
   Object.assign(pointer, { seen: true, inside: false, touch: false });
@@ -218,7 +219,7 @@ function labTick() {                          // 한 장면(1/60초)
     fight.away = false;
     if (!lab.over) lab.over = lab.script.next().done;
     const at = lab.look?.() ?? fight.foes[0] ?? polar(fight.me, fight.me.angle, 200);
-    Object.assign(pointer, { at: vec(at.x * fight.zoom, at.y * fight.zoom), seen: true, inside: false, touch: false });
+    Object.assign(pointer, { at: toScreen(at), seen: true, inside: false, touch: false });
     tickFight(1 / 60);
     for (const s of lab.stand) {              // 차례가 아닌 적은 어슬렁거리지 않고 서 있습니다
       const { foe } = s;

@@ -173,7 +173,7 @@ function shoot() {
   splashAt(wound, angle + Math.PI, 4);
 }
 function wallAt(from, angle) {                // 그 방향으로 벽까지의 거리
-  const { w, h } = ring(), edge = WALL / fight.zoom, x = Math.cos(angle), y = Math.sin(angle);
+  const { w, h } = HALL, edge = WALL, x = Math.cos(angle), y = Math.sin(angle);
   return Math.max(0, Math.min(x > 0 ? (w - edge - from.x) / x : x < 0 ? (edge - from.x) / x : Infinity, y > 0 ? (h - edge - from.y) / y : y < 0 ? (edge - from.y) / y : Infinity));
 }
 function rayHit(from, angle, far, r, head, size = 1) {   // 굵기가 r인 줄이 머리에 처음 닿는 거리. 안 닿으면 null
@@ -197,7 +197,7 @@ function layKnife(knife) {                     // 바닥이 어지럽지 않게,
   if (fight.knives.length > 24) fight.knives.splice(Math.max(0, fight.knives.findIndex(o => !o.mine)), 1);
 }
 function runShots(dt) {                       // 내가 던진 칼과 총은 빠르게 떠나서 점점 느려지고 다 가면 떨어집니다
-  const { w, h } = ring(), edge = WALL / fight.zoom;
+  const { w, h } = HALL, edge = WALL;
   for (const s of fight.shots) {
     const was = vec(s.x, s.y);
     const p = Ease.quadOut(Math.min(1, (s.t += dt) / s.time));
@@ -392,14 +392,15 @@ function moveFoe(foe, dt) {
   else {
     foe.rest -= dt * pace;
     foe.angle = turnTo(foe.angle, foe.turn ? foresee(foe) : to, easeTo(dt, 8));
-    if (foe.turn && far < def.near && !guarded() && !foe.open) {   // 내가 맞지 않는 동안에는 움찔해서 새 공격을 시작하지 않습니다
+    const seen = lab.on || onScreen(foe, 20);   // 보이지 않는 곳에서는 공격하지 않고 더 다가옵니다
+    if (foe.turn && seen && far < def.near && !guarded() && !foe.open) {   // 내가 맞지 않는 동안에는 움찔해서 새 공격을 시작하지 않습니다
       foe.act = { phase: 'wind', t: 0, from: vec(foe.x, foe.y), ...(def.arc && { step: strideOf(foe) }) };
       foe.angle = foresee(foe);
       foe.slant = Math.atan2(HIP, far + 10);   // 허리에서 내 자리를 지나는 직선
     }
     // 곧장 걸어와 서고, 한번 서면 내가 꽤 멀어질 때까지 그 자리를 지킵니다. 돌거나 물러나지 않습니다
     const want = foe.turn ? def.near - 12 : def.stay;
-    if (far < want) foe.still = true; else if (foe.turn || far > want + 110) foe.still = false;
+    if (far < want && (seen || !foe.turn)) foe.still = true; else if (foe.turn || far > want + 110) foe.still = false;
     const path = foe.turn ? around(foe, to, dt) : to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 34 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
     const speed = foe.still || queued ? 0 : (def.walk + (foe.turn ? 80 : 0)) * pace;   // 앞에 선 사람이 있으면 그 뒤에 섭니다
     const x = Math.cos(path), y = Math.sin(path);

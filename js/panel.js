@@ -129,6 +129,7 @@ function loadTune() {
     if (base) remember(BASE_KEY, JSON.stringify(base));
     kept.moved = 13;
   }
+  if (!(kept.moved >= 14)) { if (kept.view) kept.view.zoom = fight.zoom; kept.moved = 14; }   // 확대의 처음 값을 0.8배로 바꾸면서, 저장된 값도 한 번 옮깁니다
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);

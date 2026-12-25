@@ -41,6 +41,7 @@ const DAY = {                                 // 흰 종이에 먹. dead는 쓰�
 const NIGHT = {                               // 검은 종이에 분필
   ink: '#efefef', white: '#0b0b0b', dead: '#555555', grey: '#8c8c8c', limb: '#8c8c8c', mine: '#d97800',
 };
+const BRICK = { face: '#4f8a7b', edge: '#33594f' };   // 벽과 그 안쪽 모서리. 둘레의 검은 띠와도, 뜻이 있는 색들과도 헷갈리지 않는 청록입니다. 뒤집어도 그대로입니다
 const COLOR = { ...DAY, orange: '#ff8c00', red: '#f01414', blue: '#1e78ff' };   // 싸움터를 그릴 때 쓰는 지금의 색
 const mood = { night: false, k: 0 };   // 뒤집기를 켰는지, 뒤집힌 정도(0~1)
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -52,7 +53,8 @@ function dye(k) {                             // 흑백만 DAY와 NIGHT 사이�
 }
 
 /* ───────── 단위 ─────────
-   화면 크기와 상관없이 싸움터의 짧은 변이 항상 500입니다. 시간은 초, 각도는 라디안입니다. */
+   화면 크기와 상관없이 보이는 곳의 짧은 변이 항상 500입니다. 확대(fight.zoom)하면 그만큼 좁게 보입니다. 시간은 초, 각도는 라디안입니다. */
 const SHORT_SIDE = 500;
-const WALL = 18;                              // 둘레를 두른 벽의 두께
+const HALL = { w: 2400, h: 1500 };           // 방의 크기. 화면이나 확대와 상관없이 늘 같고, 화면은 그 일부를 보여 줍니다(cam)
+const WALL = 26;                              // 둘레를 두른 벽의 두께
 const world = { w: SHORT_SIDE, h: SHORT_SIDE, scale: 1, dpr: 1 };

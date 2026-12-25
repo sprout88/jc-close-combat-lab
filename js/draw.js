@@ -224,7 +224,7 @@ function drawTorso(o) {
     if (!bareFists(o)) for (const side of [-1, 1]) paint(flat, disc(hands[side].x, hands[side].y, handR(o)), COLOR.limb, 4.5);
   });
   flat.setTransform(1, 0, 0, 1, 0, 0);
-  const k = fight.zoom * world.scale * world.dpr, r = Math.ceil(170 * o.size * k), x = Math.round(o.x * k) - r, y = Math.round(o.y * k) - r;
+  const k = fight.zoom * world.scale * world.dpr, r = Math.ceil(170 * o.size * k), x = Math.round((o.x - cam.x) * k) - r, y = Math.round((o.y - cam.y) * k) - r;
   const left = Math.max(0, x), top = Math.max(0, y), w = Math.min(flat.canvas.width, x + r * 2) - left, h = Math.min(flat.canvas.height, y + r * 2) - top;
   if (w > 0 && h > 0) {                       // 이 사람이 있는 둘레만 옮깁니다
     ctx.save();
@@ -582,7 +582,7 @@ function drawTell(foe) {
   const winding = act.phase === 'wind', full = winding ? Ease.cubicIn(clamp(act.t / def.wind[0], 0, 1)) : 1;   // 천천히 차다가 끝에서 확 몰아쳐, 다 차는 순간이 곧 때리는 순간입니다
   if (foe.type === 'gun') {                   // 총알은 줄 전체에 한꺼번에 닿으므로, 줄 전체가 함께 진해집니다. 둘레의 옅은 띠가 조여들어 줄과 하나가 되는 순간 쏩니다
     if (!winding) return;
-    const { b, angle } = aimed(foe), { w, h } = ring(), end = polar(b, angle, Math.hypot(w, h)), road = [b, end].map(p => ({ a: p, b: p }));
+    const { b, angle } = aimed(foe), end = polar(b, angle, Math.hypot(HALL.w, HALL.h)), road = [b, end].map(p => ({ a: p, b: p }));
     drawZone(road, mix(3.2, def.r, full), mix(0.1, 0.3, full));
     const locked = act.t >= def.wind[0] - def.lock;   // 총구가 멈추면 줄이 확 진해집니다. 그때 벗어나면 삽니다
     drawZone(road, def.r, locked ? mix(0.8, 1, full) : mix(0.2, 0.5, full));
@@ -625,11 +625,44 @@ function drawItem(o) {                        // 바닥에 떨어진 칼과 총.
   withPen({ ink: pickable === o ? COLOR.blue : o.mine ? COLOR.orange : o.rounds === 0 ? COLOR.dead : COLOR.grey }, () => inHand(ctx, lying(o), o.rounds === 0 ? 1 : 0));
   ctx.restore();
 }
-function drawWalls() {                        // 뒤집어도 둘레의 띠와 같은 먹색이라, 싸움터만 눈에 들어옵니다
-  ctx.strokeStyle = DAY.ink;
-  ctx.lineWidth = WALL * 2;
+const TILE = 100;                             // 바닥 줄의 간격. 화면이 따라 움직이는 것이 보이게 합니다
+function drawFloor() {
+  const { w, h } = HALL, view = viewSize();
+  ctx.fillStyle = COLOR.white;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = COLOR.dead;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = Math.max(TILE, Math.ceil(cam.x / TILE) * TILE); x < Math.min(w, cam.x + view.w); x += TILE) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+  for (let y = Math.max(TILE, Math.ceil(cam.y / TILE) * TILE); y < Math.min(h, cam.y + view.h); y += TILE) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+function drawWalls() {                        // 방의 끝. 화면이 닿아야 보이고, 둘레의 검은 띠와 색이 다릅니다
+  const { w, h } = HALL;
   ctx.lineJoin = 'miter';
-  ctx.strokeRect(0, 0, world.w, world.h);
+  for (const [color, width, at] of [[BRICK.face, WALL, WALL / 2], [BRICK.edge, 4, WALL - 2]]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.strokeRect(at, at, w - at * 2, h - at * 2);
+  }
+}
+function drawAway(foe) {                      // 화면 밖의 적이 있는 쪽을 가장자리의 화살표로 알립니다. 공격하는 중이면 빨갛습니다
+  const head = foeHead(foe);
+  if (onScreen(head, -HEAD_R)) return;
+  const p = toScreen(head), edge = 20, x = clamp(p.x, edge, world.w - edge), y = clamp(p.y, edge, world.h - edge);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(aimAt(vec(x, y), p));
+  const arrow = new Path2D('M12 0L-8 -10L-3 0L-8 10Z');
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = COLOR.white;
+  ctx.lineWidth = 5;
+  ctx.stroke(arrow);
+  ctx.fillStyle = hotOf(foe) ? COLOR.red : COLOR.ink;
+  ctx.fill(arrow);
+  ctx.restore();
 }
 function drawThumbs() {
   for (const t of Object.values(thumbs)) {
@@ -660,7 +693,7 @@ function drawJudge() {
     paint(ctx, disc(fist.x, fist.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
   for (const foe of foes) {
-    const { act, after, def, open } = foe, { x, y: top } = foeHead(foe), y = Math.max(top - 50, WALL / fight.zoom + 34), wind = def.wind[0], hit = wind + def.out[0], back = hit + def.back[0], till = hit + RULES.gape, end = Math.max(back, till), left = x - end * JUDGE.sec / 2;
+    const { act, after, def, open } = foe, { x, y: top } = foeHead(foe), y = Math.max(top - 50, cam.y + 34), wind = def.wind[0], hit = wind + def.out[0], back = hit + def.back[0], till = hit + RULES.gape, end = Math.max(back, till), left = x - end * JUDGE.sec / 2;
     const box = (a, b, color, dy = 0) => { if (b > a) { ctx.fillStyle = color; ctx.fillRect(left + a * JUDGE.sec, y - dy, (b - a) * JUDGE.sec, JUDGE.tall + dy * 2); } };
     box(-0.03, end + 0.03, COLOR.white, 3);
     box(0, wind, COLOR.grey);
@@ -688,10 +721,12 @@ function drawFight() {
   aimedAt = aimNow();
   const k = world.scale * world.dpr, { me, foes } = fight;
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  ctx.fillStyle = COLOR.white;
+  ctx.fillStyle = BRICK.face;                 // 방이 화면보다 좁으면 그 바깥은 모두 벽입니다
   ctx.fillRect(0, 0, world.w, world.h);
   ctx.save();
   ctx.scale(fight.zoom, fight.zoom);
+  ctx.translate(-cam.x, -cam.y);
+  drawFloor();
   if (RULES.guide && !me.down) drawReach();
   drawStains();
   drawShells();
@@ -725,9 +760,10 @@ function drawFight() {
   }
   if (up) drawHead(me);
   if (up && me.pitch) drawArms(me);
+  drawWalls();
   if (RULES.debug) drawJudge();
   ctx.restore();
-  drawWalls();
+  foes.forEach(drawAway);
   if (pointer.inside && !pointer.touch) drawSight(pointer.at);
   drawThumbs();
 }
@@ -829,4 +865,4 @@ function showTools() {
   put($('zoom').querySelector('b'), `${fight.zoom.toFixed(1)}배`);
 }
 $('gameSpeed').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { fight.speed = clamp(+(fight.speed + (i ? 0.1 : -0.1)).toFixed(1), 0.1, 1.6); showTools(); saveTune(); }));
-$('zoom').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { fight.zoom = clamp(+(fight.zoom + (i ? 0.1 : -0.1)).toFixed(1), 0.6, 1.5); showTools(); saveTune(); }));
+$('zoom').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { fight.zoom = clamp(+(fight.zoom + (i ? 0.1 : -0.1)).toFixed(1), 0.6, 1.5); follow(); showTools(); saveTune(); }));
