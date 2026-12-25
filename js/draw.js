@@ -673,7 +673,6 @@ function drawJudge() {
     line(mine, fist, near ? COLOR.blue : COLOR.grey, 2);
     paint(ctx, disc(fist.x, fist.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
-  if (aimedAt?.open && pointer.seen && !pointer.touch) line(vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom), armsOf(aimedAt)[aimedAt.openHand].hand, COLOR.orange, 2, [3, 4]);   // 커서가 고른 팔
   for (const foe of foes) {
     const { act, after, def, open } = foe, { x, y: top } = foeHead(foe), y = Math.max(top - 50, WALL / fight.zoom + 34), wind = def.wind[0], hit = wind + def.out[0], back = hit + def.back[0], till = hit + RULES.gape, end = RULES.auto ? Math.max(back, till) : back, left = x - end * JUDGE.sec / 2;
     const box = (a, b, color, dy = 0) => { if (b > a) { ctx.fillStyle = color; ctx.fillRect(left + a * JUDGE.sec, y - dy, (b - a) * JUDGE.sec, JUDGE.tall + dy * 2); } };
