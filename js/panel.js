@@ -33,7 +33,7 @@ const RULE_KNOBS = [
   { path: ['shaken'], label: '뿌리쳐진 내가 굳는 시간', min: 0, max: 3, step: 0.05, unit: '초' },
 ];
 const COUNTER_KNOBS = [                       // 잽과 반격이 닿는 거리. 반격할 수 있는 때는 적마다의 거두는 시간입니다
-  { path: ['arm'], label: '내 팔 길이 (잽 = 반격)', min: 40, max: 300, step: 5 },
+  { path: ['arm'], label: '내 팔 길이 (잽 = 반격)', min: 40, max: 300, step: 1 },
 ];
 const COUNT_KNOB = type => ({ path: [type], label: `${FOES[type].name}`, min: 0, max: 20, step: 1, unit: '명' });
 
@@ -111,6 +111,7 @@ function loadTune() {
     kept.moved = 6;
   }
   if (!(kept.moved >= 10)) { if (kept.lab) delete kept.lab.chase; kept.moved = 10; }   // 반격 거리(chase)는 팔 길이(arm)로 합쳐져 없어졌습니다
+  if (!(kept.moved >= 11)) { if (kept.lab?.arm === 90) kept.lab.arm = kept.fist?.reach ?? RULES.arm; kept.moved = 11; }   // 내 팔 길이를 맨손인 적과 같게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
