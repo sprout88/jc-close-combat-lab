@@ -783,8 +783,7 @@ function drawJudge() {
 function counterZone(foe) {                   // [어깨, 주먹, 지금 반격할 수 있는지]. 띠가 없으면 null
   if (foe.caught || foe.fly || foe.down || foe.stun) return null;
   const [a, b] = armLine(foe), open = foe.open > 0;
-  if (foe.type === 'gun') return foe.act?.phase === 'out' || gapTo(foe) > BAND ? null : [a, b, open];
-  return open || (reaching(foe) && foe.act?.phase === 'back') ? [a, b, open] : null;
+  return open ? [a, b, open] : null;   // 반격할 수 있을 때만 그립니다
 }
 function band(a, b, r) {                      // 두 점을 잇는, 양끝이 둥근 띠
   const way = aimAt(a, b), path = new Path2D();
@@ -855,7 +854,7 @@ function drawFight() {
   ctx.translate(-cam.x, -cam.y);
   drawFloor();
   drawDecor();
-  if (RULES.guide && !me.down) drawReach();
+  if (RULES.zone && !me.down) drawReach();
   if (play.dev && RULES.spacing && !lab.on) drawSpacing();
   drawStains();
   drawShells();

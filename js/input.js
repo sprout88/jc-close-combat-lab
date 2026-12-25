@@ -38,6 +38,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') again();
   else if (e.code === 'Space') { if (goOn()) e.preventDefault(); }
   else if (e.code === 'KeyG') setRule('guide', !RULES.guide);
+  else if (e.code === 'KeyH') setRule('zone', !RULES.zone);
   else if (e.code === 'KeyV' && play.dev) setRule('debug', !RULES.debug);
   else if (e.code === 'KeyB' && play.dev) setRule('spacing', !RULES.spacing);
   else if (e.code === 'KeyM') ACTS.sound();
