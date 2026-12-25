@@ -445,18 +445,19 @@ function drawFist({ x, y }, fill) {          // 테는 바깥쪽에만 또렷하
   ctx.lineWidth = 2.2;
   ctx.stroke(disc(x, y, FIST_R + 1.1));
 }
-/* 적의 체력: 머리 안의 원입니다. 넷을 버티면 반지름이 4r이었다가, 깎일 때마다 3r, 2r, 1r로 작아집니다.
-   방금 깎인 만큼은 옅은 빨강으로 켜졌다가(WOUND) 꺼집니다. 다 찼을 때의 크기는 흐리게 남겨 둡니다. */
-const LIFE = { r: 17, empty: 0.16, sore: '#ff7a7a' };   // 다 찬 원의 반지름, 사라진 자리의 짙기, 방금 깎인 자리의 색
+/* 적의 체력: 머리 안의 검은 원입니다. 넷을 버티면 반지름이 4r이었다가, 깎일 때마다 3r, 2r, 1r로 작아지고 그만큼 하얗게 빕니다. 다 찼으면 머리가 온통 검습니다.
+   방금 깎인 만큼은 옅은 빨강으로 켜졌다가(WOUND) 하얘집니다. 머리의 테두리는 늘 남습니다. */
+const LIFE = { r: 17, sore: '#ff7a7a' };   // 다 찬 원의 반지름, 방금 깎인 자리의 색
 function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }) {
   const circle = (n, color, alpha) => {
     if (n <= 0) return;
     ctx.globalAlpha = alpha;
     paint(ctx, disc(x, y, LIFE.r * Math.min(1, n / full)), color, 0);
   };
-  circle(full, pen.paper, LIFE.empty);
+  if (hp >= full && shown <= hp) return;
+  circle(full, pen.paper, 1);
   if (shown > hp) circle(shown, LIFE.sore, Math.min(1, sore / WOUND.fade));
-  circle(hp, pen.paper, 1);
+  circle(hp, COLOR.ink, 1);
   ctx.globalAlpha = 1;
 }
 function drawHead(o) {
