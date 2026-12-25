@@ -1,18 +1,15 @@
 // 발차기와 휘두르기: 일본도와 몽둥이, 내구도
 
 /* 발차기(Q): 마우스 쪽으로 짧게 탁 차고 바로 거둡니다. 휘저어 쫓기처럼 적을 물리는 동작이라, 차는 순간 앞쪽(scare)의 적들이 하던 공격을 거두고 겁먹어 물러납니다.
-   그려진 다리가 머리에 닿은 적은 하던 것이 무엇이든 끊기고, 살짝 밀려 움찔했다가 역시 물러납니다. 잽처럼 한 대만큼 깎고, 마지막 한 대면 그 자리에 쓰러집니다. 팔이 파란 적이 앞에 있으면 차는 대신 팔을 꺾어 붙듭니다(swayHit). */
+   그려진 다리가 머리에 닿은 적은 하던 것이 무엇이든 끊기고, 살짝 밀려 움찔했다가 역시 물러납니다. 잽처럼 한 대만큼 깎고, 마지막 한 대면 그 자리에 쓰러집니다. 팔이 파란 적이 앞에 있으면 차는 대신 강한 반격입니다. 팔을 잡아채 꺾자마자 붙든 채 끝내기가 이어집니다(swayHit, finishHeld). 팔 꺾기는 E입니다. */
 const KICK = { hit: 0.06, end: 0.28, free: 0.6, hip: 30, reach: 99, push: 90, flinch: 0.25, scare: 240, stun: 0.6 };   // 다 뻗는 때, 다리를 다 거두는 때, 몸을 다시 세워 풀려나는 때, 골반을 내미는 거리, 발이 나가는 거리, 미는 거리, 닿은 적이 물러나기 전에 움찔하는 시간, 겁먹는 거리, 던진 무기나 메친 몸에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값)
+const finishHeld = s => Object.assign(s, { snap: 0, wave: null, sock: null, long: fight.me.tool === 'katana' && !broken(), fist: s.lock && reachOf(fight.me), edge: s.lock && edgeNow(), how: finisher(s.lock) });   // 붙든 적을 끝내기 시작합니다. 다 끌어당긴 뒤에 나갑니다
 function kick() {
   const me = fight.me, foe = nearest();
   if (fight.lost) return;
   fight.on = true;
   if (me.shield?.foe.dead) { if (!me.shield.spin && !me.shield.cast && !me.shield.trade) castAway(); return; }   // 시체는 옆으로 휙 치웁니다
-  if (me.shield) {                            // 붙잡은 적을 처형합니다
-    const s = me.shield;
-    if (!handsFull(s)) Object.assign(s, { snap: 0, wave: null, sock: null, long: me.tool === 'katana' && !broken(), fist: s.lock && reachOf(me), edge: s.lock && edgeNow(), how: finisher(s.lock) });
-    return;
-  }
+  if (me.shield) { if (!handsFull(me.shield)) finishHeld(me.shield); return; }   // 붙잡은 적을 처형합니다
   if (holding()) return;                      // 업어치거나 뺏거나 끝내는 동안 누른 것은 쌓아 두지 않습니다
   const target = blueNear();
   if (target) letLoose();
@@ -25,7 +22,7 @@ function kick() {
     me.angle = aimAt(me, target);
     if (armed(target)) target.openHand = target.hand;
     me.hand = me.tool ? -1 : 1;               // 총을 쥐었으면 빈손을 뻗습니다
-    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', foe: target, at: myFist(0) };
+    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', strong: true, foe: target, at: myFist(0) };   // 강한 반격: 팔을 꺾자마자 끝냅니다
     sound.slip();
     return;
   }

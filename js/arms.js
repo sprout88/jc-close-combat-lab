@@ -1,7 +1,7 @@
 // 무기: 줍고 바꾸고 던지고 뺏기, 칼과 총으로 파란 팔을 받아치기
 
-/* 팔이 파란 적에게는 누구든, 내가 무엇을 쥐었든 똑같습니다. Q는 팔을 꺾어 붙들고(seize), 클릭은 쥔 무기로 받아치고, F는 맨손인 적이면 업어치고 무기를 들었으면 뺏습니다(counter).
-   E는 잡기가 아니라 쥔 무기를 던지는 것입니다. Q로 팔을 꺾어 붙든 채 E를 누르면 방패로 돌려세우고(toShield), 방패를 붙든 채 다시 E를 누르면 휘돌려 던집니다(whirl).
+/* 팔이 파란 적에게는 누구든, 내가 무엇을 쥐었든 똑같습니다. E는 팔을 꺾어 붙들고(seize), Q는 꺾자마자 끝내는 강한 반격이고, 클릭은 쥔 무기로 받아치고, F는 맨손인 적이면 업어치고 무기를 들었으면 뺏습니다(counter).
+   팔을 꺾어 붙든 채 Q는 끝내기, E는 방패로 돌려세우기(toShield)이고, 방패를 붙든 채 다시 E를 누르면 휘돌려 던집니다(whirl). 파란 팔이 없으면 E는 쥔 무기를 던집니다.
    칼을 쥐면 때리기가 긋기와 찌르기로 바뀌고 두 번에 쓰러뜨립니다. 다시 누르면 마우스 쪽으로 던지고, 맞은 적은 한 번에 쓰러집니다.
    쓰러진 적에게 꽂힌 칼과 빗나간 칼, 쓰러진 적이 놓친 칼은 가까이서 F로 집어 다시 씁니다(pickUp).
    총을 쥐면 때리기가 쏘기로 바뀌고, 맞은 적은 한 발에 쓰러집니다. 던진 총은 주먹 한 대만큼만 아픕니다.
@@ -81,7 +81,7 @@ function useHand() {
   if (fight.lost || holding()) return;
   fight.on = true;
   if (me.shield) { const s = me.shield; if (!handsFull(s)) s.lock && !s.foe.dead ? s.t >= SHIELD.pull && toShield() : whirl(); return; }   // 팔을 꺾어 붙든 적은 방패로 돌려세우고, 방패는 휘돌려 던집니다. 꺾어 붙든 시체는 바로 던집니다
-  const blue = blueNear();                    // 임시(나중에 지움): E로도 파란 팔을 잡아 바로 방패로 삼습니다. 무엇을 쥐었든 던지지 않습니다
+  const blue = blueNear();                    // 파란 팔이 있으면 무엇을 쥐었든 던지지 않고 팔을 꺾어 붙듭니다
   if (blue) {
     letLoose();
     if (acting()) { me.queued = 'hand'; return; }
@@ -89,11 +89,11 @@ function useHand() {
     keepOpen();
     if (armed(blue)) blue.openHand = blue.hand;
     me.hand = me.tool ? -1 : 1;
-    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', shield: true, foe: blue, at: myFist(0) };
+    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', foe: blue, at: myFist(0) };
     sound.slip();
     return;
   }
-  if (!me.tool) return;                       // E는 잡기가 아니라 쥔 무기를 던지는 것입니다. 붙잡으려면 Q로 팔을 꺾은 뒤 E를 누릅니다
+  if (!me.tool) return;                       // 파란 팔이 없으면 E는 쥔 무기를 던지는 것이고, 맨손이면 아무것도 하지 않습니다
   if (acting()) { me.queued = 'hand'; return; }
   if (aiming()) me.angle = mouseAngle();
   keepOpen();
