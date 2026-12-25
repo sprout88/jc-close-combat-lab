@@ -527,8 +527,9 @@ function pickInk(o, base) {                   // 줍는 동안 머리가 초록�
 function drawHead(o) {
   const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead, picking = !mine && o.act?.phase === 'pick';
   sized(ctx, o, () => {
-    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash || o.dead ? hit : picking ? pickInk(o, color) : color, 6.5);
-    if (!o.dead) drawLife(o, head, color);
+    const ink = picking ? pickInk(o, color) : color;
+    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash || o.dead ? hit : ink, 6.5);
+    if (!o.dead) drawLife(o, head, ink);   // 체력이 깎인 적은 안쪽 원도 함께 깜빡입니다
   });
 }
 
