@@ -159,11 +159,10 @@ function rewind(w, dt) {                      // 다 되돌아왔으면 true
 /* 카운터: 회피하는 동안 공격이 나를 지나가면, 잠깐 동안 그 적의 팔이 파래집니다. 그때 때리면 스웨이 공격이 나가 한 번에 끝냅니다.
    파란 팔이 있으면 클릭과 Q와 E와 F는 늘 커서에서 가장 가까운 파란 팔을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 다가섭니다.
    회피하는 동안 파란 팔이 없을 때 누른 것은 담아 두었다가, 팔이 파래지는 순간 나갑니다. 회피가 끝날 때까지 파래지지 않으면 버립니다(waitBlue). */
-const SWAY_FAR = 230;                         // 파란 팔을 노릴 수 있는 거리
 function blueNear(fits = () => true) {
   const { me } = fight, at = !pointer.touch && pointer.seen ? vec(pointer.at.x / fight.zoom, pointer.at.y / fight.zoom) : me;
   const off = foe => { const { shoulder, joint, hand } = armsOf(foe)[foe.openHand]; return Math.min(offLine(at, shoulder, joint), offLine(at, joint, hand)); };
-  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && dist(me, f) < SWAY_FAR && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
+  return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && dist(me, f) < RULES.chase && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
 }
 function waitBlue(what) {                     // 회피하는 동안 아직 파란 팔이 없으면, 누른 것을 담아 두고 true
   if (!slipping() || blueNear()) return false;
@@ -207,17 +206,39 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
 const COUNTER = { time: 0.6 };              // 팔이 파란 가장 짧은 시간. 거두는 데 더 걸리면 다 거둘 때까지입니다
 const uprightHead = () => vec(fight.me.x + fight.me.lean.x, fight.me.y + fight.me.lean.y);   // 고개를 빼지 않았으면 머리가 있을 자리
 function openUp(foe) {
-  Object.assign(foe, { open: COUNTER.time, openHand: foe.hand, kept: false });
+  Object.assign(foe, { open: RULES.auto ? RULES.gape : COUNTER.time, openHand: foe.hand, kept: false });
   if (foe.act && foe.act.phase !== 'wind') foe.act.missed = true;
   sound.ready();
 }
-/* 저절로 열리는 팔(RULES.auto): 적의 공격이 빗나가고 팔을 거두는 동안 내가 가까이(RULES.grasp) 있으면 팔이 파래집니다. 총 든 적은 쏘고 난 뒤와 재장전하는 동안입니다.
-   공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. */
-function ripen(foe) {
-  const { me } = fight, { act } = foe, loading = !act && foe.type === 'gun' && foe.clip <= 0;
-  if (!RULES.auto || fight.lost || me.shield || holding() || foe.stun || foe.shrug || dist(me, foe) > RULES.grasp) return;
-  if (loading && foe.open) foe.open = Math.max(foe.open, 0.1);
-  else if (loading || act?.phase === 'back' && !act.struck && !act.missed) openUp(foe);
+/* 저절로 열리는 팔(RULES.auto): 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), 열릴 수 있는 때(windowOf) 안에 내가 가까이(RULES.grasp) 있으면 팔이 파래집니다. 거리는 두 몸의 가운데 사이입니다.
+   공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
+   ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
+const windowOf = after => [RULES.ripe, after.back + RULES.linger];
+const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
+function ripeness(foe) {                      // [지금 열리는지, 까닭]
+  const { me } = fight, { after, act } = foe, far = dist(me, foe), loading = reloading(foe);
+  if (!RULES.auto) return [false, 'Space로 회피해야 열림'];
+  if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
+  if (act?.phase === 'wind') return [false, '당기는 중'];
+  if (act?.phase === 'out') return [false, '뻗는 중'];
+  if (!loading) {
+    if (!after) return [false, '공격 전'];
+    if (after.struck) return [false, '내가 맞아서 안 열림'];
+    if (after.used) return [false, '이미 열렸음'];
+    const [from, till] = windowOf(after);
+    if (after.t < from) return [false, `${(from - after.t).toFixed(2)}초 뒤부터`];
+    if (after.t > till) return [false, '늦음'];
+  }
+  if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
+  if (far > RULES.grasp) return [false, `멀음 (${Math.ceil(far - RULES.grasp)} 더 가까이)`];
+  return [true, loading ? '재장전 중이라 열림' : '열림'];
+}
+function ripen(foe, dt) {
+  if (foe.after) { foe.after.t += dt; if (foe.stun || foe.act && foe.act.phase !== 'back') foe.after = null; }
+  if (!ripeness(foe)[0]) return;
+  if (foe.open) { if (reloading(foe)) foe.open = Math.max(foe.open, 0.1); return; }
+  openUp(foe);
+  if (foe.after) foe.after.used = true;
 }
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });

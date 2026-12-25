@@ -37,6 +37,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyE') trigger.hand = true;
   else if (e.code === 'KeyF') trigger.pick = true;
   else if (e.code === 'KeyR') callFoes();
+  else if (e.code === 'KeyV') setDebug(!RULES.debug);
   else if (e.code === 'KeyM') ACTS.sound();
   else if (e.code === 'KeyI') ACTS.night();
 });
