@@ -778,12 +778,30 @@ function drawJudge() {
   }
   ctx.restore();
 }
-function drawReach() {                        // 내 주먹이 닿는 곳(reachR). 바닥에 옅게 깝니다. 적의 머리가 닿으면 잽이 맞고, 나를 때린 주먹이 닿으면 반격할 수 있습니다
-  const { x, y } = chestOf(fight.me);
+/* 반격 원: 공격을 다 뻗은 적의 주먹 둘레에 원이 생깁니다. 반격할 수 있는 동안(RULES.gape)만 있고, 내 가슴(작은 점)이 그 안에 들어가면 팔이 파래져 반격할 수 있습니다.
+   원 밖으로 멀어지거나 시간이 지나면 꺼집니다. 그 공격에 내가 맞았으면 생기지 않습니다. 총 든 적은 늘 겨누고 있어서, 가까이 가면 총 쥔 손 둘레에 늘 있습니다 */
+function counterZone(foe) {                   // [원의 가운데, 반지름, 지금 반격할 수 있는지]. 원이 없으면 null
+  if (foe.caught || foe.fly || foe.down || foe.stun) return null;
+  const at = fistOf(foe), r = reachR() + handR(foe), open = foe.open > 0;
+  if (foe.type === 'gun') return foe.act?.phase === 'out' || dist(chestOf(fight.me), at) > r * 1.6 ? null : [at, r, open];
+  return open || (reaching(foe) && foe.act?.phase === 'back') ? [at, r, open] : null;
+}
+function drawReach() {
+  const zones = fight.foes.map(counterZone).filter(Boolean);
+  if (!zones.length) return;
   ctx.save();
-  ctx.globalAlpha = 0.1;
-  ctx.fillStyle = COLOR.blue;
-  ctx.fill(disc(x, y, reachR()));
+  ctx.lineWidth = 2;
+  for (const [at, r, open] of zones) {
+    ctx.globalAlpha = open ? 0.22 : 0.1;
+    ctx.fillStyle = COLOR.blue;
+    ctx.fill(disc(at.x, at.y, r));
+    ctx.globalAlpha = open ? 0.9 : 0.35;
+    ctx.strokeStyle = COLOR.blue;
+    ctx.beginPath(); ctx.arc(at.x, at.y, r, 0, TAU); ctx.stroke();
+  }
+  ctx.globalAlpha = 0.8;
+  const me = chestOf(fight.me);
+  paint(ctx, disc(me.x, me.y, 3.5), COLOR.blue, 0);   // 원 안에 들어가야 하는 내 가슴
   ctx.restore();
 }
 let pickable = null;                          // 지금 F로 집을 수 있는 무기. 한 장면에 한 번만 찾습니다
