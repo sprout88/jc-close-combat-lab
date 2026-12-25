@@ -20,7 +20,8 @@ function kick() {
   if (aiming()) me.angle = mouseAngle();
   else if (foe) me.angle = aimAt(me, foe);
   keepOpen();
-  if (me.tool && !target) { swingWith({ katana: 'fend', bat: 'stir' }[me.tool] ?? me.tool); return; }
+  const chair = !target && chairAhead();
+  if (me.tool && !target && !chair) { swingWith({ katana: 'fend', bat: 'stir' }[me.tool] ?? me.tool); return; }
   if (target) {
     me.angle = aimAt(me, target);
     if (armed(target)) target.openHand = target.hand;
@@ -33,7 +34,7 @@ function kick() {
   me.kick = { t: 0, p: 0, far: 1, done: false, angle: me.angle, side: me.leg };
   me.kick.at = kickFoot(0);
   sound.swing();
-  scare(me.angle, KICK.scare);
+  if (!chair) scare(me.angle, KICK.scare);   // 의자를 찰 때는 겁주지 않습니다. 다가오던 적이 의자에 걸립니다
 }
 /* 무기를 쥐고 누른 Q. 갈 때와 올 때를 번갈아 휘두르고, 무적은 아닙니다. 단검과 몽둥이는 지나가는 길에 닿은 적이 모두 맞고, 일본도와 총은 한 명만 맞습니다(one). slice는 칼의 클릭으로, 짧고 빠르게 한 명만 긋습니다.
    칼: 앞에서 휘휘 세 번 저어 쫓아냅니다. 앞쪽(scare)에 있는 적은 하던 공격을 거두고 물러납니다. 물러나기 전에 날에 닿으면 한 대만큼 깎이고 밀려나며, 그때부터 피를 흘리며 느려집니다(RULES.slow).
@@ -308,6 +309,12 @@ function kickHit() {
   const now = kickFoot(k.p);
   for (let i = 1; i <= n; i++) {
     const at = lerp(k.at, now, i / n), foe = fight.foes.find(f => offLine(foeHead(f), fight.me, at) < LEG_R + HEAD_R * f.size);
+    const chair = !foe && standing().find(o => o.chair && !o.slide && footOn(o, at));
+    if (chair) {
+      Object.assign(k, { done: true, far: mix(k.was, k.p, i / n) });
+      shoveChair(chair, k.angle);
+      return;
+    }
     if (!foe) continue;
     Object.assign(k, { done: true, far: mix(k.was, k.p, i / n) });
     foe.hp--;

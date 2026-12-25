@@ -120,6 +120,7 @@ function tickFight(dt) {
   swingHit();
   runShots(dt);
   runBodies(dt);
+  runChairs(dt);
   runWounds(dt);
   follow(easeTo(dt, CAM_EASE));
 }

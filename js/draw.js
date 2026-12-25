@@ -826,10 +826,10 @@ function plainMoves() {
     bat: () => ['크게 휘두르기'],
     pistol: () => loaded() ? ['쏘기'] : ['빈 총', 'off'],
   }[tool]?.() ?? ['때리기'];
-  const foot = !tool ? '차서 쫓기' : tool === 'pistol' ? '후려쳐 쫓기' : '휘저어 쫓기';
+  const foot = chairAhead() ? '의자 차기' : !tool ? '차서 쫓기' : tool === 'pistol' ? '후려쳐 쫓기' : '휘저어 쫓기';
   const hand = tool ? [{ pistol: '총 던지기', bat: '몽둥이 던지기' }[tool] ?? '칼 던지기'] : ['붙잡기', 'off'];   // 팔이 파랗지 않은 적은 뿌리칩니다
   const grab = item ? [tool ? `${withName(loot)} 바꾸기` : `${loot} 줍기`, 'hot'] : tool ? ['내려놓기'] : ['줍기', 'off'];
-  return [hit, [foot], hand, grab];
+  return [hit, foot === '의자 차기' ? [foot, 'hot'] : [foot], hand, grab];
 }
 function movesNow() {
   const { me } = fight;

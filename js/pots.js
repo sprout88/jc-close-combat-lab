@@ -17,10 +17,11 @@ function chipPot(pot, angle) {
   const broke = --pot.hp <= 0;
   sparkAt(pot, angle, broke ? 22 : 8, COLOR.dead);
   sparkAt(pot, angle + Math.PI, broke ? 18 : 6, COLOR.grey);
-  sound.pot(broke);
+  pot.chair ? sound.cracked() : sound.pot(broke);
 }
-function drawPots() {
-  for (const o of fight.pots) o.hp > 0 ? drawPot(o) : drawShards(o);
+function drawPots() {                         // 화분과 의자
+  const near = chairAhead();
+  for (const o of fight.pots) if (o.chair) o.hp > 0 ? drawChair(o, o === near) : drawSplinters(o); else o.hp > 0 ? drawPot(o) : drawShards(o);
 }
 /* 위에서 본 화분: 흙이 담긴 둥근 테 위로 잎이 뻗어 있습니다. 잎의 수와 방향과 길이와 휘어진 모양은 화분마다 다르고, 놓을 때 한 번 정해집니다(sprout).
    잎마다 어느 체력에 딸렸는지(life)도 섞여 있어, 맞을 때마다 여기저기서 두세 장씩 떨어집니다. */

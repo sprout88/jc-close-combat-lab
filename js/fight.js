@@ -42,7 +42,7 @@ const RULES = {
 
 const fight = {
   zoom: 0.8, speed: 1,                        // 도구에서 고치는 값: 확대, 게임의 빠르기(나와 적의 시간에 모두 곱함)
-  me: null, foes: [], shots: [], bodies: [], knives: [], ghosts: [], pots: [],   // pots는 화분(pots.js). knives는 바닥에 떨어진 칼과 총. 내 것(mine)과 적이 놓친 것입니다. tool은 무엇인지, rounds는 남은 총탄이나 내구도, ghosts는 탄이 지나온 자리의 잔상
+  me: null, foes: [], shots: [], bodies: [], knives: [], ghosts: [], pots: [],   // pots는 화분(pots.js)과 의자(chairs.js). knives는 바닥에 떨어진 칼과 총. 내 것(mine)과 적이 놓친 것입니다. tool은 무엇인지, rounds는 남은 총탄이나 내구도, ghosts는 탄이 지나온 자리의 잔상
   beat: 0, lost: false, wait: 0, on: false, rested: false, away: false, tuning: false, hurt: 0,   // on은 싸움이 시작됐는지, rested는 대치를 시작한 뒤 걷는 키를 다 뗀 적이 있는지
 };
 const vec = (x, y) => ({ x, y });
@@ -94,7 +94,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
     shot: null, raise: null, steady: 0, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
   };
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });
-  fight.pots = lab.on ? [] : POT_SPOTS.map(potAt);   // 모션 랩은 빈 방입니다
+  fight.pots = lab.on ? [] : [...POT_SPOTS.map(potAt), ...CHAIR_SPOTS.map(chairAt)];   // 모션 랩은 빈 방입니다
   follow();
   for (const type of Object.entries(LINEUP).flatMap(([type, k]) => Array(k).fill(type)).sort(() => Math.random() - 0.5)) placeFoe(type);
   fight.me.up = fight.foes.length ? 1 : 0;
