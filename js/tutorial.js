@@ -18,8 +18,8 @@ const LESSONS = [
   { id: 'shoo', part: '기본', title: '쫓아내기', text: '둘러싸이면 Q를 누르세요. 팔이 파랗지 않아도 됩니다. 앞쪽의 적들이 하던 공격을 거두고 물러납니다. 무기를 쥐었으면 휘저어 쫓습니다.', foes: { fist: 3 }, goals: [goal('Q', '적들을 물러나게 하기', () => !!(mine().kick || mine().swing) && fight.foes.some(f => f.scared > 0))] },
 
   { id: 'toss', part: '파란 팔', title: '업어치기', text: '파란 팔에 F를 누르면 맨손인 적을 업어 메칩니다. 한 번에 끝나지만, 메치는 동안 다른 적에게 맞을 수 있습니다.', foes: { fist: 2 }, goals: [goal('F', '파란 팔을 잡아 업어치기', () => !!mine().grab)] },
-  { id: 'smash', part: '파란 팔', title: '강한 반격', text: '파란 팔에 Q를 누르면 팔을 잡아채 꺾자마자 세게 한 방 먹여 끝냅니다. 한 번에 끝나지만, 끝내는 동안 다른 적에게 맞을 수 있습니다.', foes: { fist: 2 }, goals: [goal('Q', '파란 팔에 강한 반격', () => !!clasp()?.strong && ending())] },
-  { id: 'lock', part: '파란 팔', title: '팔 꺾기', text: '파란 팔에 E를 누르면 팔을 꺾어 붙듭니다. 붙든 채로 Q를 누르면 끝냅니다.', foes: { fist: 2 }, goals: [goal('E', '파란 팔 꺾기', locked), goal('Q', '붙든 적 끝내기', () => locked() && !clasp().strong && ending())] },
+  { id: 'smash', part: '파란 팔', title: '강한 반격', text: '파란 팔에 Q를 누르면 그 적을 세게 걷어차 멀리 밀쳐 냅니다. 빗나가지 않고, 깎는 것은 한 대만큼입니다. 둘러싸였을 때 숨 돌릴 틈을 만드세요.', foes: { fist: 2 }, goals: [goal('Q', '파란 팔의 적 밀쳐 내기', () => !!mine().kick?.shoved)] },
+  { id: 'lock', part: '파란 팔', title: '팔 꺾기', text: '파란 팔에 E를 누르면 팔을 꺾어 붙듭니다. 붙든 채로 Q를 누르면 끝냅니다.', foes: { fist: 2 }, goals: [goal('E', '파란 팔 꺾기', locked), goal('Q', '붙든 적 끝내기', () => locked() && ending())] },
   { id: 'lockfight', part: '파란 팔', title: '꺾은 채 싸우기', text: '팔을 꺾은 채로도 걷고 때릴 수 있습니다. 붙든 적을 끌고 다니며 공격을 피하고, 남은 손으로 나머지를 쓰러뜨리거나 밀어낸 뒤, 틈이 나면 Q로 붙든 적을 끝내세요. 한 대라도 맞으면 놓칩니다.', foes: { fist: 3 },
     goals: [goal('WASD', '꺾은 채 공격 피하기', () => locked() && missed()), goal('클릭', '꺾은 채 때리기', () => play.struck && !!clasp()?.jab), goal('Q', '붙든 적 마무리', () => locked() && ending())] },
   { id: 'shield', part: '파란 팔', title: '인간 방패', text: 'E로 팔을 꺾은 채 E를 한 번 더 누르면 적을 돌려세워 앞에 세웁니다. 무기를 든 적은 그 앞에서 머뭇거립니다. 오래 붙들면 뿌리치니, 그 전에 E를 또 눌러 던지거나 Q로 끝내세요.', foes: { fist: 2 },

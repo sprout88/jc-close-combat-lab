@@ -150,7 +150,6 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
   Object.assign(b, { done: true, far: b.p });
   if (b.mode === 'sway') { counter(foe); return; }
   seize(foe, true);
-  if (b.strong) { fight.me.shield.strong = true; finishHeld(fight.me.shield); }   // Q의 강한 반격은 꺾자마자 끝냅니다
 }
 const COUNTER = { time: 0.6 };                // 재장전하는 적의 팔이 파란 가장 짧은 시간
 function openUp(foe) {
