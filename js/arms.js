@@ -1,6 +1,6 @@
 // 무기: 줍고 바꾸고 던지고 뺏기, 칼과 총으로 파란 팔을 받아치기
 
-/* 팔이 파란 적에게는 누구든, 내가 무엇을 쥐었든 똑같습니다. Q는 팔을 꺾어 붙들고(seize), F는 무기를 뺏으며 밀쳐 냅니다(steal). 뺏긴 적은 맨주먹으로 싸웁니다.
+/* 팔이 파란 적에게는 누구든, 내가 무엇을 쥐었든 똑같습니다. Q는 팔을 꺾어 붙들고(seize), F는 무기를 뺏으며 밀쳐 냅니다(steal). 맨손인 적에게는 뺏을 것이 없어 F가 나가지 않습니다. 뺏긴 적은 맨주먹으로 싸웁니다.
    E는 두 팔을 벌렸다가 끌어안아(hugHit), 팔이 파란 적은 무엇을 들었든 붙잡아 앞에 세우고(seize), 팔이 파랗지 않은 적은 뿌리칩니다(shrugOff).
    칼을 쥐면 때리기가 긋기와 찌르기로 바뀌고 두 번에 쓰러뜨립니다. 다시 누르면 마우스 쪽으로 던지고, 맞은 적은 한 번에 쓰러집니다.
    쓰러진 적에게 꽂힌 칼과 빗나간 칼, 쓰러진 적이 놓친 칼은 가까이서 F로 집어 다시 씁니다(pickUp).
@@ -32,25 +32,25 @@ function pull(body) {
   sparkAt(body, aimAt(body, fight.me), 6, COLOR.orange);
   sound.ready();
 }
-/* 뺏기와 줍기와 내려놓기(F): 파란 팔이 있으면 그 적의 무기를 뺏으며 밀쳐 냅니다(steal). 없으면 파랗게 보이는 무기로 손을 뻗어 집습니다. 무기를 쥐고 있으면 그 자리에 내려놓고 바꿔 듭니다. 집을 것이 없으면 쥔 무기를 옆에 내려놓고 맨손이 됩니다.
-   때리는 도중에 누르면, 누를 때 하려던 것(plan)을 끝나고 나서 합니다. 바꿔 들려다 멀어졌다고 쥔 것을 내려놓지는 않습니다. */
+/* 뺏기와 줍기와 내려놓기(F): 노리는 파란 팔이 무기를 들었으면 뺏으며 밀쳐 냅니다(steal). 아니면 파랗게 보이는 무기로 손을 뻗어 집습니다. 무기를 쥐고 있으면 그 자리에 내려놓고 바꿔 듭니다. 집을 것이 없으면 쥔 무기를 옆에 내려놓고 맨손이 됩니다.
+   때리는 도중에 누르면, 누를 때 하려던 것(plan)을 끝나고 나서 합니다. 바꿔 들려다 멀어졌거나, 노리는 적이 맨손이라 뺏을 것이 없다고 쥔 것을 내려놓지는 않습니다. */
 function pickUp(plan) {
   const { me } = fight, item = plan === 'lay' ? null : stuckKnife();
   if (me.shield && !fight.lost) { trade(); return; }   // 팔을 꺾어 붙들었으면 그 손의 무기와 맞바꿉니다
   if (fight.lost || holding()) return;
   if (!plan && waitBlue('pick')) return;
   const blue = (!plan || plan === 'rob') && blueNear();
-  if (blue) {
+  if (blue && armed(blue)) {
     letLoose();
     if (acting()) { me.queued = 'rob'; return; }
     keepOpen();
-    blue.openHand = blue.def.tool ? blue.hand : blue.openHand;
+    blue.openHand = blue.hand;
     Object.assign(me, { angle: aimAt(me, blue), hand: me.tool ? -1 : 1 });
     me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'rob', foe: blue, at: myFist(0) };
     sound.slip();
     return;
   }
-  if (plan === 'rob' || !item && (plan === 'pick' || !me.tool)) return;
+  if (plan === 'rob' || !item && (blue || plan === 'pick' || !me.tool)) return;
   if (acting()) { me.queued = item ? 'pick' : 'lay'; return; }
   if (!item) { layDown(); return; }
   fight.on = true;                            // 대치 중에 내려놓은 무기로 다시 손을 뻗으면 싸움이 시작됩니다
@@ -150,7 +150,7 @@ function takeTool(tool) {                     // 위쪽 단추로 무기를 꺼�
   sound.ready();
 }
 /* 뺏고 밀치기(파란 팔에 F): 순식간에 손목을 꺾어 무기를 빼내며 밀쳐 넘어뜨립니다. 뺏은 무기는 내 손에 오고, 쥐던 무기는 바닥에 떨어집니다.
-   맨손인 적은 밀치기만 합니다. 이때는 쥐던 무기를 그대로 쥐고 빈 왼손만 씁니다(kept). 총은 슬라이드를 당겼다 놓고(차카닥) 바로 그 적을 겨눕니다(snatch).
+   총은 슬라이드를 당겼다 놓고(차카닥) 바로 그 적을 겨눕니다(snatch).
    손이 닿은 뒤부터 풀려날 때까지 무적입니다. */
 const SNATCH = { shove: 0.13, pull: 0.15, back: 0.19, snap: 0.23, aim: 0.32, stun: 1.1, far: 150 };   // 밀치는 때, 가슴 앞으로 가져오는 때, 슬라이드를 다 당긴 때, 놓는 때, 겨누는 때, 적이 비틀거리는 시간, 손이 닿는 거리
 const foesAhead = angle => fight.foes.filter(f => !f.down && Math.abs(bend(angle, aimAt(fight.me, f))) < 0.6).sort((a, b) => dist(fight.me, a) - dist(fight.me, b));   // 그쪽에 서 있는 적들을 가까운 순서로
@@ -167,12 +167,12 @@ function snatchPose({ t, hold, turn }) {      // 빼낸 총을 쥔 손(at), 총�
   return { at, angle, slide, racking: t > SNATCH.shove && t < SNATCH.snap + 0.04, left: vec(mix(mix(push.x, rack.x, c), brace.x, d), mix(mix(push.y, rack.y, c), brace.y, d)) };
 }
 function steal(foe) {
-  const me = fight.me, snatch = foe.type === 'gun', kept = !armed(foe), turn = aimAt(me, foe), reach = reachOf(me), { hand } = armsOf(foe)[foe.openHand], slant = slantOf(foe);
-  if (me.tool && !kept) { putDown(); Object.assign(me, { tool: null }); }   // 쥐던 것은 버리고 뺏은 것을 씁니다
+  const me = fight.me, snatch = foe.type === 'gun', turn = aimAt(me, foe), reach = reachOf(me), { hand } = armsOf(foe)[foe.openHand], slant = slantOf(foe);
+  if (me.tool) { putDown(); Object.assign(me, { tool: null }); }   // 쥐던 것은 버리고 뺏은 것을 씁니다
   Object.assign(me, { shot: null, raise: null, hand: 1 });
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { ...HALT, stun: TWIST.end + foe.def.daze, vx: 0, vy: 0 });
-  Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0, twist: { t: 0, foe, turn, look: foe.angle, side: -foe.openHand, slant, slew: bend(slant, turn + foe.openHand * (snatch ? 1.1 : 1.5)), from: hand, hold: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), TWIST.near)), got: false, snatch, kept, reach } });   // hold는 잡힌 손목의 자리, slant와 slew는 뺏기 전 무기의 방향과 빼내며 도는 각도
+  Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0, twist: { t: 0, foe, turn, look: foe.angle, side: -foe.openHand, slant, slew: bend(slant, turn + foe.openHand * (snatch ? 1.1 : 1.5)), from: hand, hold: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), TWIST.near)), got: false, snatch, reach } });   // hold는 잡힌 손목의 자리, slant와 slew는 뺏기 전 무기의 방향과 빼내며 도는 각도
   sound.land();
 }
 function twistOn(dt) {
@@ -184,7 +184,7 @@ function twistOn(dt) {
   if (!w.got) Object.assign(foe, blend(w.start, w.to, p), { angle: w.look - side * 0.6 * p });   // 손목이 당기고 꺾이는 쪽으로 몸이 딸려 갑니다
   if (w.t >= TWIST.bend && !w.got) {
     w.got = true;
-    if (w.kept) disarm(foe); else Object.assign(me, { tool: foe.def.tool, rounds: foe.rounds ?? 0 });
+    Object.assign(me, { tool: foe.def.tool, rounds: foe.rounds ?? 0 });
     Object.assign(foe, { ...bared(foe), hand: 1,
       stun: Math.max(w.snatch ? SNATCH.stun : KICK.stun, foe.def.daze), rest: 0.3 + Math.random() * 0.5, push: polar(vec(0, 0), w.turn, TWIST.push), flung: true });   // 빼내면서 살짝 밀칩니다. 발차기보다 훨씬 가깝습니다
     topple(foe, w.turn);

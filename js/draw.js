@@ -32,7 +32,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
     for (const side of [-1, 1]) hands[side] = blend(blend(offBody(o, reach[side]), beside(chest, o.angle, 4, side * 56), out), hands[side], back);
     return hands;
   }
-  if (o.twist && !o.twist.kept) {                            // 두 손으로 손목을 꺾고, 칼을 빼낸 뒤에는 겨눈 자리로 가져옵니다
+  if (o.twist) {                            // 두 손으로 손목을 꺾고, 칼을 빼낸 뒤에는 겨눈 자리로 가져옵니다
     if (o.twist.snatch && o.twist.got) { const { at, left } = snatchPose(o.twist); hands[1] = at; hands[-1] = left; return hands; }
     const { t, hold, reach } = o.twist, back = Ease.cubicOut(span(t, TWIST.bend, TWIST.end)), grip = Ease.cubicOut(Math.min(1, t / 0.07));
     for (const side of [-1, 1]) { const at = blend(offBody(o, reach[side]), polar(hold, o.angle + TAU / 4, side * 9), grip); hands[side] = lerp(at, hands[side], back); }
@@ -66,11 +66,6 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
     hands[-1] = lift(-1, lerp(hands[-1], to, p));
     const cant = cantOf(o), free = polar(polar(chest, o.angle, 4), o.angle - TAU / 4, 38);   // 한 손으로 쏠 때 왼손은 옆으로 벌려 균형을 잡습니다
     hands[-1] = lerp(hands[-1], free, cant);
-  }
-  if (o.twist?.kept) {                      // 쥔 무기는 그대로 두고, 빈 왼손만으로 손목을 꺾고 밀칩니다
-    const { t, hold, reach, turn } = o.twist, grip = Ease.cubicOut(Math.min(1, t / 0.05)), back = span(t, TWIST.bend, TWIST.end), out = blend(hold, polar(chest, turn, 74), Ease.cubicOut(Math.min(1, back * 2.5)));
-    hands[-1] = blend(blend(offBody(o, reach[-1]), out, grip), hands[-1], Ease.cubicInOut(clamp(back * 2 - 1, 0, 1)));
-    return hands;
   }
   if (o.shield) holdHands(o, chest, hands);
   if (o.hurl?.from) { const p = Ease.cubicInOut(span(o.hurl.t, 0.1, HURL.end)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], side === o.hurl.loose ? Ease.cubicOut(Math.min(1, o.hurl.t / 0.09)) : p); }   // 쥐었던 자리에서 거둡니다
@@ -783,8 +778,8 @@ function holdMoves({ lock, foe, snap, spin, cast, trade: swapping }) {   // 적�
 }
 function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때
   const { tool } = fight.me, end = tool === 'katana' ? (duelKind(foe) === 'kote' ? '손목 베기' : '팔 베기') : { pistol: '총으로 끝내기', bat: '몽둥이로 끝내기', dagger: '손목 끊기' }[tool] ?? '업어치기';
-  const rob = armed(foe) ? `${lootName({ tool: foe.def.tool, rounds: foe.rounds })} 뺏고 밀치기` : '밀치기';
-  return [end, '팔 꺾기', '붙잡기', rob].map(name => [name, 'hot']);
+  const take = armed(foe) ? [`${lootName({ tool: foe.def.tool, rounds: foe.rounds })} 뺏고 밀치기`, 'hot'] : stuckKnife() ? plainMoves()[3] : ['뺏기', 'off'];   // 맨손인 적에게서는 뺏을 것이 없습니다
+  return [...[end, '팔 꺾기', '붙잡기'].map(name => [name, 'hot']), take];
 }
 function plainMoves() {
   const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);
