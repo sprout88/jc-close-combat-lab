@@ -165,11 +165,12 @@ function waveOn(dt) {
   if (!before) scare(me.angle, WAVE.far);
   if (wave.t >= WAVE.end) me.shield.wave = null;
 }
+const fear = () => WAVE.fear * (0.8 + Math.random() * 0.4);
 function scare(way, far) {                    // 그쪽의 적들이 하던 공격을 거두고 겁먹어 물러납니다
   const { me } = fight;
   for (const o of fight.foes) {
     if (o.caught || o.stun || o.act?.phase === 'out' || dist(me, o) > far || Math.abs(bend(way, aimAt(me, o))) > WAVE.wide) continue;   // 이미 뻗은 공격은 멈추지 않습니다
-    Object.assign(o, { scared: WAVE.fear * (0.8 + Math.random() * 0.4), ...HALT, still: false, rest: 0.2 + Math.random() * 0.5 });
+    Object.assign(o, { scared: fear(), ...HALT, still: false, rest: 0.2 + Math.random() * 0.5 });
   }
 }
 function backOff(foe, dt, to) {               // 나를 보면서 뒷걸음칩니다

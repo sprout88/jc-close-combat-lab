@@ -1,8 +1,8 @@
 // 발차기와 휘두르기: 일본도와 몽둥이, 내구도
 
-/* 발차기(Q): 마우스 쪽으로 짧게 탁 차고 바로 거둡니다. 그려진 다리가 머리에 닿은 적은 하던 것이 무엇이든 끊기고 멀리 튕겨 나갑니다.
-   잽처럼 한 대만큼 깎고, 마지막 한 대면 그 자리에 쓰러집니다. 팔이 파란 적이 앞에 있으면 차는 대신 팔을 꺾어 붙듭니다(swayHit). */
-const KICK = { hit: 0.06, end: 0.28, free: 0.6, hip: 30, reach: 99, push: 190, stun: 0.6 };   // 다 뻗는 때, 다리를 다 거두는 때, 몸을 다시 세워 풀려나는 때, 골반을 내미는 거리, 발이 나가는 거리, 미는 거리, 경직되는 시간(적의 값이 더 길면 그 값)
+/* 발차기(Q): 마우스 쪽으로 짧게 탁 차고 바로 거둡니다. 휘저어 쫓기처럼 적을 물리는 동작이라, 차는 순간 앞쪽(scare)의 적들이 하던 공격을 거두고 겁먹어 물러납니다.
+   그려진 다리가 머리에 닿은 적은 하던 것이 무엇이든 끊기고, 살짝 밀려 움찔했다가 역시 물러납니다. 잽처럼 한 대만큼 깎고, 마지막 한 대면 그 자리에 쓰러집니다. 팔이 파란 적이 앞에 있으면 차는 대신 팔을 꺾어 붙듭니다(swayHit). */
+const KICK = { hit: 0.06, end: 0.28, free: 0.6, hip: 30, reach: 99, push: 90, flinch: 0.25, scare: 240, stun: 0.6 };   // 다 뻗는 때, 다리를 다 거두는 때, 몸을 다시 세워 풀려나는 때, 골반을 내미는 거리, 발이 나가는 거리, 미는 거리, 닿은 적이 물러나기 전에 움찔하는 시간, 겁먹는 거리, 던진 무기나 메친 몸에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값)
 function kick() {
   const me = fight.me, foe = nearest();
   if (fight.lost) return;
@@ -35,6 +35,7 @@ function kick() {
   me.kick = { t: 0, p: 0, far: 1, done: false, angle: me.angle, side: me.leg };
   me.kick.at = kickFoot(0);
   sound.swing();
+  scare(me.angle, KICK.scare);
 }
 /* 무기를 쥐고 누른 Q. 갈 때와 올 때를 번갈아 휘두르고, 무적은 아닙니다. 단검과 몽둥이는 지나가는 길에 닿은 적이 모두 맞고, 일본도와 총은 한 명만 맞습니다(one). slice는 칼의 클릭으로, 짧고 빠르게 한 명만 긋습니다.
    칼: 앞에서 휘휘 세 번 저어 쫓아냅니다. 앞쪽(scare)에 있는 적은 하던 공격을 거두고 물러납니다. 물러나기 전에 날에 닿으면 한 대만큼 깎이고 밀려나며, 그때부터 피를 흘리며 느려집니다(RULES.slow).
@@ -307,11 +308,11 @@ function kickHit() {
     if (!foe) continue;
     Object.assign(k, { done: true, far: mix(k.was, k.p, i / n) });
     foe.hp--;
-    Object.assign(foe, { flash: 0.12, open: 0, stun: Math.max(KICK.stun, foe.def.daze), ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, push: polar(vec(0, 0), k.angle, KICK.push), flung: true });
+    Object.assign(foe, { flash: 0.12, open: 0, stun: KICK.flinch, scared: fear(), ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, push: polar(vec(0, 0), k.angle, KICK.push) });
     sparkAt(at, k.angle, 10, COLOR.ink);
     sound.counter();
     if (foe.hp <= 0) drop(foe);
-    else topple(foe, k.angle);
+    else if (foe.down) topple(foe, k.angle);   // 누워 있던 적은 다시 눕습니다
     return;
   }
   k.at = now;

@@ -92,7 +92,7 @@ const MOTIONS = {
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
-    ['발차기', 'Q', act(null, [['fist', 125]], 'kick', 55)],
+    ['차서 쫓기', 'Q', act(null, [['fist', 125], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
     ['밀어내며 치기', 'Space → 클릭', answer(null, 'fist', 'tap'), MIRROR],
     ['밀어내며 치기 (칼 든 적)', 'Space → 클릭', answer(null, 'knife', 'tap')],
     ['업어치기', 'Space → F', answer(null, 'fist', 'pick'), MIRROR],
@@ -197,7 +197,7 @@ const MOTIONS = {
     ['총 쏘기', '', foeHits('gun', 260)],
     ['총 재장전', '', function* () { const [foe] = stage(null, [['gun', 220]]); yield* rest(10); foe.clip = 0; yield* till(() => foe.clip > 0); }],
     ['바닥의 무기 줍기', '', function* () { const [foe] = stage(null, [['fist', 220]]); drops('dagger', 120, 0.5); lab.stand = []; yield* till(() => foe.type === 'knife'); }],
-    ['넘어졌다 일어나기', '', function* () { const [foe] = stage(null, [['fist', 130]]); yield* rest(12); yield* push('kick', 5); yield* till(() => !foe.down); }],
+    ['넘어졌다 일어나기', '', function* () { const [foe] = stage(null, [['fist', SPAN.fist]]); yield* evade(foe); yield* push('tap', 30); yield* till(() => foe.down); yield* till(() => !foe.down); }],
   ],
 };
 const LAB_LIST = Object.entries(MOTIONS).flatMap(([group, list]) => list.map(([name, keys, play, mirror = false]) => ({ group, name, keys, play, mirror })));
