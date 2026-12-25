@@ -281,6 +281,15 @@ function tradePose(s) {                       // 맞바꾸는 내 손(at)과 무
   return { at: blend(near, rest, q), knife: blend(wrist, rest, q), angle: turnTo(heldSlant(s), slant, q), given: mine.tool && { at: blend(near, wrist, p), angle: turnTo(mine.angle, heldSlant(s), p) } };
 }
 const shed = foe => { if (foe.dud && foe.def.tool === 'pistol') disarm(foe); foe.dud = false; };
+/* 팔을 꺾어 붙든 채 돌기: 방패보다 천천히(LOCK_TURN, 방패는 10) 마우스 쪽으로 돕니다. 다 끌어당겼고 때리거나 맞바꾸거나 끝내는 중이 아닐 때만입니다.
+   붙든 적이 마우스 쪽을 가리면 클릭이 늘 그 적에게 가므로, 붙든 적이 마우스 쪽 바로 옆(OWN.wide 밖)에 올 때까지만 돕니다. 붙든 적을 가리키면 돌지 않습니다. */
+const LOCK_TURN = 3, LOCK_EDGE = 0.15;        // LOCK_EDGE는 붙든 적을 때리는 쪽(OWN.wide) 밖으로 더 남겨 두는 각도
+function lockTurn(dt) {
+  const { me } = fight, s = me.shield;
+  if (s.t < SHIELD.pull || s.snap !== undefined || s.jab || s.trade || s.sock || s.spin || s.cast) return;
+  const off = bend(aimAt(me, foeHead(s.foe)), mouseAngle()), edge = s.foe.dead ? 0 : OWN.wide + LOCK_EDGE;
+  if (Math.abs(off) > edge) me.angle = turnTo(me.angle, me.angle + off - Math.sign(off) * edge, easeTo(dt, LOCK_TURN));
+}
 const LOCKED = [111, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로)
 const lockOf = foe => { const s = fight.me.shield; return s?.lock && s.foe === foe ? s : null; };
 function lockHand({ foe, lock, t, snap = 0 }) {   // 비틀린 손의 자리. 부들부들 떨다가, 끝낼 때 내 옆구리 쪽으로 확 당겨집니다
@@ -292,7 +301,7 @@ function lockLean({ foe, lock, t, snap = 0 }, struggle = 0) {   // 휘두른 쪽
   const a = slugOut(snap), surge = 12 * Math.sin(Math.PI * clamp((t - 0.06) / 0.26, 0, 1)), shake = foe.dead ? 0 : Math.sin(t * 53) * (1.8 + 4 * struggle) * (1 - a);
   return beside(vec(0, 0), foe.angle, 26 + surge, lock.side * -4 + shake);
 }
-/* 붙든 채 때리기(클릭): 팔을 꺾어 붙든 동안 내 몸은 마우스를 따라 돌지 않고, 남은 손으로 마우스 쪽을 때립니다.
+/* 붙든 채 때리기(클릭): 팔을 꺾어 붙든 동안 내 몸은 마우스 쪽으로 천천히 돌고(lockTurn), 남은 손으로 마우스 쪽을 때립니다.
    앞은 곧게 지르고(JAB.wide보다 좁은 쪽), 옆과 뒤는 남은 손 쪽으로 팔을 크게 돌려 붕 휘두릅니다. 붙든 손 쪽 옆은 팔이 돌아갈 수 없어 가슴 앞을 가로질러 곧게 지릅니다.
    그려진 주먹이 처음 닿은 머리에서 멈추고 한 대만큼 깎는 것은 잽과 같지만, 휘두른 주먹은 몸을 실어 더 멀리 닿고, 뻗던 공격까지 끊고 그 자리에 넘어뜨려서, 그 틈에 붙든 적을 끝낼 수 있습니다.
    칼을 쥐었으면 어느 쪽이든 곧게 찌릅니다. 처음 닿은 한 명만 맞고, 단검은 두 번, 일본도는 한 번에 쓰러뜨립니다. 겁을 주는 휘젓기는 방패(E)만의 것입니다.
