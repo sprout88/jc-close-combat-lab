@@ -29,6 +29,15 @@ function stopAt(o, was, other, gap) {
   if (dist(o, other) < least) Object.assign(o, polar(other, aimAt(other, o), least));
 }
 const between = (a, b) => 58 * (a.size + b.size) / 2;   // 적끼리의 거리
+/* 나와 적: 몸은 서로 통과하지만 머리끼리는 겹치지 않습니다. 움직인 쪽의 머리가 상대 머리 앞에서 멈추거나 비껴갑니다. 머리가 곧 맞는 자리라 겹치면 누가 맞는지 알 수 없기 때문입니다 */
+const headRoom = foe => HEAD_R * (1 + foe.size) + 2;
+function keepHead(o, wasHead, head, other, room) {   // o를 옮겨, 움직인 뒤의 머리(head)가 상대 머리(other)에서 room 안으로 들어오지 않게 합니다. 이미 겹쳐 있으면 더 파고들지만 못합니다
+  const least = Math.min(room, dist(wasHead, other));
+  if (dist(head, other) >= least) return;
+  const to = polar(other, aimAt(other, head), least);
+  o.x += to.x - head.x;
+  o.y += to.y - head.y;
+}
 const foeHead = foe => vec(foe.x + foe.lean.x * foe.size, foe.y + foe.lean.y * foe.size);
 function tuck(o, headAt, other, room) {       // 적의 머리가 닿으면 자리는 그대로 두고, 닿지 않을 만큼만 숙입니다
   if (dist(headAt(o), other) >= room) return;
@@ -93,7 +102,7 @@ function moveMe(dt) {
   me.x += me.vx * dt;
   me.y += me.vy * dt;
   if (me.push.x || me.push.y) shoved(me, dt);
-  for (const foe of fight.foes) if (!foe.caught) stopAt(me, was, foe, gapOf(foe));
+  for (const foe of fight.foes) if (!foe.caught) keepHead(me, vec(was.x + me.lean.x, was.y + me.lean.y), headOf(me), foeHead(foe), headRoom(foe));   // 몸은 적을 통과하고 머리만 막힙니다
   fence(me);
   if (me.shield) carry(dt);
   me.moved = me.stagger ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 떠밀리는 것은 걸음으로 치지 않습니다
