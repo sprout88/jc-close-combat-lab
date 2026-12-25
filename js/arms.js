@@ -315,6 +315,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     }
     const wound = headOf(foe);
     if (foe.type === 'gun') disarm(foe, true);
+    if (s.tool === 'dagger' && s.rounds >= 0 && !foe.down && foe.hp > 1) { lodge(foe, s); return; }   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다
     land(foe, s.angle, 'thrown');
     if (s.rounds < 0) { fight.bodies.at(-1).pulled = true; sound.stab(); splashAt(wound, s.angle, 12); landItem({ ...s, ...polar(at, s.angle + Math.PI, 30) }); return; }   // 부러진 날은 꽂히지 않고 튕겨 떨어집니다
     const body = fight.bodies.at(-1), sword = s.tool === 'katana';
@@ -325,6 +326,26 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     splashAt(wound, s.angle + Math.PI, 6);
     sword ? sound.gut() : sound.stab();
   }
+}
+/* 꽂힌 칼: 던진 칼에 맞고 죽지 않은 적은 칼에 베인 것과 같이 하나 깎이고 피를 흘리며(wound), 칼이 가슴에 꽂힌 채 빈손으로 그 자리를 부여잡습니다.
+   LODGE.pull이 지나면 칼을 뽑아 자기 뒤로 휙 던져 버립니다. 그 전에 죽으면 칼은 시체에 꽂힌 채 남아 다시 뽑을 수 있습니다. */
+const LODGE = { pull: 0.9, far: 120, near: 14 };   // 뽑기까지의 시간, 뒤로 던지는 거리, 가슴에서 꽂힌 자리까지의 거리
+const lodgeSpot = o => polar(chestOf(o), o.lodged.angle + Math.PI, LODGE.near);   // 날아온 쪽 가슴에 꽂힙니다
+function lodge(foe, s) {
+  wound(foe);
+  foe.hp -= 1;
+  jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), s.angle, 20) });
+  foe.lodged = { tool: s.tool, rounds: s.rounds, angle: s.angle, t: 0 };
+  splashAt(headOf(foe), s.angle, 12);
+  sound.stab();
+}
+function pullOut(foe) {                       // 꽂힌 칼을 뽑아 자기 뒤로 던집니다
+  const { lodged: stuck } = foe, from = lodgeSpot(foe), to = polar(foe, aimAt(fight.me, foe) + (Math.random() - 0.5) * 0.8, LODGE.far);
+  fence(to);
+  layKnife({ x: from.x, y: from.y, angle: stuck.angle, from, to, t: 0, tool: stuck.tool, rounds: stuck.rounds, mine: true, hop: 0.3 + dist(from, to) / 1400, turn: stuck.angle + 3 });
+  splashAt(from, stuck.angle + Math.PI, 8);
+  sound.pull();
+  foe.lodged = null;
 }
 /* 꿰뚫기: 던진 일본도에 맞은 적은 가슴이 꿰인 채 날이 향하던 쪽으로 밀려나다가, 뒤로 털썩 넘어갑니다. 칼은 가슴에 꽂혀 남습니다.
    마지막 한 번을 던진 칼은 넘어지는 충격에 부러져, 자루는 튕겨 나가고 가슴에는 날 조각만 남습니다. */

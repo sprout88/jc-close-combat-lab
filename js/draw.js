@@ -131,9 +131,9 @@ function theirHands(o, chest, hands) {
     hands[side] = beside(chest, o.angle, 60 + tremble, side * (24 + shake));
     if (!lameOn(o, -side)) hands[-side] = beside(chest, o.angle, 42 + tremble, side * (18 + shake));
   }
-  if (o.wound && !o.act && !o.stun && o.type !== 'katana') {   // 피 흘리는 동안: 무기를 쥐지 않은 손으로 베인 곳을 부여잡고 떱니다
-    const side = -o.hand, shake = Math.sin(o.wound.t * 40) * 1.4;
-    if (!lameOn(o, side)) hands[side] = beside(chest, o.angle, 14 + shake, side * 3);
+  if ((o.wound || o.lodged) && !o.act && !o.stun && o.type !== 'katana') {   // 피 흘리는 동안: 무기를 쥐지 않은 손으로 베인 곳이나 꽂힌 칼을 부여잡고 떱니다
+    const side = -o.hand, shake = Math.sin((o.wound?.t ?? o.lodged.t) * 40) * 1.4;
+    if (!lameOn(o, side)) hands[side] = o.lodged ? polar(lodgeSpot(o), o.lodged.angle + Math.PI, 6 + shake) : beside(chest, o.angle, 14 + shake, side * 3);
   }
   if (o.shrug > 0) for (const side of [-1, 1]) if (o.type === 'fist' && !o.act || o.type !== 'katana' && side !== o.hand) hands[side] = blend(hands[side], beside(chest, o.angle, 42, side * 52), shrugOf(o));   // 때리거나 무기를 쥔 손은 빼고 뿌리칩니다
   return hands;
@@ -439,6 +439,15 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   const hands = handsOf(o, chestOf(o)), hot = hotOf(o), tool = o.def?.tool;
   sized(ctx, o, () => {
     for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
+    if (o.lodged) {                           // 가슴에 꽂힌 내 칼. 자루만 보입니다
+      const at = lodgeSpot(o);
+      ctx.save();
+      ctx.translate(at.x, at.y);
+      ctx.rotate(o.lodged.angle + 0.3);
+      ctx.scale(HELD_SCALE, HELD_SCALE);
+      withPen({ ink: COLOR.orange }, () => inHand(ctx, 'hilt'));
+      ctx.restore();
+    }
     if (o.open) drawOpenArm(o);
     const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : plainFill(o)); };
     const jab = o === fight.me && o.shield?.jab;

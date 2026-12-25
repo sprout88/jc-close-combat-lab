@@ -445,6 +445,7 @@ function moveFoe(foe, dt) {
   const pace = paceOf(foe);
   if (foe.bleed || foe.wound) bleed(foe, dt);
   if (woundOn(foe, dt)) return;
+  if (foe.lodged && (foe.lodged.t += dt) >= LODGE.pull && !foe.down) pullOut(foe);
   if (foe.pain) foe.pain = foe.stun ? Math.max(0, foe.pain - dt) : 0;   // 다시 맞아 비틀거림이 끝나도 아파하기는 끝납니다
   const me = fight.me, { def } = foe, far = dist(foe, me), to = aimAt(foe, me), was = vec(foe.x, foe.y);
   shoved(foe, dt);
