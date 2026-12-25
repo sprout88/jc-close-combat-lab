@@ -252,7 +252,7 @@ function drawTorso(o, alpha = 1) {
 }
 const TRAIL_N = 12;                           // 휘두른 자국을 이루는 마디의 수
 const openHue = foe => foe.type === 'gun' && !RULES.auto ? COLOR.green : COLOR.blue;   // 권총 든 적의 팔은 흘리지 않아도 열려서 색을 달리합니다. 저절로 열릴 때는 모두 같은 조건이라 같은 색입니다
-/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 색을 가리기 어려운 사람도 알아보도록, 노리는 적의 머리 가운데에는 작은 점을 찍습니다. */
+/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 색을 가리기 어려운 사람도 알아보도록, 노리는 적의 파란 손에는 작은 점을 찍습니다. 반격할 수 있는 거리도 그 손까지 잽니다(gapTo). */
 const PALE = 40;                              // 연한 팔에 섞는 색의 비율(%)
 let aimedAt = null;                           // 한 장면에 한 번만 찾습니다
 function aimNow() {
@@ -262,7 +262,7 @@ function aimNow() {
 }
 const openInk = foe => foe === aimedAt || inHands(foe) ? openHue(foe) : `color-mix(in srgb, ${openHue(foe)} ${PALE}%, ${COLOR.white})`;
 function drawAim(foe) {
-  const at = foeHead(foe);
+  const at = armsOf(foe)[foe.openHand].hand;
   paint(ctx, disc(at.x, at.y, 8), pen.paper, 0);
   paint(ctx, disc(at.x, at.y, 5.5), openHue(foe), 0);
 }
