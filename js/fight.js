@@ -125,7 +125,7 @@ function placeFoe(type) {                     // 처음부터 다 보이도록, 
   let at = null, best = -Infinity;
   for (let i = 0; i < 200 && best < 0; i++) {   // 자리가 모자라면 그중 가장 덜 붙는 자리에 섭니다
     const p = vec(inside(cam.x, w, HALL.w), inside(cam.y, h, HALL.h));
-    const room = Math.min(dist(p, fight.me) - NEAREST, ...fight.foes.map(o => dist(o, p) - between(o, { size }) - 14));
+    const room = Math.min(dist(p, fight.me) - NEAREST, ...fight.foes.map(o => dist(o, p) - apart(o, { size }) - 14));
     if (room > best) { at = p; best = room; }
   }
   const foe = { ...stander(at.x, at.y, aimAt(at, fight.me)), type, def, hp: def.hp, full: def.hp, size, level: 1, goal: null,

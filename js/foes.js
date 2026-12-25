@@ -235,7 +235,7 @@ function landItem({ x, y, angle, spin = 0, tool, rounds }) {
 /* ───────── 적의 움직임 ───────── */
 // 가는 길을 막은 적이 있으면 그 둘레로 돌아가는 방향. 한번 정한 쪽으로 끝까지 돕니다
 function around(foe, go, dt) {
-  const ahead = fight.foes.filter(o => o !== foe && dist(foe, o) < between(foe, o) + 16 && Math.cos(aimAt(foe, o) - go) > 0.35).sort((a, b) => dist(foe, a) - dist(foe, b))[0];
+  const ahead = fight.foes.filter(o => o !== foe && dist(foe, o) < apart(foe, o) + 16 && Math.cos(aimAt(foe, o) - go) > 0.35).sort((a, b) => dist(foe, a) - dist(foe, b))[0];
   if (!ahead) { foe.round = 0; foe.stuck = Math.max(0, foe.stuck - dt); return go; }
   const to = aimAt(foe, ahead);
   foe.round ||= Math.sin(go - to) < 0 ? -1 : 1;
@@ -250,7 +250,7 @@ function around(foe, go, dt) {
 function spread() {
   const { foes } = fight;
   foes.forEach((a, i) => foes.slice(i + 1).forEach(b => {
-    const over = between(a, b) - dist(a, b);
+    const over = apart(a, b) - dist(a, b);
     if (over <= 0 || a.caught || b.caught || a.fly || b.fly) return;
     const angle = aimAt(a, b), share = !!a.act === !!b.act ? 0.5 : a.act ? 0 : 1;
     Object.assign(a, polar(a, angle + TAU / 2, over * share));
@@ -512,7 +512,7 @@ function moveFoe(foe, dt) {
     foe.x += foe.vx * dt;
     foe.y += foe.vy * dt;
   }
-  for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(foe, was, o, between(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다
+  for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(foe, was, o, apart(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다
   keepHead(foe, vec(was.x + foe.lean.x * foe.size, was.y + foe.lean.y * foe.size), foeHead(foe), headOf(me), headRoom(foe));   // 몸은 나를 통과하고 머리만 막힙니다
   if (!foe.act && !inHands(foe) && !crippled(foe) && !foe.down && !foe.lodged) {   // 가까이 있는 다른 적에게서 슬슬 떨어져, 서로 넓게 퍼집니다
     let x = 0, y = 0;
