@@ -210,7 +210,7 @@ function openUp(foe) {
   if (foe.act && foe.act.phase !== 'wind') foe.act.missed = true;
   sound.ready();
 }
-/* 저절로 열리는 팔(RULES.auto): 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), 열릴 수 있는 때(windowOf) 안에 내가 가까이(RULES.grasp) 있으면 팔이 파래집니다. 거리는 두 몸의 가운데 사이입니다.
+/* 저절로 열리는 팔(RULES.auto): 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), 열릴 수 있는 때(windowOf) 안에 내가 반격할 수 있는 거리(RULES.chase)에 있으면 팔이 파래집니다. 거리는 두 몸의 가운데 사이입니다.
    공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
    ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
 const windowOf = after => [RULES.ripe, after.back + RULES.linger];
@@ -230,7 +230,7 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
     if (after.t > till) return [false, '늦음'];
   }
   if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
-  if (far > RULES.grasp) return [false, `멀음 (${Math.ceil(far - RULES.grasp)} 더 가까이)`];
+  if (far >= RULES.chase) return [false, `멀음 (${Math.floor(far - RULES.chase) + 1} 더 가까이)`];
   return [true, loading ? '재장전 중이라 열림' : '열림'];
 }
 function ripen(foe, dt) {
