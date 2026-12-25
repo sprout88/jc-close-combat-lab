@@ -60,6 +60,6 @@ resize();
 showTools();
 for (const b of $('arms').children) b.addEventListener('click', () => askTool(b.dataset.tool || null));
 setDev((recall(DEV_KEY) ?? (used ? '1' : '0')) === '1');   // used는 저장된 값이 있던 사람인지(panel.js)
-setMode(['lab', 'tutorial', 'rooms', 'endless', 'motion'].find(mode => mode === recall(MODE_KEY)) ?? (used ? 'lab' : 'tutorial'));   // 처음 온 사람은 튜토리얼부터입니다
+setMode(['lab', 'tutorial', 'practice', 'rooms', 'endless', 'motion'].find(mode => mode === recall(MODE_KEY)) ?? (used ? 'lab' : 'tutorial'));   // 처음 온 사람은 튜토리얼부터입니다
 new ResizeObserver(() => { resize(); draw(); }).observe($('stage'));
 requestAnimationFrame(frame);

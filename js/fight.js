@@ -25,6 +25,7 @@ const FOES = {
 // 패널에서 고치는 값
 const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0 };   // 나올 적의 수
 const STUB = Object.setPrototypeOf({ name: '부러진 일본도', near: 108, stay: 170, hold: 54, bite: 'nub', stub: true }, FOES.katana);   // 부러진 일본도를 주운 적. 나머지 값은 일본도를 따르고, 닿는 거리만 아주 짧습니다
+const DUMMY = Object.setPrototypeOf({ name: '더미', walk: 0, hurt: 0, wind: [1.1, 'quadOut'], pause: 1.4 }, FOES.fist);   // 연습장의 더미. 주먹 쥔 적과 같되, 제자리에 서서 천천히 가끔 헛주먹을 내지르고, 맞아도 내 체력은 줄지 않습니다
 const RULES = {
   rush: 2, beat: 0.4,                         // 동시에 덤비는 수, 다음 공격까지의 간격(초)
   lead: 1,                                    // 내가 걷는 앞을 내다보고 노리는 정도
@@ -109,6 +110,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
   for (const type of Object.entries(lineupNow()).flatMap(([type, k]) => Array(k).fill(type)).sort(() => Math.random() - 0.5)) placeFoe(type);
   fight.me.up = fight.foes.length ? 1 : 0;
   if (play.mode === 'tutorial') layFloor();
+  if (play.mode === 'practice') { setPractice(); fight.me.up = 1; }
 }
 function changeLineup(type, by) {             // 대치 중이면 그만큼만 더 서거나 빠지고, 싸우던 중이면 새로 대치합니다
   if (fight.on) { callFoes(); return; }

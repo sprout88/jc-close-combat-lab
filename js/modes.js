@@ -1,4 +1,4 @@
-// 메뉴: 밸런스 조절, 튜토리얼, 교전 테스트, 무한 전투, 동작 보기
+// 메뉴: 밸런스 조절, 튜토리얼, 연습장, 교전 테스트, 무한 전투, 동작 보기
 
 /* 밸런스 조절은 무기와 내 몸과 적을 마음대로 고치는 방입니다. 무적과 내구도 무한, 확대는 여기서만 통합니다(빠르기는 어디서나)(cheating, applyView).
    교전 테스트는 적의 조합이 정해진 방(ROOMS)을 골라 모두 해치우는 것이고, 방마다 가장 빠른 기록이 남습니다.
@@ -74,9 +74,36 @@ function nextWave() {
   play.banner = 2;
   for (const [type, n] of Object.entries(play.foes)) for (let i = 0; i < n; i++) { sendFoe(type); play.sent++; }
 }
+/* 연습장: 황토색 더미들이 내 둘레에 서 있고, 바닥에는 무기마다 하나씩 놓여 있습니다. 더미는 제자리에서 가끔 천천히 헛주먹을 내질러, 비켜서면 팔이 파래집니다.
+   맞아도 내 체력은 줄지 않습니다. 쓰러진 더미는 PRACTICE.back 뒤에 제자리에서 다시 일어납니다. 끝이 없고 기록도 없습니다. */
+const PRACTICE = { n: 3, far: 190, back: 2, floor: ['dagger', 'katana', 'bat', 'pistol'] };   // 더미 수, 나에게서 떨어진 거리, 다시 일어나기까지의 시간, 바닥에 놓을 무기
+function setPractice() {
+  const { me } = fight;
+  play.homes = Array.from({ length: PRACTICE.n }, (_, i) => { const at = polar(me, -TAU / 4 + i * TAU / PRACTICE.n, PRACTICE.far); fence(at); return at; });
+  play.wait = play.homes.map(() => 0);
+  play.homes.forEach((_, i) => placeDummy(i));
+  PRACTICE.floor.forEach((tool, i) => {
+    const at = polar(me, TAU / 4 + (i - (PRACTICE.floor.length - 1) / 2) * 0.55, 95);
+    fence(at);
+    layKnife({ ...at, angle: Math.random() * TAU, tool, rounds: FOES[TYPE_OF[tool]].ammo });
+  });
+}
+function placeDummy(i) {
+  const at = play.homes[i], { me } = fight;
+  placeFoe('fist');
+  const foe = fight.foes.at(-1), angle = aimAt(at, me);
+  Object.assign(foe, { x: at.x, y: at.y, angle, def: DUMMY, dummy: true, home: i, hp: DUMMY.hp, full: DUMMY.hp, level: 0, lean: polar(vec(0, 0), angle, 10) });
+}
+function runPractice(dt) {                    // 쓰러진 더미를 제자리에 다시 세웁니다
+  play.homes.forEach((_, i) => {
+    if (fight.foes.some(f => f.home === i)) { play.wait[i] = 0; return; }
+    if ((play.wait[i] += dt) >= PRACTICE.back) { play.wait[i] = 0; placeDummy(i); sound.ready(); }
+  });
+}
 function runMode(dt) {
   if (lab.on) return;
   if (play.mode === 'lab') { takeTool(); return; }
+  if (play.mode === 'practice') { if (!fight.lost) runPractice(dt); return; }
   play.banner = Math.max(0, play.banner - dt);
   if (fight.lost) { if (!play.over) finish(false); return; }
   if (play.over) return;

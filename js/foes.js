@@ -112,7 +112,7 @@ function runAct(foe, dt) {
   if (act.t < time) return;
   foe.act = null;
   foe.turn = false;
-  foe.rest = 0.3 + Math.random() * 0.6;
+  foe.rest = 0.3 + Math.random() * 0.6 + (def.pause ?? 0);   // 더미는 한참 쉬었다가 다시 내지릅니다
   foe.hand *= def.tool ? 1 : -1;              // 주먹은 번갈아 씁니다
   if (lameOn(foe, foe.hand)) foe.hand = -foe.hand;   // 다친 팔로는 때리지 않습니다
 }
@@ -285,7 +285,7 @@ function scavenge() {                         // 누가 무엇을 주우러 갈�
   const { me, foes } = fight, arms = looseArms(), taken = new Set(foes.map(f => f.act?.phase === 'pick' && f.act.item));
   for (const f of foes) f.goal = null;
   if (fight.lost || play.mode === 'tutorial' && lessonNow().calm) return;
-  const free = foes.filter(f => f.type !== 'gun' && !crippled(f) && !f.lodged && !f.stun && !f.act && !f.open && !f.shrug && !(f.scared > 0) && !f.caught), pairs = [];
+  const free = foes.filter(f => f.type !== 'gun' && !f.dummy && !crippled(f) && !f.lodged && !f.stun && !f.act && !f.open && !f.shrug && !(f.scared > 0) && !f.caught), pairs = [];
   for (const item of arms) {
     const gun = kindOf(item) === 'pistol', mine = dist(me, item);
     if (gun && !(item.rounds > 0 || cheating('endless'))) continue;
@@ -501,7 +501,7 @@ function moveFoe(foe, dt) {
     const want = foe.turn ? def.near - 12 : def.stay;
     if (far < want && (seen || !foe.turn)) foe.still = true; else if (foe.turn || far > want + 110) foe.still = false;
     const path = foe.turn ? around(foe, to, dt) : to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 34 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
-    const speed = foe.still || queued ? 0 : (def.walk + (foe.turn ? 80 : 0)) * pace;   // 앞에 선 사람이 있으면 그 뒤에 섭니다
+    const speed = foe.still || queued || !def.walk ? 0 : (def.walk + (foe.turn ? 80 : 0)) * pace;   // 앞에 선 사람이 있으면 그 뒤에 섭니다
     const x = Math.cos(path), y = Math.sin(path);
     const k = easeTo(dt, 8);
     foe.vx = mix(foe.vx, x * speed, k);
