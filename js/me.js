@@ -218,21 +218,21 @@ const windowOf = after => [RULES.ripe, after.back + RULES.linger];
 const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
   const { me } = fight, { after, act } = foe, far = gapTo(foe), loading = reloading(foe);
-  if (!RULES.auto) return [false, 'Space로 회피해야 열림'];
+  if (!RULES.auto) return [false, 'Space로 회피해야 반격 가능'];
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
   if (act?.phase === 'wind') return [false, '당기는 중'];
   if (act?.phase === 'out') return [false, '뻗는 중'];
   if (!loading) {
     if (!after) return [false, '공격 전'];
-    if (after.struck) return [false, '내가 맞아서 안 열림'];
-    if (after.used) return [false, '이미 열렸음'];
+    if (after.struck) return [false, '내가 맞아서 반격 불가'];
+    if (after.used) return [false, '반격 시간 지남'];
     const [from, till] = windowOf(after);
     if (after.t < from) return [false, `${(from - after.t).toFixed(2)}초 뒤부터`];
-    if (after.t > till) return [false, '늦음'];
+    if (after.t > till) return [false, '반격 시간 지남'];
   }
   if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
   if (far >= RULES.chase) return [false, `멀음 (${Math.floor(far - RULES.chase) + 1} 더 가까이)`];
-  return [true, loading ? '재장전 중이라 열림' : '열림'];
+  return [true, '반격 가능'];
 }
 function ripen(foe, dt) {
   if (foe.after) { foe.after.t += dt; if (foe.stun || foe.act && foe.act.phase !== 'back') foe.after = null; }

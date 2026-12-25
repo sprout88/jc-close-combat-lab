@@ -687,7 +687,7 @@ function drawJudge() {
     if (RULES.auto && from > 0) box(hit + from - 0.01, hit + from + 0.01, COLOR.blue, 3);
     const now = act?.phase === 'wind' ? act.t : act?.phase === 'out' ? wind + act.t : after && hit + after.t <= end ? hit + after.t : null;
     if (now !== null) box(now - 0.015, now + 0.015, COLOR.ink, 5);
-    say(`${Math.round(gapTo(foe))} · ${open ? `열림 ${open.toFixed(2)}초` : ripeness(foe)[1]}`, x, y - 15, open ? COLOR.blue : COLOR.ink);
+    say(`${Math.round(gapTo(foe))} · ${open ? `반격 가능 ${open.toFixed(2)}초` : ripeness(foe)[1]}`, x, y - 15, open ? COLOR.blue : COLOR.ink);
   }
   ctx.restore();
 }

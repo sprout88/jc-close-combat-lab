@@ -34,9 +34,9 @@ const RULE_KNOBS = [
 ];
 const COUNTER_KNOBS = [                       // 반격할 수 있는 때와 거리
   { path: ['chase'], label: '반격할 수 있는 거리 (원)', min: 60, max: 600, step: 5 },
-  { path: ['ripe'], label: '다 뻗고 열리기까지', min: 0, max: 1.5, step: 0.01, unit: '초' },
+  { path: ['ripe'], label: '다 뻗고 반격되기까지', min: 0, max: 1.5, step: 0.01, unit: '초' },
   { path: ['linger'], label: '다 거둔 뒤 더 봐주기', min: 0, max: 3, step: 0.05, unit: '초' },
-  { path: ['gape'], label: '열려 있는 시간', min: 0.05, max: 4, step: 0.05, unit: '초' },
+  { path: ['gape'], label: '반격 가능한 시간', min: 0.05, max: 4, step: 0.05, unit: '초' },
 ];
 const COUNT_KNOB = type => ({ path: [type], label: `${FOES[type].name}`, min: 0, max: 20, step: 1, unit: '명' });
 
