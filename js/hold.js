@@ -276,7 +276,7 @@ function lockLean({ foe, lock, t, snap = 0 }, struggle = 0) {   // 휘두른 쪽
    몽둥이를 쥐었으면 한 손으로 마우스 쪽을 후려쳐, 닿은 적을 모두 밀쳐 냅니다. 붙든 손 쪽으로는 가슴 앞을 가로질러 곧게 밀어 칩니다.
    마우스가 붙든 적 쪽이면(OWN.wide) 그 적을 때리거나 찌릅니다(own). 이때 내 머리는 움직이지 않습니다. 죽은 뒤에도 시체를 쥐고 있다가 Q로 옆에 치우거나 E로 던집니다(killHeld). */
 const OWN = { wide: 0.45, dagger: { hit: 0.14, end: 0.5, deep: 27, from: 0.5 }, katana: { hit: 0.26, end: 0.64, deep: 58, from: 0.8 }, bat: { hit: 0.2, end: 0.56, deep: 62, from: 0.9, aim: 0.62 }, jolt: 0.22 };   // 붙든 적을 찌를 때: 다 꽂는 때, 거두는 때, 머리 가운데에서 손까지의 거리, 바깥에서 비스듬히 들어가는 각도. aim은 몽둥이가 머리 옆에 닿는 방향, jolt는 맞고 움찔하는 시간
-const JAB = { hit: 0.09, end: 0.38, reach: 70, wide: 1.2, most: 4.1, swing: { hit: 0.17, end: 0.5, reach: 88 }, blade: 58, bat: 48 };   // most는 팔을 돌릴 수 있는 가장 큰 각도, blade는 칼을 쥐었을 때 손이 나가는 거리
+const JAB = { hit: 0.09, end: 0.52, reach: 70, wide: 1.2, most: 4.1, swing: { hit: 0.17, end: 0.5, reach: 88 }, blade: 58, bat: 48 };   // most는 팔을 돌릴 수 있는 가장 큰 각도, blade는 칼을 쥐었을 때 손이 나가는 거리
 function towards(side) {                      // 때릴 쪽(마우스, 없으면 가까운 적)과, 남은 손 쪽으로 돌아간 각도(round)
   const { me } = fight, foe = nearest();
   const { foe: mine } = me.shield, hold = aimAt(me, foeHead(mine)), seen = aiming();
