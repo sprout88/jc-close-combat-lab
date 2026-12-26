@@ -171,3 +171,5 @@ canvas{display:block}
 .legend .wind{background:#8c8c8c}.legend .out{background:#f01414}.legend .back{background:#ffc800}.legend .open{background:#1e78ff}
 #lab .group h2{font-size:16px;line-height:1.25}
 #lab .group+.group{border-top:1px solid var(--dim);margin-top:6px}
+#labTrio{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+#labTrio[hidden]{display:none}
