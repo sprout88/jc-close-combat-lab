@@ -51,9 +51,10 @@ const MARTIAL = [
     { t: 0.9, me: { l: 'g', h: [10, 0] } },
   ] },
 ];
+for (const m of MARTIAL) for (const k of m.keys) k.e ??= 'cubicInOut';   // 트윈을 적지 않은 구간은 cubicInOut입니다. 동작 조절에서 고칩니다
 function artFill(tech, still, slow = 1, ease = null) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
   let prev = { t: 0, me: { p: [0, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
-  return [prev, ...tech.keys.map(k => prev = { ...k, t: k.t * slow, e: ease ?? k.e ?? 'cubicInOut', me: { ...prev.me, ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
+  return [prev, ...tech.keys.map(k => prev = { ...k, t: k.t * slow, e: ease ?? k.e, me: { ...prev.me, ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
 }
 const artWorld = (s, [x, y]) => beside(s.o, s.a, x, y);
 function startArt(tech, foe, still = false, slow = 1, ease = null) {
