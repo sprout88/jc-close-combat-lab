@@ -80,7 +80,7 @@ const MOTIONS = {
   ],
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
-    ['훅 휘두르기 (테스트)', '클릭', function* () { lab.big = true; stage(null, [['fist', 150]]); yield* rest(12); yield* push('tap', 50, 'tap'); yield* rest(3); yield* till(idle); }],
+    ['훅 휘두르기 (테스트)', '클릭', function* () { lab.big = true; stage(null, [['fist', 115]]); yield* rest(12); yield* push('tap', 50, 'tap'); yield* rest(3); yield* till(idle); }],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
     ['차서 쫓기', 'Q', act(null, [['fist', 125], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
     ['업어치기', '비켜선 뒤 F', answer(null, 'fist', 'pick'), MIRROR],
