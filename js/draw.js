@@ -650,31 +650,16 @@ function drawLine(foe, full, alpha) {          // 칼날이 지나갈 곧은 길
   ctx.fill();
   ctx.restore();
 }
-const RETICLE = { far: 5, near: 1.35, tick: 9 };   // 조준원의 처음 반지름과 다 조인 반지름(머리 반지름의 배), 십자 눈금의 길이
-function drawReticle(head, fill, locked) {   // 내 머리 둘레에서 조여드는 조준원. 다 조이면 진해집니다
-  const r = HEAD_R * mix(RETICLE.far, RETICLE.near, fill);
-  ctx.save();
-  ctx.globalAlpha = locked ? 0.95 : mix(0.25, 0.7, fill);
-  ctx.strokeStyle = COLOR.red;
-  ctx.lineWidth = locked ? 3.5 : 2.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.arc(head.x, head.y, r, 0, TAU);
-  for (let i = 0; i < 4; i++) { const way = i * TAU / 4, from = polar(head, way, r - RETICLE.tick / 2), to = polar(head, way, r + RETICLE.tick / 2); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); }
-  ctx.stroke();
-  ctx.restore();
-}
 function drawTell(foe) {
   const { act, def } = foe;
   if (!hotOf(foe)) return;
   const winding = act.phase === 'wind', full = winding ? Ease.cubicIn(clamp(act.t / def.wind[0], 0, 1)) : 1;   // 천천히 차다가 끝에서 확 몰아쳐, 다 차는 순간이 곧 때리는 순간입니다
-  if (foe.type === 'gun') {                   // 줄은 총알이 지나갈 곳만 옅게 보이고, 언제 쏘는지는 내 머리 위의 조준원이 알립니다
+  if (foe.type === 'gun') {                   // 총알은 줄 전체에 한꺼번에 닿으므로, 줄 전체가 함께 진해집니다. 둘레의 옅은 띠가 조여들어 줄과 하나가 되는 순간 쏩니다
     if (!winding) return;
-    const { b, angle } = aimed(foe), road = [b, polar(b, angle, Math.hypot(HALL.w, HALL.h))].map(p => ({ a: p, b: p }));
-    const fill = Ease.cubicIn(clamp(act.t / (def.wind[0] - def.lock), 0, 1)), locked = fill >= 1;   // 총구가 멈추는 순간 원이 머리에 딱 붙습니다. 그때 벗어나면 삽니다
-    drawZone(road, def.r, locked ? 0.4 : 0.16);
-    const head = headOf(fight.me), along = Math.max(0, (head.x - b.x) * Math.cos(angle) + (head.y - b.y) * Math.sin(angle));
-    drawReticle(locked ? polar(b, angle, along) : head, fill, locked);   // 총구가 멈춘 뒤에는 줄 위에 남아, 비켜서면 내 머리에서 떨어집니다
+    const { b, angle } = aimed(foe), end = polar(b, angle, Math.hypot(HALL.w, HALL.h)), road = [b, end].map(p => ({ a: p, b: p }));
+    drawZone(road, mix(3.2, def.r, full), mix(0.1, 0.3, full));
+    const locked = act.t >= def.wind[0] - def.lock;   // 총구가 멈추면 줄이 확 진해집니다. 그때 벗어나면 삽니다
+    drawZone(road, def.r, locked ? mix(0.8, 1, full) : mix(0.2, 0.5, full));
     return;
   }
   if (SWINGS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
