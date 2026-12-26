@@ -245,10 +245,10 @@ function tradePose(s) {                       // 맞바꾸는 내 손(at)과 무
   return { at: blend(near, rest, q), knife: blend(wrist, rest, q), angle: turnTo(heldSlant(s), slant, q), given: mine.tool && { at: blend(near, wrist, p), angle: turnTo(mine.angle, heldSlant(s), p) } };
 }
 const shed = foe => { if (foe.dud && foe.def.tool === 'pistol') disarm(foe); foe.dud = false; };
-/* 팔을 꺾어 붙든 채 돌기: 방패보다 훨씬 천천히(LOCK_TURN, 방패는 10) 마우스 쪽으로 돕니다. 다 끌어당겼고 때리거나 맞바꾸거나 끝내는 중이 아닐 때만입니다.
+/* 팔을 꺾어 붙든 채 돌기: 붙들지 않았을 때와 같은 빠르기(LOCK_TURN)로 마우스 쪽으로 돕니다. 다 끌어당겼고 때리거나 맞바꾸거나 끝내는 중이 아닐 때만입니다.
    붙든 적이 마우스 쪽을 가리면 클릭이 늘 그 적에게 가므로, 붙든 적이 마우스 쪽 바로 옆(OWN.wide 밖)에 올 때까지만 돕니다. 붙든 적을 가리키면 돌지 않습니다.
    총 든 적이 나를 겨누면(당기거나 쏘는 중) 마우스와 상관없이, 붙든 적이 그 총과 나 사이에 오도록 저절로 빠르게(LOCK_GUARD) 돌아 총알을 막습니다. 여럿이면 먼저 겨눈 총부터 차례로(s.guns) 막습니다. 나중에 겨눈 총을 막으려 돌다가 먼저 겨눈 총에 맞지 않게 */
-const LOCK_TURN = 1.5, LOCK_EDGE = 0.15, LOCK_GUARD = 9;   // LOCK_EDGE는 붙든 적을 때리는 쪽(OWN.wide) 밖으로 더 남겨 두는 각도
+const LOCK_TURN = 30, LOCK_EDGE = 0.15, LOCK_GUARD = 30;   // LOCK_EDGE는 붙든 적을 때리는 쪽(OWN.wide) 밖으로 더 남겨 두는 각도
 const aimsAtMe = f => f.type === 'gun' && !f.dead && !f.caught && fight.foes.includes(f) && (f.act?.phase === 'wind' || f.act?.phase === 'out');
 function gunOnMe(s) {                         // 겨눈 차례대로 줄 세운 총 가운데 맨 앞
   s.guns = (s.guns ?? []).filter(aimsAtMe);

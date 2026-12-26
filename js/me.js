@@ -60,7 +60,7 @@ function paceNow() {
   if (holding()) return 0;
   if (acting()) return 0.35;
   if (!me.shield) return 1;
-  return me.shield.snap === undefined && !me.shield.spin && !me.shield.cast ? 0.5 : 0;
+  return me.shield.snap === undefined && !me.shield.spin && !me.shield.cast ? 1 : 0;   // 붙들어도 느려지지 않습니다
 }
 /* 내가 보는 쪽으로 숙이는 거리. 머리가 곧 맞는 자리라, 무엇을 하든 늘 같습니다. 때리고 차고 던지고 붙드는 동안에는 팔다리와 무기와 어깨만 움직입니다. 붙들던 적이 뿌리쳐 떠밀린 때만 뒤로 젖혀집니다. */
 const BOW = 8;
@@ -93,9 +93,9 @@ function moveMe(dt) {
   if (me.hurl && (me.hurl.t += dt) >= HURL.end) { me.hurl = null; next(); }
   if (!holding() && !me.shield?.lock && ![me.kick, me.swing, me.pitch, !me.blow?.done && me.blow].some(Boolean)) {   // 지르는 동안은 방향이 정해져 있고, 거둘 때부터 다시 마우스를 봅니다
     if (pointer.touch) { const foe = nearest(); if (foe) me.angle = turnTo(me.angle, aimAt(me, foe), easeTo(dt, 16)); }
-    else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.shield ? 10 : me.hurl?.from ? 6 : 30));   // 적을 붙잡고는, 또 마무리하고 손을 거둘 때는 천천히 돕니다
+    else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.hurl?.from ? 6 : 30));   // 마무리하고 손을 거둘 때는 천천히 돕니다. 적을 붙잡아도 느려지지 않습니다
   }
-  else if (me.shield?.lock && !holding()) lockTurn(dt);   // 팔을 꺾어 붙든 채로는 방패보다 더 천천히 마우스 쪽으로 돌고, 총이 겨눠지면 붙든 적을 그쪽으로 돌려 막습니다
+  else if (me.shield?.lock && !holding()) lockTurn(dt);   // 팔을 꺾어 붙든 채로도 같은 빠르기로 마우스 쪽으로 돌고, 총이 겨눠지면 붙든 적을 그쪽으로 돌려 막습니다
   const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * myPace();
   me.vx = mix(me.vx, x * speed, k);
   me.vy = mix(me.vy, y * speed, k);
