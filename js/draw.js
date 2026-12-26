@@ -604,14 +604,25 @@ function sweepOf(foe) {                       // 뻗는 동안 무기가 있을 
   }
   return list;
 }
+/* 예고가 내 머리에 닿으면(머리의 원이 예고와 겹치면) 그 예고는 청록색이 됩니다. 총은 빼고, 한 번에 하나만 청록색입니다(tealTell).
+   예고마다 칠하는 모양(path)과 그 둘레를 굵게 긋는 폭(stroke)을 만들어, 그리기와 머리가 닿았는지 보기에 함께 씁니다. */
+let tellInk = COLOR.red, tealTell = null;
+const tellProbe = document.createElement('canvas').getContext('2d');
+tellProbe.lineCap = tellProbe.lineJoin = 'round';
+function zoneShape(list, r) {
+  if (list.length < 2) return null;
+  const path = new Path2D(), wide = dist(list[0].a, list[0].b) > 1;
+  list.forEach(({ b }, i) => i ? path.lineTo(b.x, b.y) : path.moveTo(b.x, b.y));
+  if (wide) { for (const { a } of [...list].reverse()) path.lineTo(a.x, a.y); path.closePath(); }
+  return { path, stroke: r * 2, fill: wide };
+}
 function drawZone(list, r, alpha) {
-  if (list.length < 2) return;
-  const zone = new Path2D(), wide = dist(list[0].a, list[0].b) > 1;
-  list.forEach(({ b }, i) => i ? zone.lineTo(b.x, b.y) : zone.moveTo(b.x, b.y));
-  if (wide) { for (const { a } of [...list].reverse()) zone.lineTo(a.x, a.y); zone.closePath(); }
+  const shape = zoneShape(list, r);
+  if (!shape) return;
+  const { path: zone, fill: wide } = shape;
   flat.setTransform(ctx.getTransform());
   flat.lineCap = flat.lineJoin = 'round';     // 겹친 곳이 얼룩지지 않게, 따로 한 색으로 칠한 뒤 옅게 얹습니다
-  flat.strokeStyle = flat.fillStyle = COLOR.red;
+  flat.strokeStyle = flat.fillStyle = tellInk;
   flat.lineWidth = r * 2;
   flat.stroke(zone);
   if (wide) flat.fill(zone);
@@ -624,33 +635,39 @@ function drawZone(list, r, alpha) {
   flat.clearRect(0, 0, flat.canvas.width, flat.canvas.height);
 }
 function drawFan(foe, full, alpha) {           // 몽둥이나 일본도가 쓸고 갈 부채꼴. 둘 다 안쪽이 비어 있어서 파고들면 삽니다. 몽둥이는 휘두르는 쪽으로, 내려치는 일본도는 앞으로 차오릅니다
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = tellInk;
+  ctx.fill(fanShape(foe, full).path);
+  ctx.restore();
+}
+function fanShape(foe, full) {
   const { act, def, hand, angle } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, hub = polar(foot, angle, 8), chop = def.tool === 'katana', grip = def.hold ?? BAT_HAND, inner = grip + biteOf(def), outer = mix(inner, grip + longOf(def) + def.r, chop ? full : 1), edge = def.arc + (chop ? def.r / 110 : 0.05);
   const from = angle + hand * edge, to = angle + hand * mix(edge, -edge, chop ? 1 : full), zone = new Path2D();
   zone.arc(hub.x, hub.y, outer, from, to, hand > 0);
   zone.arc(hub.x, hub.y, inner, to, from, hand < 0);
   zone.closePath();
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = COLOR.red;
-  ctx.fill(zone);
-  ctx.restore();
+  return { path: zone, stroke: 0, fill: true };
 }
 function drawLine(foe, full, alpha) {          // 칼날이 지나갈 곧은 길. 끝이 뾰족합니다
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = tellInk;
+  ctx.fill(lineShape(foe, full).path);
+  ctx.restore();
+}
+function lineShape(foe, full) {
   const { act, def } = foe, from = act.phase === 'out' ? act.from : foe, end = act.phase === 'out' ? stepOf(foe, 1) : polar(foe, wayOf(foe), strideOf(foe));
   const at = (o, v) => weaponOf({ ...foe, x: o.x, y: o.y, act: { phase: 'out' } }, v), a = at(from, -1).bite, tip = at(end, 1), far = (dist(a, tip.b) + def.r) * full, point = Math.min(far, 16);
-  ctx.save();
-  ctx.translate(a.x, a.y);
-  ctx.rotate(tip.angle);
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = COLOR.red;
-  ctx.beginPath();
-  for (const [x, y] of [[0, -def.r], [far - point, -def.r], [far, 0], [far - point, def.r], [0, def.r]]) ctx.lineTo(x, y);
-  ctx.fill();
-  ctx.restore();
+  const path = new Path2D(), cos = Math.cos(tip.angle), sin = Math.sin(tip.angle);
+  for (const [x, y] of [[0, -def.r], [far - point, -def.r], [far, 0], [far - point, def.r], [0, def.r]]) path.lineTo(a.x + x * cos - y * sin, a.y + x * sin + y * cos);
+  path.closePath();
+  return { path, stroke: 0, fill: true };
 }
 function drawTell(foe) {
   const { act, def } = foe;
   if (!hotOf(foe)) return;
+  tellInk = foe === tealTell ? COLOR.teal : COLOR.red;   // 내 머리에 닿은 예고 하나만 청록색
   const winding = act.phase === 'wind', full = winding ? Ease.cubicIn(clamp(act.t / def.wind[0], 0, 1)) : 1;   // 천천히 차다가 끝에서 확 몰아쳐, 다 차는 순간이 곧 때리는 순간입니다
   if (foe.type === 'gun') {                   // 총알은 줄 전체에 한꺼번에 닿으므로, 줄 전체가 함께 진해집니다. 둘레의 옅은 띠가 조여들어 줄과 하나가 되는 순간 쏩니다
     if (!winding) return;
@@ -661,7 +678,7 @@ function drawTell(foe) {
     return;
   }
   if (SWINGS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
-    const list = sweepOf(foe).filter(w => !(w.short < (def.bite === 'tip' ? 0.95 : 0.5)));
+    const list = swingList(foe);
     drawZone(list, def.r, 0.16);
     if (winding) drawZone(list.slice(0, Math.ceil(full * list.length)), def.r, 0.26);
     return;
@@ -671,6 +688,26 @@ function drawTell(foe) {
   const list = sweepOf(foe);
   drawZone(list, def.r, 0.16);
   if (winding) drawZone(list.slice(0, Math.ceil(full * list.length)), def.r, 0.26);
+  tellInk = COLOR.red;
+}
+const swingList = foe => sweepOf(foe).filter(w => !(w.short < (foe.def.bite === 'tip' ? 0.95 : 0.5)));
+function tellShape(foe) {                     // 그 적의 예고 전체(옅은 것)의 모양
+  const { def } = foe;
+  if (SWINGS[foe.style]) return zoneShape(swingList(foe), def.r);
+  if (def.arc) return fanShape(foe, 1);
+  if (foe.type === 'knife') return lineShape(foe, 1);
+  return zoneShape(sweepOf(foe), def.r);
+}
+function onMyHead(foe) {                      // 그 예고가 내 머리의 원과 겹치는지
+  const shape = tellShape(foe), head = headOf(fight.me);
+  if (!shape) return false;
+  if (shape.fill && tellProbe.isPointInPath(shape.path, head.x, head.y)) return true;
+  tellProbe.lineWidth = shape.stroke + HEAD_R * 2;
+  return tellProbe.isPointInStroke(shape.path, head.x, head.y);
+}
+function pickTeal(foes) {                     // 이미 청록색인 예고가 아직 머리에 닿아 있으면 그대로 두고, 아니면 닿은 것 하나를 고릅니다
+  const can = foe => foe.type !== 'gun' && fight.foes.includes(foe) && hotOf(foe) && onMyHead(foe);
+  if (!(tealTell && can(tealTell))) tealTell = foes.find(can) ?? null;
 }
 
 function drawGhost({ a, b, r, age }) {        // 지나온 자리에만 남는 잔상
@@ -876,7 +913,7 @@ function drawFight() {
   if (up && me.kick?.t < KICK.end) drawKick(me);          // 적의 몸 위, 내 몸 아래. 내 골반에서 이어져 나옵니다
   if (up) drawTorso(me);
   for (const foe of [...foes].sort((a, b) => !!hotOf(a) - !!hotOf(b))) drawArms(foe);   // 때리는 주먹이 위로 옵니다
-  if (up && RULES.guide) foes.forEach(drawTell);
+  if (up && RULES.guide) { pickTeal(foes); foes.forEach(drawTell); }
   fight.shots.forEach(drawShot);
   for (const o of fight.knives) if (o.hop) drawItem(o);   // 튀어 오는 총은 사람들 위로 보입니다
   drawFx();
