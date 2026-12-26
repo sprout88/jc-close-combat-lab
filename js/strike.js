@@ -11,16 +11,16 @@ const HEAVY = { snap: 26, reel: 0.5 };        // 맞은 머리가 뒤로 젖혀�
    wind 장전하는 시간, cock 그 가운데 주먹을 뒤로 빼는 몫(나머지는 멈칫), hit 지르는 시간, end 다 거두는 때, back 장전한 주먹의 자리(앞, 옆),
    reach 뻗는 거리, bow 지르는 길이 옆으로 휘는 폭(+는 쥔 손 쪽 바깥에서 들어옴, -는 안쪽에서), step 지르며 내딛는 거리 */
 const HEAVY_FORMS = [
-  { name: '곧은 스트레이트', wind: 0.3, cock: 1, hit: 0.09, end: 0.95, back: [-6, 26], reach: 80, bow: 0, step: 0 },
-  { name: '짧게 장전해 빠른 크로스', wind: 0.16, cock: 1, hit: 0.07, end: 0.75, back: [6, 22], reach: 82, bow: 0, step: 0 },
-  { name: '깊이 빼고 멈칫했다 지르기', wind: 0.42, cock: 0.6, hit: 0.08, end: 1, back: [-20, 30], reach: 84, bow: 0, step: 0 },
-  { name: '내딛으며 지르기', wind: 0.28, cock: 1, hit: 0.1, end: 0.95, back: [-4, 24], reach: 80, bow: 0, step: 24 },
-  { name: '체중 실어 깊게 내딛기', wind: 0.36, cock: 0.8, hit: 0.11, end: 1.05, back: [-16, 28], reach: 86, bow: 0, step: 34 },
-  { name: '바깥에서 휘어 들어오는 오버핸드', wind: 0.3, cock: 1, hit: 0.11, end: 0.95, back: [-8, 34], reach: 80, bow: 18, step: 6 },
-  { name: '짧은 훅', wind: 0.22, cock: 1, hit: 0.1, end: 0.85, back: [12, 40], reach: 70, bow: 30, step: 0 },
-  { name: '크게 휘두르는 헤이메이커', wind: 0.36, cock: 0.85, hit: 0.15, end: 1.1, back: [-14, 44], reach: 78, bow: 42, step: 12 },
-  { name: '아래에서 올려 치기', wind: 0.26, cock: 1, hit: 0.1, end: 0.9, back: [-10, 8], reach: 74, bow: -12, step: 8 },
-  { name: '등 뒤까지 젖혀 크게', wind: 0.45, cock: 0.75, hit: 0.1, end: 1.05, back: [-32, 20], reach: 86, bow: 6, step: 14 },
+  { name: '곧은 스트레이트', wind: 0.15, cock: 1, hit: 0.07, end: 0.53, back: [-6, 26], reach: 80, bow: 0, step: 0 },
+  { name: '짧게 장전해 빠른 크로스', wind: 0.08, cock: 1, hit: 0.06, end: 0.43, back: [6, 22], reach: 82, bow: 0, step: 0 },
+  { name: '깊이 빼고 멈칫했다 지르기', wind: 0.21, cock: 0.6, hit: 0.06, end: 0.55, back: [-20, 30], reach: 84, bow: 0, step: 0 },
+  { name: '내딛으며 지르기', wind: 0.14, cock: 1, hit: 0.08, end: 0.53, back: [-4, 24], reach: 80, bow: 0, step: 24 },
+  { name: '체중 실어 깊게 내딛기', wind: 0.18, cock: 0.8, hit: 0.09, end: 0.59, back: [-16, 28], reach: 86, bow: 0, step: 34 },
+  { name: '바깥에서 휘어 들어오는 오버핸드', wind: 0.15, cock: 1, hit: 0.09, end: 0.54, back: [-8, 34], reach: 80, bow: 18, step: 6 },
+  { name: '짧은 훅', wind: 0.11, cock: 1, hit: 0.08, end: 0.48, back: [12, 40], reach: 70, bow: 30, step: 0 },
+  { name: '크게 휘두르는 헤이메이커', wind: 0.18, cock: 0.85, hit: 0.12, end: 0.62, back: [-14, 44], reach: 78, bow: 42, step: 12 },
+  { name: '아래에서 올려 치기', wind: 0.13, cock: 1, hit: 0.08, end: 0.51, back: [-10, 8], reach: 74, bow: -12, step: 8 },
+  { name: '등 뒤까지 젖혀 크게', wind: 0.23, cock: 0.75, hit: 0.08, end: 0.59, back: [-32, 20], reach: 86, bow: 6, step: 14 },
 ];
 for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 장전, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
 const HEAVY_PICK = 0;
