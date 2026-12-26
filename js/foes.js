@@ -258,18 +258,23 @@ function landItem({ x, y, angle, spin = 0, tool, rounds }) {
 }
 
 /* ───────── 적의 움직임 ───────── */
-// 가는 길을 막은 적이 있으면 그 둘레로 돌아가는 방향. 한번 정한 쪽으로 끝까지 돕니다
-function around(foe, go, dt) {
-  const ahead = fight.foes.filter(o => o !== foe && dist(foe, o) < apart(foe, o) + 16 && Math.cos(aimAt(foe, o) - go) > 0.35).sort((a, b) => dist(foe, a) - dist(foe, b))[0];
-  if (!ahead) { foe.round = 0; foe.stuck = Math.max(0, foe.stuck - dt); return go; }
-  const to = aimAt(foe, ahead);
-  foe.round ||= Math.sin(go - to) < 0 ? -1 : 1;
-  foe.stuck += dt;
-  if (foe.stuck > 1.5) {                      // 둘러싸여 들어갈 틈이 없으면 다음 적에게 차례를 넘깁니다
-    Object.assign(foe, { stuck: 0, round: 0 });
-    if (foe.turn) Object.assign(foe, { turn: false, rest: 0.6 });
+/* 다른 적의 원(apart)을 피해 가는 걸음. 멈추거나 순간이동하지 않고, 원 가까이 오면 그쪽으로 가려던 만큼을 덜어 원 둘레를 따라 미끄러지듯 돌아가고(STEER.edge),
+   이미 원 안이면 제 걸음으로 걸어 나옵니다. 걸음의 빠르기는 늘 부드럽게 바뀌므로(vx, vy) 머뭇거리지 않습니다 */
+const STEER = { edge: 1.3 };                   // 원의 반지름의 몇 배부터 비켜 가기 시작하는지
+function steer(foe, x, y, walk) {             // 가려던 걸음(x, y)을 고친 것
+  for (const o of fight.foes) {
+    if (o === foe || gripped(o) || o.fly) continue;
+    const r = apart(foe, o), d = dist(foe, o);
+    if (d >= r * STEER.edge || d === 0) continue;
+    const ux = (o.x - foe.x) / d, uy = (o.y - foe.y) / d, w = clamp((r * STEER.edge - d) / (r * (STEER.edge - 1)), 0, 1), inward = x * ux + y * uy;
+    if (inward > 0) {                         // 그 적 쪽으로 가려던 만큼을 덜고, 덜어 낸 만큼 옆으로 돕니다
+      const side = Math.sign(x * uy - y * ux) || foe.hand;
+      x += (-ux * inward + side * -uy * inward * 0.6) * w;
+      y += (-uy * inward + side * ux * inward * 0.6) * w;
+    }
+    if (d < r) { const out = walk * Math.min(1, (r - d) / 24); x -= ux * out; y -= uy * out; }   // 원 안이면 걸어 나옵니다
   }
-  return to + foe.round * TAU / 4;
+  return [x, y];
 }
 const gripped = f => inHands(f) || fight.me.blow?.foe === f && !fight.me.blow.done;   // 내 손에 붙들렸거나 붙들리는 중인 적. 적끼리 떨어지기에서 빠집니다
 const crowded = foe => fight.foes.some(o => o !== foe && !gripped(o) && !o.fly && dist(foe, o) < apart(foe, o));   // 다른 적의 원을 침범했는지. 그러면 새 공격을 시작하지 않고 걸어 나갑니다
@@ -319,9 +324,9 @@ function fetchArm(foe, dt) {                  // 무기 쪽으로 달려가, 손
     Object.assign(foe, { goal: null, hand: lameOn(foe, 1) ? -1 : 1, vx: 0, vy: 0, round: 0, stuck: 0, rest: 0.3 + Math.random() * 0.5, act: { phase: 'pick', t: 0, item: goal, spot: vec(goal.x, goal.y), got: false } });
     return;
   }
-  const path = around(foe, to, dt), speed = far < SCOOP.near - 10 ? 0 : (foe.def.walk + 80) * pace;
-  foe.vx = mix(foe.vx, Math.cos(path) * speed, k);
-  foe.vy = mix(foe.vy, Math.sin(path) * speed, k);
+  const speed = far < SCOOP.near - 10 ? 0 : (foe.def.walk + 80) * pace, [x, y] = far < 120 ? [Math.cos(to) * speed, Math.sin(to) * speed] : steer(foe, Math.cos(to) * speed, Math.sin(to) * speed, 0);   // 가는 동안 다른 적의 원을 비켜 가고, 무기 가까이에서는 곧장 갑니다
+  foe.vx = mix(foe.vx, x, k);
+  foe.vy = mix(foe.vy, y, k);
   foe.x += foe.vx * dt;
   foe.y += foe.vy * dt;
 }
@@ -517,26 +522,17 @@ function moveFoe(foe, dt) {
     // 곧장 걸어와 서고, 한번 서면 내가 꽤 멀어질 때까지 그 자리를 지킵니다. 돌거나 물러나지 않습니다
     const want = foe.turn ? def.near - 12 : def.stay;
     if (far < want && (seen || !foe.turn)) foe.still = true; else if (foe.turn || far > want + 110) foe.still = false;
-    const path = foe.turn ? around(foe, to, dt) : to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 44 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
+    const path = to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 44 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
     const speed = foe.still || queued || !def.walk ? 0 : (def.walk + (foe.turn ? 80 : 0)) * pace;   // 앞에 선 사람이 있으면 그 뒤에 섭니다
-    const x = Math.cos(path), y = Math.sin(path);
-    const k = easeTo(dt, 8);
-    foe.vx = mix(foe.vx, x * speed, k);
-    foe.vy = mix(foe.vy, y * speed, k);
+    const [x, y] = steer(foe, Math.cos(path) * speed, Math.sin(path) * speed, (def.walk || SPREAD.speed) * pace), k = easeTo(dt, 8);
+    foe.vx = mix(foe.vx, x, k);
+    foe.vy = mix(foe.vy, y, k);
     foe.x += foe.vx * dt;
     foe.y += foe.vy * dt;
+    if (foe.turn && speed && Math.hypot(foe.vx, foe.vy) < 30) foe.stuck += dt; else foe.stuck = Math.max(0, foe.stuck - dt);
+    if (foe.stuck > 1.5) Object.assign(foe, { stuck: 0, turn: false, rest: 0.6 });   // 둘러싸여 들어갈 틈이 없으면 다음 적에게 차례를 넘깁니다
   }
-  if (!gripped(foe)) for (const o of fight.foes) if (o !== foe && !o.fly && !gripped(o)) stopAt(foe, was, o, apart(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다. 붙든 적은 서로 비키지 않고 지나갑니다
   keepHead(foe, vec(was.x + foe.lean.x * foe.size, was.y + foe.lean.y * foe.size), foeHead(foe), headOf(me), headRoom(foe));   // 몸은 나를 통과하고 머리만 막힙니다
-  if (!foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down && !foe.lodged) {   // 당기거나 공격하지 않을 때 다른 적의 원 안이면, 순간이동하지 않고 걸어서 빠져나옵니다. 맞아 비틀거리는 동안은 제자리입니다
-    let x = 0, y = 0;
-    for (const o of fight.foes) {
-      if (o === foe || gripped(o) || o.fly) continue;
-      const d = dist(foe, o), k = 1 - d / (SPREAD.far * (foe.size + o.size) / 2);
-      if (k > 0 && d > 0) { x += (foe.x - o.x) / d * k; y += (foe.y - o.y) / d * k; }
-    }
-    if (x || y) { Object.assign(foe, polar(foe, Math.atan2(y, x), (def.walk || SPREAD.speed) * pace * dt)); fence(foe); }   // 제 걸음 빠르기로 걸어 나옵니다
-  }
   { const gap = def.near - BACKOFF.near - dist(foe, me);   // 자기 무기 끝이 닿는 거리보다 가까우면 뒷걸음질로 그 거리까지 물러납니다. 공격 중이거나 내 손에 붙들렸거나 두 팔을 다친 적은 빼고
     if (gap > 0 && !foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down) {   // 맞아 비틀거리는 동안은 물러나지 않습니다
       Object.assign(foe, polar(foe, aimAt(me, foe), BACKOFF.speed * Math.min(1, gap / 30) * dt)); fence(foe); } }
