@@ -185,7 +185,7 @@ const ART_LAB = {};                           // 실험실의 무술 각본마�
 const labKey = m => `${m.group}|${m.name}`;
 const artRun = (group, name, how) => { ART_LAB[`${group}|${name}`] = how; const { tech, slow = 1, ease = null } = how; return [name, '', function* () { const [foe] = stage(null, [['fist', tech.d]]); yield* rest(12); startArt(tech, foe, lab.still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }]; };
 const EXPERIMENTS = {
-  ...Object.fromEntries(['타격', '잡기'].map(kind => [kind, MARTIAL.flatMap((tech, ti) => tech.kind === kind ? [artRun(kind, tech.name, { tech, ti })] : [])])),   // 적이 같이 움직이는지는 재생 막대의 '적 가만히'로, 느리게는 재생 빠르기로, 곡선은 트윈 칸에서 바꿉니다
+  ...Object.fromEntries(['타격', '잡기'].map(kind => [kind, MARTIAL.flatMap((tech, ti) => tech.kind === kind ? [artRun(kind, tech.ref ? `${tech.name} (${tech.ref})` : tech.name, { tech, ti })] : [])])),   // 적이 같이 움직이는지는 재생 막대의 '적 가만히'로, 느리게는 재생 빠르기로, 곡선은 트윈 칸에서 바꿉니다
 };
 const LAB_LIST = [[MOTIONS, 'game'], [EXPERIMENTS, 'test']].flatMap(([book, set]) => Object.entries(book).flatMap(([group, list]) => list.map(([name, keys, play, mirror = false]) => ({ set, group, name, keys, play, mirror }))));
 const inSet = () => LAB_LIST.flatMap((m, i) => m.set === lab.set ? [i] : []);
