@@ -9,13 +9,15 @@
    fx는 그 열쇠에서 나는 것('hit' 맞음, 'swing' 휙, 'slip' 스침, 'slam' 바닥에 쿵), down은 거기서 적이 쓰러져 끝나는 것입니다 */
 const PI = Math.PI;
 const MARTIAL = [
-  { name: '원투에 팔꿈치', d: 100, keys: [
-    { t: 0.06, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [80, -4], h: [14, 0] }, foe: { h: [-6, 4] } },
-    { t: 0.16, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: 'g', r: [82, 4], h: [16, -2], p: [6, 0] }, foe: { h: [-14, -6], p: [104, 0] } },
-    { t: 0.26, me: { r: [40, 6], p: [22, 0], h: [14, 0] } },
-    { t: 0.34, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [22, -20], a: -0.5, h: [24, -8], p: [32, 0] }, foe: { h: [-10, 18] } },
-    { t: 0.72, e: 'cubicIn', fx: 'slam', down: true, foe: { p: [120, 14], a: PI + 0.7, h: [-18, 22], r: [10, 40], l: [10, -40] } },
-    { t: 1, me: { r: 'g', a: 0, h: [10, 0], p: [24, 0] } },
+  { name: '원투에 팔꿈치', d: 100, keys: [   // 타격마다 앞에 짧은 장전을 두어 잽, 크로스, 팔꿈치가 한 대씩 보이게 합니다
+    { t: 0.1, e: 'cubicOut', me: { l: [18, -22], h: [8, 0] } },
+    { t: 0.15, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [80, -4], h: [14, 0] }, foe: { h: [-6, 4] } },
+    { t: 0.3, e: 'cubicOut', me: { l: 'g', r: [10, 24], a: -0.2, h: [10, 2] }, foe: { h: [-2, 2] } },
+    { t: 0.35, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [82, 4], a: 0.15, h: [16, -2], p: [6, 0] }, foe: { h: [-14, -6], p: [104, 0] } },
+    { t: 0.52, e: 'cubicOut', me: { r: [40, 6], a: 0.25, p: [22, 0], h: [14, 0] } },
+    { t: 0.58, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [22, -20], a: -0.5, h: [24, -8], p: [32, 0] }, foe: { h: [-10, 18] } },
+    { t: 0.96, e: 'cubicIn', fx: 'slam', down: true, foe: { p: [120, 14], a: PI + 0.7, h: [-18, 22], r: [10, 40], l: [10, -40] } },
+    { t: 1.24, me: { r: 'g', a: 0, h: [10, 0], p: [24, 0] } },
   ] },
   { name: '손목 잡아 팔 꺾어 엎기', d: 100, keys: [
     { t: 0.14, e: 'quadOut', fx: 'swing', me: { p: [4, -24], h: [8, -10], l: { on: 'r' } }, foe: { r: [62, 0], h: [16, 0] } },
