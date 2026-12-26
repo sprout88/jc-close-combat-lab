@@ -14,7 +14,7 @@ const goal = (key, label, is, need) => ({ key, label, is, need });
 const LESSONS = [
   { id: 'walk', part: '기본', title: '움직이기', text: '몸은 언제나 마우스 쪽을 봅니다. 주황색이 나입니다.', goals: [goal('WASD', '걷기', () => play.walked > 450, 1)] },
   { id: 'punch', part: '기본', title: '때리기', text: '마우스 쪽으로 주먹을 뻗습니다. 적의 머리에 닿아야 맞습니다. 머리의 검은 원이 남은 체력입니다.', foes: { fist: 1 }, calm: true, goals: [goal('클릭', '적 맞히기', () => play.struck)] },
-  { id: 'dodge', part: '기본', title: '비켜서기', text: '바닥에 붉은 자리가 차오르면 곧 그리로 공격이 옵니다. 옆이나 뒤로 벗어나세요. 가까이서 빗나가게 하면 적의 팔이 잠깐 파래집니다.', foes: { fist: 1 }, goals: [goal('WASD', '공격이 빗나가게 하기', missed)] },
+  { id: 'dodge', part: '기본', title: '비켜서기', text: '바닥에 붉은 자리가 차오르면 곧 그리로 공격이 옵니다. 옆이나 뒤로 벗어나세요. 가까이 있는 적 가운데 내 몸에서 가장 가까운 한 명의 팔은 늘 파랗게 노려집니다. Q, E, F는 그 적에게 합니다.', foes: { fist: 1 }, goals: [goal('WASD', '공격이 빗나가게 하기', missed)] },
   { id: 'shoo', part: '기본', title: '쫓아내기', text: '둘러싸이면 Q를 누르세요. 팔이 파랗지 않아도 됩니다. 앞쪽의 적들이 하던 공격을 거두고 물러납니다. 무기를 쥐었으면 휘저어 쫓습니다.', foes: { fist: 3 }, goals: [goal('Q', '적들을 물러나게 하기', () => !!(mine().kick || mine().swing) && fight.foes.some(f => f.scared > 0))] },
 
   { id: 'toss', part: '파란 팔', title: '업어치기', text: '파란 팔에 F를 누르면 맨손인 적을 업어 메칩니다. 한 번에 끝나지만, 메치는 동안 다른 적에게 맞을 수 있습니다.', foes: { fist: 2 }, goals: [goal('F', '파란 팔을 잡아 업어치기', () => !!mine().grab)] },

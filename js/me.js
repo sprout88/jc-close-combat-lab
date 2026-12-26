@@ -167,51 +167,27 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
   if (b.mode === 'sway') { counter(foe); return; }
   seize(foe, true);
 }
-const COUNTER = { time: 0.6 };                // 재장전하는 적의 팔이 파란 가장 짧은 시간
-function openUp(foe) {
-  Object.assign(foe, { open: COUNTER.time, openHand: foe.hand, kept: false });
-  sound.ready();
-}
-/* 저절로 열리는 팔: 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), RULES.gape가 지날 때까지 반격할 수 있습니다. 어느 적이든, 피 흘려 느려진 적도 같습니다. 팔을 거두는 시간(def.back)과는 따로입니다. 그동안 그 주먹에 손이 닿으면(reachR) 팔이 파래져서, 시간이 다 될 때까지 파랗습니다.
-   공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 열린 뒤에 거리 밖으로 나가면 기회가 끝나서, 다시 들어와도 열리지 않습니다(foe.left). 이미 손을 뻗었으면 끝까지 갑니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
-   ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
+/* 노리는 적: 반격 시간은 따로 없습니다. 내 몸에서 가장 가까운 적 하나(원 안, ringOf)의 팔이 늘 파랗게 노려지고, Q·E·F는 그 적에게 합니다.
+   붙들렸거나 날아가거나 쓰러진 적은 노리지 않고, 내 손이 바쁘면(붙들거나 메치는 중, 쓰러짐) 아무도 노리지 않습니다. 이미 손을 뻗은 적은 닿을 때까지 파랗습니다.
+   ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다 */
 const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
 const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   // 방금 다 뻗은 공격. hand는 때린 손
-function ripeness(foe) {                      // [지금 열리는지, 까닭]
-  const { me } = fight, { act, after } = foe, far = gapTo(foe), loading = false;   // 재장전하는 팔은 굽어 있어 열리지 않습니다
-  if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
-  if (foe.type === 'gun') {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
-    if (act?.phase === 'out') return [false, '쏘는 중'];
-    if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
-    if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
-    return [true, '겨눈 팔'];
-  }
-  if (act?.phase === 'wind') return [false, '당기는 중'];
-  if (act?.phase === 'out') return [false, '뻗는 중'];
-  if (foe.left) return [false, '원 밖으로 나가서 끝남'];
-  if (!loading) {
-    if (!after) return [false, '공격 전'];
-    if (after.struck) return [false, '내가 맞아서 반격 불가'];
-    if (after.opened !== undefined || after.t >= RULES.gape) return [false, '반격 시간 지남'];
-  }
-  if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
-  if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
-  return [true, '반격 가능'];
+const targetable = foe => !foe.caught && !foe.fly && !foe.down && !foe.dead && fight.foes.includes(foe) && gapTo(foe) < 0;
+function targetNow() {                        // 지금 노리는 적
+  const { me } = fight;
+  if (fight.lost || me.shield || holding()) return null;
+  return fight.foes.filter(targetable).sort((a, b) => dist(chestOf(me), foeHead(a)) - dist(chestOf(me), foeHead(b)))[0] ?? null;
 }
-function ripen(foe, dt) {
+function ripeness(foe) {                      // [지금 노리는지, 까닭]
+  if (targetNow() === foe) return [true, '노리는 중'];
+  if (foe.caught || foe.fly || foe.down) return [false, '붙들리거나 쓰러짐'];
+  const far = gapTo(foe);
+  return [false, far >= 0 ? `멀음 (${Math.floor(far) + 1} 더 가까이)` : '더 가까운 적이 있음'];
+}
+function ripen(foe) {
   if (foe.after && (foe.stun || foe.act && foe.act.phase !== 'back')) foe.after = null;
-  const { after } = foe, load = reloading(foe), now = load ? 'load' : after;
-  if (after) {
-    after.t += dt;
-    if (after.opened !== undefined && foe.open) after.shut = after.t;
-  }
-  if (foe.left && foe.left !== now) foe.left = null;   // 다음 공격이나 재장전에서는 다시 열립니다
-  if (foe.open && now && gapTo(foe) >= 0 && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
-  if (!ripeness(foe)[0]) return;
-  if (load || foe.type === 'gun') { if (!foe.open) openUp(foe); Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }   // 총 든 적은 닿아 있는 동안 계속 파랗고, 벗어나면 곧 꺼집니다
-  openUp(foe);
-  Object.assign(foe, { open: Math.max(0.02, RULES.gape - after.t), openHand: after.hand });
-  after.opened = after.shut = after.t;        // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
+  if (targetNow() === foe) { if (!foe.open) foe.kept = false; Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }
+  if (foe.open && fight.me.blow?.foe !== foe && !inHands(foe)) foe.open = 0;   // 노리지 않게 되면 바로 꺼집니다. 손을 뻗은 적만 닿을 때까지 둡니다
 }
 function keepOpen() {                         // 때리려고 누를 때 파랬던 팔은, 손이 닿을 때까지 파랗습니다. 한 번 파래질 때마다 한 번뿐이라 마구 눌러 늘릴 수는 없습니다
   for (const foe of fight.foes) if (foe.open && foe.open < 0.2 && !foe.kept) Object.assign(foe, { open: 0.2, kept: true });
