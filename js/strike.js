@@ -3,7 +3,7 @@
 /* ───────── 때리기 ─────────
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
-const BLOW = { hit: 0.09, end: 0.41 };   // 다 뻗는 때, 다 거두는 때(적의 주먹처럼 0.32초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
+const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
 const mouseAngle = () => aimAt(fight.me, mouseSpot());
 function strike() {
   const me = fight.me;
@@ -73,7 +73,7 @@ function curve(out, back, p) {                // 가는 길과 오는 길의 휘
 const bladeAngle = p => steelAngle(p) + curve('swing', 'slew', p);
 const outOf = b => b.t < BLOW.hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, BLOW.hit, BLOW.end)));
 // 팔이 파란 적이 있을 때 누르면, 거두던 손발을 기다리지 않고 반대쪽 손이 바로 나갑니다
-const grabNow = o => { const { queued } = fight.me; return o.done && [true, 'hand', 'kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };
+const grabNow = o => { const { queued } = fight.me; return o.done && ['kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };   // Q와 F만 거두기를 기다리지 않습니다. 이어 누른 잽은 다 거둔 뒤에 나갑니다
 function strikeOn(dt) {
   const me = fight.me, b = me.blow, before = b.p, { hit, end } = BLOW;
   b.t += dt;
