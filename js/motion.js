@@ -185,7 +185,7 @@ const MOTIONS = {
 const ART_LAB = {};                           // 실험실의 무술 각본마다 [묶음|이름] → 어느 기술을 몇 배 느리게, 어떤 곡선으로 하는지(트윈 칸이 씁니다)
 const labKey = m => `${m.group}|${m.name}`;
 const artRun = (group, name, how) => { ART_LAB[`${group}|${name}`] = how; const { tech, still = false, slow = 1, ease = null } = how; return [name, '', function* () { const [foe] = stage(null, [['fist', tech.d]]); yield* rest(12); startArt(tech, foe, still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }]; };
-const ART_WAYS = [['적 움직임', {}], ['적 가만히', { still: true }], ['느리게 · 원래 곡선', { slow: 2.5 }], ['느리게 · 모두 expoOut', { slow: 2.5, ease: 'expoOut' }], ['느리게 · 모두 리니어', { slow: 2.5, ease: 'line' }], ['느리게 · 모두 cubicInOut', { slow: 2.5, ease: 'cubicInOut' }]];
+const ART_WAYS = [['적 움직임', {}], ['적 가만히', { still: true }]];   // 느리게 보거나 곡선을 바꿔 보는 것은 재생 빠르기와 아래의 트윈 칸에서 합니다
 const EXPERIMENTS = {
   ...Object.fromEntries(MARTIAL.map((tech, ti) => { const group = `무술 · ${tech.name}`; return [group, ART_WAYS.map(([name, how]) => artRun(group, name, { tech, ti, ...how }))]; })),
   '흘려 막고 치기 · A:B (모두 리니어)': [[1, 8], [5, 5], [8, 1]].flatMap(([a, b]) => { const tech = parryRatio(a, b); return [false, true].map(still => artRun('흘려 막고 치기 · A:B (모두 리니어)', `${a}:${b} · 적 ${still ? '가만히' : '움직임'}`, { tech, still })); }),
@@ -325,7 +325,7 @@ for (const [book, set] of [[MOTIONS, 'game'], [EXPERIMENTS, 'test']]) Object.ent
   }));
   $('labList').append(box);
 });
-for (const [v, name] of [[1, '1배'], [0.5, '½'], [0.25, '¼'], [0.1, '⅒']]) {
+for (const [v, name] of [[2, '2배'], [1.5, '1.5배'], [1, '1배'], [0.5, '½'], [0.25, '¼'], [0.1, '⅒']]) {
   const b = Object.assign(document.createElement('button'), { textContent: name });
   b.dataset.v = v;
   b.addEventListener('click', () => { lab.speed = v; showLab(); });
@@ -443,7 +443,10 @@ function showTune() {
     labPick(lab.i, lab.play);
   });
   const top = Object.assign(document.createElement('div'), { className: 'row' });
-  top.append(title, ...(t.fixed ? [Object.assign(document.createElement('span'), { textContent: '보기만 합니다. 고치려면 원래 속도의 것을 고르세요' })] : [undo]));
+  const every = Object.assign(document.createElement('select'), { title: '모든 구간의 곡선을 한꺼번에 바꿉니다' });
+  every.append(Object.assign(document.createElement('option'), { value: '', textContent: '모든 구간 곡선…' }), ...Object.keys(Ease).map(k => Object.assign(document.createElement('option'), { value: k, textContent: `모두 ${k}` })));
+  every.addEventListener('change', () => { if (!every.value) return; for (const s of t.segs) setTweak(s.ease, every.value); labPick(lab.i, lab.play); });
+  top.append(title, ...(t.fixed ? [] : [every]), ...(t.fixed ? [Object.assign(document.createElement('span'), { textContent: '보기만 합니다. 고치려면 원래 속도의 것을 고르세요' })] : [undo]));
   const nums = Object.assign(document.createElement('div'), { className: 'row nums' });
   nums.append(...(t.nums ?? []).map(([label, id, step]) => field(label, id, step)));
   box.replaceChildren(top, bar, ...(t.nums ? [nums] : []));
