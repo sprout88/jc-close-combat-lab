@@ -79,7 +79,7 @@ const MOTIONS = {
     ['쓰러지기', '', foeHits('bat', SPAN.bat, { hp: 1 })],
     ['일본도에 쓰러지기', '', foeHits('katana', SPAN.katana, { hp: 1 })],
   ],
-  '무술': MARTIAL.flatMap(m => [[false, 1, '적 움직임'], [true, 1, '적 가만히'], [false, 2.5, '적 움직임, 2.5배 느리게']].map(([still, slow, how]) => [`테스트: ${m.name} (${how})`, '', function* () { const [foe] = stage(null, [['fist', m.d]]); yield* rest(12); startArt(m, foe, still, slow); yield* till(() => !fight.me.art, 600); yield* rest(24); }])),
+  '무술': MARTIAL.flatMap(m => [[false, 1, '적 움직임'], [true, 1, '적 가만히'], [false, 2.5, '느리게, 원래 곡선'], [false, 2.5, '느리게, 모두 expoOut', 'expoOut'], [false, 2.5, '느리게, 모두 리니어', 'line'], [false, 2.5, '느리게, 모두 cubicInOut', 'cubicInOut']].map(([still, slow, how, ease]) => [`테스트: ${m.name} (${how})`, '', function* () { const [foe] = stage(null, [['fist', m.d]]); yield* rest(12); startArt(m, foe, still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }])),
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
