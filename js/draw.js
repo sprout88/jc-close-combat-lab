@@ -705,6 +705,7 @@ function onMyHead(foe) {                      // 그 예고가 내 머리의 원
   tellProbe.lineWidth = shape.stroke + HEAD_R * 2;
   return tellProbe.isPointInStroke(shape.path, head.x, head.y);
 }
+const tealNow = () => tealTell && fight.foes.includes(tealTell) && hotOf(tealTell) && !tealTell.caught ? tealTell : null;   // E로 낚아챌 수 있는 청록색 예고의 적
 function pickTeal(foes) {                     // 이미 청록색인 예고가 아직 머리에 닿아 있으면 그대로 두고, 아니면 닿은 것 하나를 고릅니다
   const can = foe => foe.type !== 'gun' && fight.foes.includes(foe) && hotOf(foe) && onMyHead(foe);
   if (!(tealTell && can(tealTell))) tealTell = foes.find(can) ?? null;
@@ -913,7 +914,7 @@ function drawFight() {
   if (up && me.kick?.t < KICK.end) drawKick(me);          // 적의 몸 위, 내 몸 아래. 내 골반에서 이어져 나옵니다
   if (up) drawTorso(me);
   for (const foe of [...foes].sort((a, b) => !!hotOf(a) - !!hotOf(b))) drawArms(foe);   // 때리는 주먹이 위로 옵니다
-  if (up && RULES.guide) { pickTeal(foes); foes.forEach(drawTell); }
+  if (up && RULES.guide) foes.forEach(drawTell);
   fight.shots.forEach(drawShot);
   for (const o of fight.knives) if (o.hop) drawItem(o);   // 튀어 오는 총은 사람들 위로 보입니다
   drawFx();
@@ -989,7 +990,7 @@ const MAIMS = { dagger: '손목 긋기', katana: '손목 베기', bat: '손목 �
 function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때. F는 상대가 든 것에 따라 다릅니다
   const loot = armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
   return [plainMoves()[0], [MAIMS[fight.me.tool] ?? '팔 부러뜨리기', 'hot'],   // 클릭은 파란 팔이 있어도 그냥 때리기입니다
-    ['팔 꺾기', 'hot'], [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
+    tealNow() ? ['팔 꺾기', 'hot'] : plainMoves()[2], [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
 }
 function plainMoves() {
   const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);
@@ -1009,6 +1010,7 @@ function movesNow() {
   if (fight.lost) return [['다시 하기'], NONE, NONE, NONE];
   if (me.shield) return holdMoves(me.shield);
   const near = blueNear(), moves = near ? blueMoves(near) : plainMoves();
+  if (!near && tealNow()) moves[2] = ['팔 꺾기', 'hot'];   // 청록색 예고가 있으면 E는 팔 꺾기
   return me.stagger ? moves.map(([name]) => [name, 'off']) : moves;
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));

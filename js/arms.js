@@ -81,15 +81,15 @@ function useHand() {
   if (fight.lost || holding()) return;
   fight.on = true;
   if (me.shield) { const s = me.shield; if (!handsFull(s)) s.lock && !s.foe.dead ? s.t >= SHIELD.pull && toShield() : whirl(); return; }   // 팔을 꺾어 붙든 적은 방패로 돌려세우고, 방패는 휘돌려 던집니다. 꺾어 붙든 시체는 바로 던집니다
-  const blue = blueNear();                    // 파란 팔이 있으면 무엇을 쥐었든 던지지 않고 팔을 꺾어 붙듭니다
-  if (blue) {
+  const teal = tealNow();                     // 공격 예고가 내 머리에 닿아 청록색이면, 무엇을 쥐었든 던지지 않고 그 공격하는 팔을 낚아채 꺾어 붙듭니다. 파란 팔(반격)은 E로 붙들지 않습니다
+  if (teal) {
     letLoose();
     if (acting()) { me.queued = 'hand'; return; }
-    me.angle = aimAt(me, blue);
+    Object.assign(teal, { act: null, after: null, open: 0.5, openHand: teal.hand, swept: null });   // 뻗던 공격은 끊기고, 그 팔을 뻗은 채 낚아채입니다
+    me.angle = aimAt(me, teal);
     keepOpen();
-    if (armed(blue)) blue.openHand = blue.hand;
     me.hand = me.tool ? -1 : 1;
-    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', foe: blue, at: myFist(0) };
+    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', foe: teal, at: myFist(0), teal: true };
     sound.slip();
     return;
   }

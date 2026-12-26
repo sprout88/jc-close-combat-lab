@@ -19,7 +19,7 @@ const LESSONS = [
 
   { id: 'toss', part: '파란 팔', title: '업어치기', text: '파란 팔에 F를 누르면 맨손인 적을 업어 메칩니다. 한 번에 끝나지만, 메치는 동안 다른 적에게 맞을 수 있습니다.', foes: { fist: 2 }, goals: [goal('F', '파란 팔을 잡아 업어치기', () => !!mine().grab)] },
   { id: 'smash', part: '파란 팔', title: '팔 못 쓰게 하기', text: '파란 팔에 Q를 누르면 그 팔을 못 쓰게 만듭니다. 맨손은 팔을 꺾어 부러뜨리고, 몽둥이와 총은 손목을 때리고, 단검과 일본도는 손목을 그어 피를 흘리게 합니다. 다친 팔은 영영 못 쓰고, 두 팔을 다 다친 적은 그 자리에 서서 아무것도 못 합니다. 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다.', foes: { fist: 2 }, goals: [goal('Q', '파란 팔 부러뜨리기', () => mine().flow?.kind === 'crack')] },
-  { id: 'lock', part: '파란 팔', title: '팔 꺾기', text: '파란 팔에 E를 누르면 팔을 꺾어 붙듭니다. 붙든 채로 Q를 누르면 끝냅니다.', foes: { fist: 2 }, goals: [goal('E', '파란 팔 꺾기', locked), goal('Q', '붙든 적 끝내기', () => locked() && ending())] },
+  { id: 'lock', part: '파란 팔', title: '팔 꺾기', text: '공격 예고가 내 머리에 닿아 청록색이 되었을 때 E를 누르면, 그 팔을 낚아채 꺾어 붙듭니다. 파란 팔에는 E가 듣지 않습니다. 붙든 채로 Q를 누르면 끝냅니다.', foes: { fist: 2 }, goals: [goal('E', '청록색일 때 팔 꺾기', locked), goal('Q', '붙든 적 끝내기', () => locked() && ending())] },
   { id: 'lockfight', part: '파란 팔', title: '꺾은 채 싸우기', text: '팔을 꺾은 채로도 걷고 때릴 수 있습니다. 붙든 적을 끌고 다니며 공격을 피하고, 남은 손으로 나머지를 쓰러뜨리거나 밀어낸 뒤, 틈이 나면 Q로 붙든 적을 끝내세요. 한 대라도 맞으면 놓칩니다.', foes: { fist: 3 },
     goals: [goal('WASD', '꺾은 채 공격 피하기', () => locked() && missed()), goal('클릭', '꺾은 채 때리기', () => play.struck && !!clasp()?.jab), goal('Q', '붙든 적 마무리', () => locked() && ending())] },
   { id: 'shield', part: '파란 팔', title: '인간 방패', text: 'E로 팔을 꺾은 채 E를 한 번 더 누르면 적을 돌려세워 앞에 세웁니다. 무기를 든 적은 그 앞에서 머뭇거립니다. 오래 붙들면 뿌리치니, 그 전에 E를 또 눌러 던지거나 Q로 끝내세요.', foes: { fist: 2 },

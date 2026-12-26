@@ -120,6 +120,7 @@ function tickFight(dt) {
   scavenge();
   if (!fight.lost) direct(dt);
   for (const foe of [...fight.foes]) { moveFoe(foe, dt); dragArms(foe); }
+  pickTeal(fight.foes);                       // 예고를 그리지 않아도 청록색(E로 낚아챌 수 있는지)은 늘 정합니다
   spread();
   punchHit();
   jabHit();

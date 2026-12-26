@@ -160,7 +160,7 @@ function swayHit(b) {                         // 노린 팔을 쫓아갑니다(s
   foe.open = Math.max(foe.open, 0.1);
   me.angle = aimAt(me, foe);
   const chest = chestOf(me), gap = dist(chest, hand) - handR(foe) - reachR() + 2;
-  if (gap > 0 && b.mode === 'sway') {        // 팔이 닿을 때까지 끌어당깁니다. 누군가에 막혀도 잠깐 뒤에는 닿은 것으로 칩니다. 팔 꺾기(snatch)는 끌어당기지 않아 적의 머리가 그 자리에 있습니다
+  if (gap > 0 && (b.mode === 'sway' || b.teal)) {   // 청록색 예고에서 낚아챌 때도 끌어당깁니다        // 팔이 닿을 때까지 끌어당깁니다. 누군가에 막혀도 잠깐 뒤에는 닿은 것으로 칩니다. 팔 꺾기(snatch)는 끌어당기지 않아 적의 머리가 그 자리에 있습니다
     haul(foe, gap);
     if (gap > 15 && (b.steps = (b.steps ?? 0) + 1) < 14) return;
   }
