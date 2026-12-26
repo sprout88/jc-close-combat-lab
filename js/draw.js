@@ -938,13 +938,13 @@ function holdMoves(shield) {   // 적을 붙든 동안
   const end = foe.dead ? ['시체 치우기', busy ?? 'hot'] : [lock && tool === 'katana' ? '목 꿰뚫기' : FINISH.get(how), busy ?? (lock ? 'hot' : undefined)];
   const swap = tradable({ lock, foe }) && (armed(foe) ? lootName({ tool: foe.def.tool, rounds: foe.rounds }) : '');
   const give = swap === '' && `${lootName({ tool, rounds: fight.me.rounds })} 쥐여 주기`;   // 맨손인 적에게는 내 무기를 줍니다
-  return [hit, end, [lock && !foe.dead ? '방패로 세우기' : '휘돌려 던지기', busy], give ? [give, busy] : swap ? [tool ? `${withName(swap)} 맞바꾸기` : `${swap} 뺏기`, busy ?? 'hot'] : NONE];
+  return [hit, end, ['휘돌려 던지기', busy], give ? [give, busy] : swap ? [tool ? `${withName(swap)} 맞바꾸기` : `${swap} 뺏기`, busy ?? 'hot'] : NONE];
 }
 const MAIMS = { dagger: '손목 긋기', katana: '손목 베기', bat: '손목 치기', pistol: '손목 치기' };   // 파란 팔에 Q의 이름
 function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때. F는 상대가 든 것에 따라 다릅니다
   const loot = armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
   return [plainMoves()[0], [MAIMS[fight.me.tool] ?? '팔 부러뜨리기', 'hot'],   // 클릭은 파란 팔이 있어도 그냥 때리기입니다
-    ['팔 꺾기', 'hot'], [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
+    plainMoves()[2], [!loot ? '업어치기' : foe.type === 'gun' ? '총 뺏기' : `손목 꺾어 ${loot} 뺏기`, 'hot']];
 }
 function plainMoves() {
   const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);

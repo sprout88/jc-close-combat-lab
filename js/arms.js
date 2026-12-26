@@ -77,12 +77,13 @@ function layHands({ t, from, to, reach }, hands) {   // 오른손은 무기를 �
   return { [-1]: blend(offBody(me, reach[-1]), hands[-1], Ease.cubicOut(Math.min(1, t / 0.15))), 1: blend(at, hands[1], Ease.cubicInOut(span(t, LAY.down, LAY.end))) };
 }
 /* 스페이스: 바라보는 쪽(HUG.wide 안, HUG.far까지)에서 가장 가까운 적을 아무 조건 없이 껴안듯 잡아 팔을 꺾어 붙듭니다. 당기거나 뻗던 공격도 끊깁니다.
-   쓰러졌거나 날아가는 적은 잡지 않습니다. 아무도 없으면 그쪽으로 손만 뻗고 맙니다 */
+   쓰러졌거나 날아가는 적은 잡지 않습니다. 아무도 없으면 그쪽으로 손만 뻗고 맙니다. 팔을 꺾어 붙든 채 누르면 돌려세워 방패로 삼습니다. 잡기는 스페이스로만 합니다 */
 const HUG = { far: 140, wide: 0.7 };
 function hugGrab() {
   const { me } = fight;
-  if (fight.lost || holding() || me.shield) return;
+  if (fight.lost || holding()) return;
   fight.on = true;
+  if (me.shield) { const s = me.shield; if (s.lock && !s.foe.dead && !handsFull(s) && s.t >= SHIELD.pull) toShield(); return; }
   if (acting()) { me.queued = 'hug'; return; }
   const foe = fight.foes.filter(f => !f.caught && !f.fly && !f.down && !f.dead && dist(me, f) < HUG.far && Math.abs(bend(me.angle, aimAt(me, f))) < HUG.wide).sort((a, b) => dist(me, a) - dist(me, b))[0];
   letLoose();
@@ -98,20 +99,8 @@ function useHand() {
   const me = fight.me;
   if (fight.lost || holding()) return;
   fight.on = true;
-  if (me.shield) { const s = me.shield; if (!handsFull(s)) s.lock && !s.foe.dead ? s.t >= SHIELD.pull && toShield() : whirl(); return; }   // 팔을 꺾어 붙든 적은 방패로 돌려세우고, 방패는 휘돌려 던집니다. 꺾어 붙든 시체는 바로 던집니다
-  const blue = blueNear();                    // 파란 팔이 있으면 무엇을 쥐었든 던지지 않고 팔을 꺾어 붙듭니다
-  if (blue) {
-    letLoose();
-    if (acting()) { me.queued = 'hand'; return; }
-    me.angle = aimAt(me, blue);
-    keepOpen();
-    if (armed(blue)) blue.openHand = blue.hand;
-    me.hand = me.tool ? -1 : 1;
-    me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', foe: blue, at: myFist(0) };
-    sound.slip();
-    return;
-  }
-  if (!me.tool) return;                       // 파란 팔이 없으면 E는 쥔 무기를 던지는 것이고, 맨손이면 아무것도 하지 않습니다
+  if (me.shield) { const s = me.shield; if (!handsFull(s) && s.t >= SHIELD.pull) whirl(); return; }   // E는 언제나 던지기입니다. 붙든 적(꺾었든 방패든 시체든)은 휘돌려 던집니다. 잡기는 스페이스로만 합니다
+  if (!me.tool) return;                       // 쥔 무기를 던집니다. 맨손이면 아무것도 하지 않습니다
   if (acting()) { me.queued = 'hand'; return; }
   if (aiming()) me.angle = mouseAngle();
   keepOpen();
