@@ -5,14 +5,15 @@
    손은 [앞, 옆](자기 가슴에서), 'g'(막는 자리), { w: [x, y] }(바닥의 한 자리), { on: 'head' | 'chest' | 'r' | 'l', o: [x, y] }(상대의 그곳에 붙음) 가운데 하나입니다.
    still이면 적은 처음 자세 그대로 서 있고 쓰러지지 않습니다(foe와 down을 쓰지 않고, 맞으면 깜빡이기만 합니다). 동작 조절에는 두 가지가 짝으로 나옵니다.
    slow는 시간을 몇 배로 늘려 느리게 하는 것입니다(빠르기가 멋의 얼마인지 견주어 보려고). ease를 주면 모든 구간의 트윈을 그것 하나로 바꿉니다.
+   go는 그 구간이 시작될 때 나는 소리('swing' 휙)입니다. 주먹이 출발할 때 휙 하고, 닿을 때 fx로 퍽 합니다.
    fx는 그 열쇠에서 나는 것('hit' 맞음, 'swing' 휙, 'slip' 스침, 'slam' 바닥에 쿵), down은 거기서 적이 쓰러져 끝나는 것입니다 */
 const PI = Math.PI;
 const MARTIAL = [
   { name: '원투에 팔꿈치', d: 100, keys: [
-    { t: 0.06, e: 'expoOut', fx: 'hit', me: { l: [80, -4], h: [14, 0] }, foe: { h: [-6, 4] } },
-    { t: 0.16, e: 'expoOut', fx: 'hit', me: { l: 'g', r: [82, 4], h: [16, -2], p: [6, 0] }, foe: { h: [-14, -6], p: [104, 0] } },
+    { t: 0.06, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [80, -4], h: [14, 0] }, foe: { h: [-6, 4] } },
+    { t: 0.16, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: 'g', r: [82, 4], h: [16, -2], p: [6, 0] }, foe: { h: [-14, -6], p: [104, 0] } },
     { t: 0.26, me: { r: [40, 6], p: [22, 0], h: [14, 0] } },
-    { t: 0.34, e: 'expoOut', fx: 'hit', me: { r: [22, -20], a: -0.5, h: [24, -8], p: [32, 0] }, foe: { h: [-10, 18] } },
+    { t: 0.34, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [22, -20], a: -0.5, h: [24, -8], p: [32, 0] }, foe: { h: [-10, 18] } },
     { t: 0.72, e: 'cubicIn', fx: 'slam', down: true, foe: { p: [120, 14], a: PI + 0.7, h: [-18, 22], r: [10, 40], l: [10, -40] } },
     { t: 1, me: { r: 'g', a: 0, h: [10, 0], p: [24, 0] } },
   ] },
@@ -75,8 +76,10 @@ function startArt(tech, foe, still = false, slow = 1, ease = null) {
   me.art = { tech, still, keys: artFill(tech, still, slow, ease), t: 0, foe, o: vec(me.x, me.y), a: me.angle, fired: 1 };
   Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
   Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0 });
+  artGo(me.art.keys[1]);
   artPlace(me.art);
 }
+function artGo(k) { if (k?.go === 'swing') sound.swing(); }   // 구간이 시작될 때의 소리
 function artOn(dt) {                          // moveMe가 부릅니다. 기술을 하는 동안 나와 그 적은 이것만 따릅니다
   const s = fight.me.art, { keys, foe } = s;
   s.t += dt;
@@ -92,6 +95,7 @@ function artFx(s, k) {
   if (k.fx === 'swing') sound.swing();
   if (k.fx === 'slip') sound.slip();
   if (k.fx === 'slam' && !s.still) { sound.slam(); for (let i = 0; i < 10; i++) sparkAt(foe, i * TAU / 10, 2, COLOR.dead); }
+  artGo(s.keys[s.keys.indexOf(k) + 1]);
   if (k.down && !s.still && fight.foes.includes(foe)) drop(foe);
 }
 function artPlace(s) {                        // 지금 때의 두 사람의 발, 방향, 머리
