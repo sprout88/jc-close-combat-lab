@@ -76,6 +76,24 @@ function layHands({ t, from, to, reach }, hands) {   // 오른손은 무기를 �
   const { me } = fight, at = blend(from, to, Math.min(t, LAY.down) / DROP.knee);
   return { [-1]: blend(offBody(me, reach[-1]), hands[-1], Ease.cubicOut(Math.min(1, t / 0.15))), 1: blend(at, hands[1], Ease.cubicInOut(span(t, LAY.down, LAY.end))) };
 }
+/* 스페이스: 바라보는 쪽(HUG.wide 안, HUG.far까지)에서 가장 가까운 적을 아무 조건 없이 껴안듯 잡아 팔을 꺾어 붙듭니다. 당기거나 뻗던 공격도 끊깁니다.
+   쓰러졌거나 날아가는 적은 잡지 않습니다. 아무도 없으면 그쪽으로 손만 뻗고 맙니다 */
+const HUG = { far: 140, wide: 0.7 };
+function hugGrab() {
+  const { me } = fight;
+  if (fight.lost || holding() || me.shield) return;
+  fight.on = true;
+  if (acting()) { me.queued = 'hug'; return; }
+  const foe = fight.foes.filter(f => !f.caught && !f.fly && !f.down && !f.dead && dist(me, f) < HUG.far && Math.abs(bend(me.angle, aimAt(me, f))) < HUG.wide).sort((a, b) => dist(me, a) - dist(me, b))[0];
+  letLoose();
+  keepOpen();
+  me.hand = me.tool ? -1 : 1;
+  if (!foe) { me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'hug', foe: null, at: myFist(0) }; sound.slip(); return; }
+  Object.assign(foe, { act: null, after: null, open: 0.5, openHand: foe.hand, swept: null, stun: 0, shrug: 0 });   // 뻗던 공격은 끊기고, 그 팔을 낚아채입니다
+  me.angle = aimAt(me, foe);
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'snatch', foe, at: myFist(0), hug: true };
+  sound.slip();
+}
 function useHand() {
   const me = fight.me;
   if (fight.lost || holding()) return;

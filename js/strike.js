@@ -98,6 +98,7 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
   const { me } = fight, b = me.blow, n = 12;
   if (!b || b.done || b.was === undefined) return;
   if (b.mode === 'sway' || b.mode === 'snatch') { swayHit(b); return; }
+  if (b.mode === 'hug') { b.at = myFist(b.p); if (b.p >= 1) b.done = b.back = true; return; }   // 아무도 없는 데를 껴안듯 잡은 헛손질
   const now = myFist(b.p);
   for (let i = 1; i <= n; i++) {
     const at = lerp(b.at, now, i / n), cuts = f => me.tool === 'dagger' && touchesTool(foeHead(f), 'blade', at, bladeAngle(mix(b.was, b.p, i / n)), HELD_SCALE);
@@ -200,5 +201,5 @@ function next() {
   const { me } = fight, { queued } = me;
   me.queued = false;
   dropStub();                                 // 이어서 누른 것은 맨손으로 합니다
-  if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : typeof queued === 'string' ? pickUp(queued) : strike();
+  if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : queued === 'hug' ? hugGrab() : typeof queued === 'string' ? pickUp(queued) : strike();
 }

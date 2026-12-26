@@ -209,7 +209,7 @@ function labTick() {                          // 한 장면(1/60초)
   };
   if (lab.form) nextForm = () => fight.me.form = lab.form;
   try {
-    trigger.tap = trigger.kick = trigger.hand = trigger.pick = false;
+    trigger.tap = trigger.kick = trigger.hand = trigger.pick = trigger.hug = false;
     fight.away = false;
     if (!lab.over) lab.over = lab.script.next().done;
     const at = lab.look?.() ?? fight.foes[0] ?? polar(fight.me, fight.me.angle, 200);

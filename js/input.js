@@ -5,7 +5,7 @@ const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
 };
 const held = new Set();                       // 누르고 있는 이동 키
-const trigger = { tap: false, kick: false, hand: false, pick: false };   // 때리기, 발차기, 붙잡기와 던지기, 줍기와 내려놓기
+const trigger = { tap: false, kick: false, hand: false, pick: false, hug: false };   // 때리기, 발차기, 붙잡기와 던지기, 줍기와 내려놓기, 껴안듯 잡기(스페이스)
 const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false };   // 마우스의 자리(확대하지 않은 게임 단위)
 const aiming = () => !pointer.touch && pointer.seen;   // 마우스로 겨누는 중인지. 손가락으로 할 때는 가까운 적을 봅니다
 const mouseSpot = () => vec(pointer.at.x / fight.zoom + cam.x, pointer.at.y / fight.zoom + cam.y);   // 마우스가 가리키는 싸움터의 자리
@@ -21,7 +21,7 @@ function walking() {                          // 지금 걷는 방향. 길이는
 function release() {
   held.clear();
   trigger.tap = false;
-  trigger.kick = trigger.hand = trigger.pick = false;
+  trigger.kick = trigger.hand = trigger.pick = trigger.hug = false;
   stick.x = stick.y = 0;
   thumbs.walk = thumbs.hit = null;
 }
@@ -36,7 +36,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyE') trigger.hand = true;
   else if (e.code === 'KeyF') trigger.pick = true;
   else if (e.code === 'KeyR') again();
-  else if (e.code === 'Space') { if (goOn()) e.preventDefault(); }
+  else if (e.code === 'Space') { if (!goOn()) trigger.hug = true; e.preventDefault(); }   // 비운 방이나 쓰러진 뒤가 아니면 바라보는 쪽을 껴안듯 잡습니다
   else if (e.code === 'KeyG') setRule('guide', !RULES.guide);
   else if (e.code === 'KeyH') setRule('zone', !RULES.zone);
   else if (e.code === 'KeyV' && play.dev) setRule('debug', !RULES.debug);
