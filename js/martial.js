@@ -70,13 +70,6 @@ const MARTIAL = [
     { t: 0.62, e: 'cubicIn', fx: 'slam', down: true, me: { p: [-4, 0] }, foe: { p: [78, 0], h: [30, 0] } },
     { t: 0.9, me: { l: 'g', h: [10, 0] } },
   ] },
-  { name: '두 손 귀치기에 무릎', d: 100, keys: [
-    { t: 0.1, me: { r: [30, 44], l: [30, -44], h: [8, 0], p: [14, 0] } },
-    { t: 0.18, e: 'expoOut', fx: 'hit', me: { r: { on: 'head', o: [0, 14] }, l: { on: 'head', o: [0, -14] } }, foe: { h: [-6, 0], r: [30, 22], l: [30, -22] } },
-    { t: 0.3, me: { h: [6, 0] }, foe: { p: [90, 0], h: [24, 0] } },
-    { t: 0.38, e: 'expoOut', fx: 'hit', me: { p: [22, 0] }, foe: { h: [10, 0] } },
-    { t: 0.72, e: 'cubicIn', fx: 'slam', down: true, me: { r: 'g', l: 'g', h: [10, 0] }, foe: { p: [96, 28], a: PI - 1, h: [24, 0] } },
-  ] },
 ];
 function artFill(tech) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
   let prev = { t: 0, me: { p: [0, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
