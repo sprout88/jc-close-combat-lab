@@ -766,7 +766,7 @@ function drawJudge() {
   ctx.lineWidth = 2;
   for (const foe of foes) {
     const fist = fistOf(foe), near = gapTo(foe) < 0;
-    ctx.stroke(band(...armLine(foe), BAND));   // 그 적의 반격 띠. 내 가슴이 안에 들어야 합니다
+    ctx.stroke(band(...armLine(foe), bandOf(foe)));   // 그 적의 반격 띠. 내 가슴이 안에 들어야 합니다
     line(mine, fist, near ? COLOR.blue : COLOR.grey, 2);
     paint(ctx, disc(fist.x, fist.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
@@ -805,7 +805,7 @@ function drawReach() {
   ctx.save();
   ctx.lineWidth = 2;
   for (const [a, b, open, foe] of zones) {
-    const path = band(a, b, BAND);
+    const path = band(a, b, bandOf(foe));
     ctx.globalAlpha = open ? 0.12 : 0.05;
     ctx.fillStyle = openBase(foe);
     ctx.fill(path);                           // 테두리 없이 옅게 칠하기만 합니다
