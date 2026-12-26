@@ -237,7 +237,7 @@ $('copyTune').addEventListener('click', async () => {   // 코드의 처음 값�
   const text = JSON.stringify(tuned());
   try { await navigator.clipboard.writeText(text); put($('copyTune'), '복사했습니다'); setTimeout(() => put($('copyTune'), '지금 값 복사'), 1500); } catch { prompt('복사하세요', text); }
 });
-function setRule(id, on) { RULES[id] = $(id).checked = on; saveTune(); }   // 키로 켜고 끄는 것: G는 공격 예고, H는 반격 띠, V는 반격 판정, B는 거리 원
+function setRule(id, on) { RULES[id] = $(id).checked = on; saveTune(); }   // 키로 켜고 끄는 것: G는 공격 예고, H는 반격 원, V는 반격 판정, B는 거리 원
 for (const id of ['guide', 'zone', 'debug', 'spacing', 'immortal', 'endless']) $(id).addEventListener('change', e => { RULES[id] = e.target.checked; saveTune(); });
 
 /* ───────── 열고 닫기, 멈추기 ───────── */

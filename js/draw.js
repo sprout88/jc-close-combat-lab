@@ -766,7 +766,7 @@ function drawJudge() {
   ctx.lineWidth = 2;
   for (const foe of foes) {
     const fist = fistOf(foe), near = gapTo(foe) < 0;
-    ctx.stroke(band(...armLine(foe), bandOf(foe)));   // 그 적의 반격 띠. 내 가슴이 안에 들어야 합니다
+    { const head = foeHead(foe); ctx.stroke(disc(head.x, head.y, ringOf(foe))); }   // 그 적의 반격 원. 내 가슴이 안에 들어야 합니다
     line(mine, fist, near ? COLOR.blue : COLOR.grey, 2);
     paint(ctx, disc(fist.x, fist.y, 4), near ? COLOR.blue : COLOR.grey, 2);
   }
@@ -785,34 +785,26 @@ function drawJudge() {
   }
   ctx.restore();
 }
-/* 반격 띠: 공격을 다 뻗은 적의 팔을 따라(어깨에서 주먹까지) 띠가 생깁니다(armLine, BAND). 반격할 수 있는 동안(RULES.gape)만 있고, 내 가슴(작은 점)이 그 안에 들어가면 팔이 파래져 반격할 수 있습니다.
+/* 반격 원: 적의 머리를 가운데로 원이 생깁니다(ringOf). 반격할 수 있는 동안(RULES.gape)만 있고, 내 가슴(작은 점)이 그 안에 들어가면 팔이 파래져 반격할 수 있습니다.
    원 밖으로 멀어지거나 시간이 지나면 꺼집니다. 그 공격에 내가 맞았으면 생기지 않습니다. 총 든 적은 늘 겨누고 있어서, 가까이 가면 총 쥔 손 둘레에 늘 있습니다 */
-function counterZone(foe) {                   // [어깨, 주먹, 지금 반격할 수 있는지]. 띠가 없으면 null
+function counterZone(foe) {                   // 반격할 수 있는 적. 원이 없으면 null
   if (foe.caught || foe.fly || foe.down || foe.stun) return null;
-  const [a, b] = armLine(foe), open = foe.open > 0;
-  return open ? [a, b, open, foe] : null;   // 반격할 수 있을 때만 그립니다
-}
-function band(a, b, r) {                      // 두 점을 잇는, 양끝이 둥근 띠
-  const way = aimAt(a, b), path = new Path2D();
-  path.arc(b.x, b.y, r, way - TAU / 4, way + TAU / 4);
-  path.arc(a.x, a.y, r, way + TAU / 4, way + TAU * 3 / 4);
-  path.closePath();
-  return path;
+  return foe.open > 0 ? foe : null;           // 반격할 수 있을 때만 그립니다
 }
 function drawReach() {
   const zones = fight.foes.map(counterZone).filter(Boolean);
   if (!zones.length) return;
   ctx.save();
   ctx.lineWidth = 2;
-  for (const [a, b, open, foe] of zones) {
-    const path = band(a, b, bandOf(foe));
-    ctx.globalAlpha = open ? 0.12 : 0.05;
+  for (const foe of zones) {
+    const head = foeHead(foe), path = disc(head.x, head.y, ringOf(foe));
+    ctx.globalAlpha = 0.12;
     ctx.fillStyle = openBase(foe);
     ctx.fill(path);                           // 테두리 없이 옅게 칠하기만 합니다
   }
   ctx.globalAlpha = 0.8;
   const me = chestOf(fight.me);
-  paint(ctx, disc(me.x, me.y, 3.5), COLOR.blue, 0);   // 띠 안에 들어가야 하는 내 가슴
+  paint(ctx, disc(me.x, me.y, 3.5), COLOR.blue, 0);   // 원 안에 들어가야 하는 내 가슴
   ctx.restore();
 }
 let pickable = null;                          // 지금 F로 집을 수 있는 무기. 한 장면에 한 번만 찾습니다

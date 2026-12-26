@@ -121,13 +121,11 @@ const acting = () => { const { me } = fight; return !!(me.blow || me.hurl || me.
    옆으로 비키면 주먹이 곁에 남아 있지만, 뒤로 물러나면 거두는 주먹이 곧 멀어집니다. */
 const armSide = foe => foe.open ? foe.openHand : foe.after?.hand ?? foe.hand;   // 반격할 팔(빗나간 팔)의 쪽
 const fistOf = foe => armsOf(foe)[armSide(foe)].hand;
-/* 반격 띠: 빗나간 팔의 어깨에서 주먹까지를 따라, 양끝이 둥근 띠(폭 BAND의 두 배)가 깔립니다. 내 가슴이 그 띠 안에 있으면 그 팔을 잡을 수 있습니다.
-   팔 옆에 붙어 있으면 주먹 쪽이든 팔꿈치 쪽이든 되고, 팔에서 멀거나 주먹 앞 허공이면 안 됩니다. 길게 뻗는 무기일수록 띠도 깁니다 */
-const BAND = 60, GUN_BAND = 90;                 // GUN_BAND는 총 든 적의 겨눈 팔을 뺏을 수 있는(청록색) 띠의 폭
-const bandOf = foe => foe.type === 'gun' ? GUN_BAND : BAND;
-const armLine = foe => { const arm = armsOf(foe)[armSide(foe)]; return [arm.shoulder, arm.hand]; };
+/* 반격 원: 적의 머리를 가운데로 하는 원(반지름 RING, 총 든 적은 GUN_RING)입니다. 내 가슴이 그 원 안에 있으면 그 팔을 잡을 수 있습니다 */
+const RING = 140, GUN_RING = 160;
+const ringOf = foe => (foe.type === 'gun' ? GUN_RING : RING) * foe.size;
 const reachR = () => RULES.arm + FIST_R;
-const gapTo = foe => { const [a, b] = armLine(foe); return offLine(chestOf(fight.me), a, b) - bandOf(foe); };   // 내 가슴이 반격 띠 밖으로 벗어난 거리. 0보다 작으면 띠 안입니다
+const gapTo = foe => dist(chestOf(fight.me), foeHead(foe)) - ringOf(foe);   // 내 가슴이 반격 원 밖으로 벗어난 거리. 0보다 작으면 원 안입니다
 function blueNear(fits = () => true) {
   const head = headOf(fight.me), off = foe => dist(head, fistOf(foe)) - handR(foe);   // 마우스가 어디에 있든, 내 머리에서 가장 가까운 파란 손입니다
   return fight.foes.filter(f => f.open && !f.down && !f.fly && !f.caught && gapTo(f) < 0 && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
