@@ -254,12 +254,10 @@ function lockTurn(dt) {
   const off = bend(aimAt(me, foeHead(s.foe)), mouseAngle()), edge = s.foe.dead ? 0 : OWN.wide + LOCK_EDGE;
   if (Math.abs(off) > edge) me.angle = turnTo(me.angle, me.angle + off - Math.sign(off) * edge, easeTo(dt, LOCK_TURN));
 }
-const LOCKED = [111, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로). 잡은 순간의 머리 자리(place)가 없을 때만 씁니다
-function lockSpot(s) {                        // 팔을 꺾어 붙든 적의 발 자리. 머리는 잡은 순간 있던 곳(내 몸에서 본 place)에 그대로 두고, 몸이 쏠리는 만큼 발이 물러납니다. 끝낼 때만 끌려옵니다
-  const { me } = fight, { foe, lock: { side }, place } = s, pull = (s.how === slitOn ? slitBy() : SLUG).pull * yankOf(s.snap);
-  if (!place) return offBody(me, [LOCKED[0] - pull, LOCKED[1] * -side]);
-  const head = offBody(me, [place[0] - pull, place[1]]), lean = lockLean({ ...s, foe: { ...foe, angle: me.angle + Math.PI + 0.15 * side } });
-  return vec(head.x - lean.x * foe.size, head.y - lean.y * foe.size);
+const LOCKED = [111, 24];                     // 손목을 비틀어 붙든 적의 자리(내 팔이 쭉 펴질 만큼 앞으로, 팔이 지나가던 쪽 옆으로)
+function lockSpot(s) {                        // 팔을 꺾어 붙든 적의 발 자리. 어디서 잡았든 늘 이 자리로 끌려와서 내 팔이 늘어나지 않습니다. 끝낼 때는 조금 더 끌려옵니다
+  const { me } = fight, { lock: { side } } = s, pull = (s.how === slitOn ? slitBy() : SLUG).pull * yankOf(s.snap);
+  return offBody(me, [LOCKED[0] - pull, LOCKED[1] * -side]);
 }
 const lockOf = foe => { const s = fight.me.shield; return s?.lock && s.foe === foe ? s : null; };
 function lockHand(s) {                        // 비틀린 손의 자리. 부들부들 떨다가(빠져나가기 1초 전부터 점점 세게), 끝낼 때 내 옆구리 쪽으로 확 당겨집니다. 몸은 떨지 않고 이 팔만 떱니다
@@ -522,7 +520,7 @@ function seize(foe, lock = false) {           // lock이면 돌려세우는 대�
     Object.assign(me, { tool, rounds: rounds ?? 0, shot: null, raise: null });
   }
   Object.assign(foe, { ...HALT, open: 0, stun: 9, vx: 0, vy: 0, push: vec(0, 0), caught: true });
-  Object.assign(me, { blow: null, queued: false, shield: { t: 0, foe, from: vec(foe.x, foe.y), look: foe.angle, reach, lock: lock ? { side: foe.openHand, from, slant } : null, place: lock ? inBody(me, foeHead(foe)) : null } });   // place는 잡은 순간 적의 머리 자리. 팔을 꺾어도 머리는 거기 그대로입니다
+  Object.assign(me, { blow: null, queued: false, shield: { t: 0, foe, from: vec(foe.x, foe.y), look: foe.angle, reach, lock: lock ? { side: foe.openHand, from, slant } : null } });
   if (lock) { closeArms(); foe.held = from; }   // 업어치기처럼 한 번에 한 명만 상대합니다
   sound.land();
 }
