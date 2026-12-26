@@ -271,20 +271,8 @@ function around(foe, go, dt) {
   }
   return to + foe.round * TAU / 4;
 }
-// 그래도 겹친 적들을 떼어 놓습니다. 공격 중인 적은 표시한 자리가 어긋나지 않게 두고 다른 쪽이 비킵니다
 const gripped = f => inHands(f) || fight.me.blow?.foe === f && !fight.me.blow.done;   // 내 손에 붙들렸거나 붙들리는 중인 적. 적끼리 떨어지기에서 빠집니다
-function spread() {
-  const { foes } = fight;
-  foes.forEach((a, i) => foes.slice(i + 1).forEach(b => {
-    const over = apart(a, b) - dist(a, b);
-    if (over <= 0 || gripped(a) || gripped(b) || a.fly || b.fly) return;
-    const angle = aimAt(a, b), share = !!a.act === !!b.act ? 0.5 : a.act ? 0 : 1;
-    Object.assign(a, polar(a, angle + TAU / 2, over * share));
-    Object.assign(b, polar(b, angle, over * (1 - share)));
-    fence(a);
-    fence(b);
-  }));
-}
+const crowded = foe => fight.foes.some(o => o !== foe && !gripped(o) && !o.fly && dist(foe, o) < apart(foe, o));   // 다른 적의 원을 침범했는지. 그러면 새 공격을 시작하지 않고 걸어 나갑니다
 /* 적의 무기 줍기: 바닥에 떨어졌거나 쓰러진 사람에게 꽂힌 무기가 나보다 그 적에게 더 가까우면, 달려가 집습니다. 가는 동안 내가 더 가까워지면 그만둡니다.
    총 든 적은 줍지 않습니다. 장전된 총은 나머지가 모두 줍고(들고 있던 무기는 버립니다), 칼과 몽둥이는 빈손인 적만 줍습니다. 빈 총은 아무도 줍지 않습니다.
    무기 하나에는 가장 가까운 한 명만 갑니다. 집는 데 시간이 걸리고, 그동안(act의 'pick') 맞으면 쥐던 무기를 그 자리에 떨어뜨리고 뒤로 넘어집니다(fumble). */
@@ -521,7 +509,7 @@ function moveFoe(foe, dt) {
     foe.rest -= dt * pace;
     foe.angle = turnTo(foe.angle, foe.turn ? foresee(foe) : to, easeTo(dt, 8));
     const seen = lab.on || onScreen(foe, 20);   // 보이지 않는 곳에서는 공격하지 않고 더 다가옵니다
-    if (foe.turn && seen && far < def.near && !guarded() && !(foe.open && foe.type !== 'gun')) {   // 팔이 파란 적은 새 공격을 시작하지 않습니다. 늘 파란 총 든 적만 빼고
+    if (foe.turn && seen && far < def.near && !guarded() && !(foe.open && foe.type !== 'gun') && !crowded(foe)) {   // 다른 적의 원 안에서는 먼저 걸어 나옵니다   // 팔이 파란 적은 새 공격을 시작하지 않습니다. 늘 파란 총 든 적만 빼고
       foe.act = { phase: 'wind', t: 0, from: vec(foe.x, foe.y), ...(def.arc && { step: strideOf(foe) }) };
       foe.angle = foresee(foe);
       foe.slant = Math.atan2(HIP, far + 10);   // 허리에서 내 자리를 지나는 직선
@@ -540,14 +528,14 @@ function moveFoe(foe, dt) {
   }
   if (!gripped(foe)) for (const o of fight.foes) if (o !== foe && !o.fly && !gripped(o)) stopAt(foe, was, o, apart(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다. 붙든 적은 서로 비키지 않고 지나갑니다
   keepHead(foe, vec(was.x + foe.lean.x * foe.size, was.y + foe.lean.y * foe.size), foeHead(foe), headOf(me), headRoom(foe));   // 몸은 나를 통과하고 머리만 막힙니다
-  if (!foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down && !foe.lodged) {   // 가까이 있는 다른 적에게서 슬슬 떨어져, 서로 넓게 퍼집니다. 맞아 비틀거리는 동안은 제자리입니다
+  if (!foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down && !foe.lodged) {   // 당기거나 공격하지 않을 때 다른 적의 원 안이면, 순간이동하지 않고 걸어서 빠져나옵니다. 맞아 비틀거리는 동안은 제자리입니다
     let x = 0, y = 0;
     for (const o of fight.foes) {
       if (o === foe || gripped(o) || o.fly) continue;
       const d = dist(foe, o), k = 1 - d / (SPREAD.far * (foe.size + o.size) / 2);
       if (k > 0 && d > 0) { x += (foe.x - o.x) / d * k; y += (foe.y - o.y) / d * k; }
     }
-    if (x || y) { const n = Math.min(1, Math.hypot(x, y)); Object.assign(foe, polar(foe, Math.atan2(y, x), SPREAD.speed * n * dt)); fence(foe); }
+    if (x || y) { Object.assign(foe, polar(foe, Math.atan2(y, x), (def.walk || SPREAD.speed) * pace * dt)); fence(foe); }   // 제 걸음 빠르기로 걸어 나옵니다
   }
   { const gap = def.near - BACKOFF.near - dist(foe, me);   // 자기 무기 끝이 닿는 거리보다 가까우면 뒷걸음질로 그 거리까지 물러납니다. 공격 중이거나 내 손에 붙들렸거나 두 팔을 다친 적은 빼고
     if (gap > 0 && !foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down) {   // 맞아 비틀거리는 동안은 물러나지 않습니다
