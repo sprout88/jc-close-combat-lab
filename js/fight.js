@@ -20,7 +20,7 @@ const FOES = {
   katana: { name: '일본도', hp: 4, hurt: 2, daze: 0.4, walk: 120, ammo: 10, stay: 210, near: 165, step: 40, hold: 48, tool: 'katana', bite: 'tip', arc: 0.14, wind: [0.8, 'quadOut'], out: [0.15, 'cubicInOut'], back: [0.7, 'cubicInOut'], r: 2.6 },
   /* 겨눈 곧은 줄로 한 발씩 쏩니다. 쏘는 순간 바로 맞습니다. 적은 총탄이 떨어지지 않지만 clip발마다 reload초 동안 재장전합니다.
      ammo는 내가 뺏거나 주운 총에 든 총탄(나는 재장전하지 못합니다), track은 겨누는 동안 총구가 나를 따라오는 빠르기(0이면 처음 겨눈 방향에 굳음), lock은 쏘기 직전 총구가 멈추는 시간. 그 사이에 줄에서 벗어나면 삽니다 */
-  gun: { name: '권총', hp: 4, hurt: 2, daze: 0.4, walk: 110, ammo: 3, clip: 2, reload: 1.5, track: 14, lock: 0.4, stay: 240, near: 380, step: 0, tool: 'pistol', wind: [0.8, 'quadOut'], out: [0.1, 'expoOut'], back: [0.75, 'cubicInOut'], r: 1.5 },
+  gun: { name: '권총', hp: 4, hurt: 2, daze: 0.4, walk: 110, ammo: 3, clip: 2, reload: 1.5, track: 0, lock: 0.4, stay: 240, near: 380, step: 0, tool: 'pistol', wind: [0.8, 'quadOut'], out: [0.1, 'expoOut'], back: [0.75, 'cubicInOut'], r: 1.5 },
 };
 // 패널에서 고치는 값
 const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0 };   // 나올 적의 수

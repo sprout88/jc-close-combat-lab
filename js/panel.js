@@ -135,6 +135,14 @@ function loadTune() {
     kept.moved = 13;
   }
   if (!(kept.moved >= 14)) { if (kept.view) kept.view.zoom = fight.zoom; kept.moved = 14; }   // 확대의 처음 값을 0.8배로 바꾸면서, 저장된 값도 한 번 옮깁니다
+  if (!(kept.moved >= 15)) {                  // 일본도의 범위와 폭, 몽둥이의 폭을 줄이고 총이 겨누기 시작한 곳에 그대로 쏘게(따라오지 않게) 하면서, 손대지 않은 예전 처음 값만 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    const was = { katana: { near: 185, arc: 0.22 }, bat: { arc: 1.2 }, gun: { track: 14 } };
+    for (const own of [kept, base]) if (own) for (const [id, old] of Object.entries(was)) for (const [key, value] of Object.entries(old)) if (own[id]?.[key] === value) own[id][key] = FOES[id][key];
+    if (base) remember(BASE_KEY, JSON.stringify(base));
+    kept.moved = 15;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
