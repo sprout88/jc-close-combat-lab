@@ -659,7 +659,8 @@ function drawTell(foe) {
     const { b, angle } = aimed(foe), far = Math.hypot(HALL.w, HALL.h), line = to => [b, polar(b, angle, to)].map(p => ({ a: p, b: p }));
     const fill = Ease.cubicIn(clamp(act.t / (def.wind[0] - def.lock), 0, 1)), locked = fill >= 1;   // 다 찬 뒤에 벗어나면 삽니다
     drawZone(line(far), def.r, 0.16);
-    drawZone(line(Math.max(1, far * fill)), def.r, locked ? 0.6 : 0.3);
+    const head = headOf(fight.me), reach = Math.max(1, (head.x - b.x) * Math.cos(angle) + (head.y - b.y) * Math.sin(angle));   // 진한 줄은 내 머리(총이 가리키는 줄 위로 내린 자리)까지만 찹니다
+    drawZone(line(Math.max(1, reach * fill)), def.r, locked ? 0.6 : 0.3);
     return;
   }
   if (SWINGS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
