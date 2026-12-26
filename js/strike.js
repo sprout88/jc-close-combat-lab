@@ -4,7 +4,7 @@
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
-const BIG_PUNCH = { wind: 0.14, hit: 0.15, end: 0.85, reach: 118, back: [-20, 27] };   // 크게 내지르는 주먹(동작 보기의 시험판): 당기는 시간, 뻗는 시간, 다 거두는 때, 뻗는 거리, 당긴 자리(앞, 옆)
+const BIG_PUNCH = { wind: 0.24, hit: 0.15, end: 0.95, reach: 118, back: [-20, 27] };   // 크게 내지르는 주먹(동작 보기의 시험판): 당기는 시간, 뻗는 시간, 다 거두는 때, 뻗는 거리, 당긴 자리(앞, 옆)
 const blowTimes = b => b?.big ? { hit: BIG_PUNCH.wind + BIG_PUNCH.hit, end: BIG_PUNCH.end } : BLOW;
 const mouseAngle = () => aimAt(fight.me, mouseSpot());
 function strike() {
@@ -38,7 +38,7 @@ const CHAMBER = [4, 19];                      // 잽을 날리기 전에 주먹�
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
   const { hit, end } = blowTimes(blow), [ahead, aside] = blow?.big ? BIG_PUNCH.back : CHAMBER, chamber = beside(chest, me.angle, ahead, me.hand * aside);
-  const rest = !jab ? guard : blow.done ? lerp(chamber, guard, Ease.cubicInOut(span(blow.t, hit * 0.5, end))) : blow.big ? lerp(guard, chamber, Ease.quadOut(Math.min(1, blow.t / BIG_PUNCH.wind))) : chamber;   // 주먹은 뒤로 뺀 자리에서 나가고, 거둘 때는 막던 자리로 돌아옵니다
+  const rest = !jab ? guard : blow.done ? lerp(chamber, guard, Ease.cubicInOut(span(blow.t, hit * 0.5, end))) : blow.big ? lerp(guard, chamber, Ease.cubicInOut(Math.min(1, blow.t / (BIG_PUNCH.wind * 0.8)))) : chamber;   // 주먹은 뒤로 뺀 자리에서 나가고, 거둘 때는 막던 자리로 돌아옵니다
   const goal = blow?.body ?? (['sway', 'snatch'].includes(blow?.mode) ? armsOf(blow.foe)[blow.foe.openHand].hand : null);   // 집으려는 무기나 노리는 파란 팔
   const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : blow?.big ? BIG_PUNCH.reach : RULES.arm);
   return polar(lerp(rest, to, p), me.angle + TAU / 4, curve('bow', 'carry', p));
