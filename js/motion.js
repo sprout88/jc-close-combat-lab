@@ -96,7 +96,7 @@ const MOTIONS = {
     ['팔 꺾어 붙들기', '비켜선 뒤 E', answer(null, 'fist', 'hand', 60), MIRROR],
     ['붙든 채 세게 때리기', '비켜선 뒤 E → Q', answer(null, 'fist', 'hand', 30, 'kick', 2), MIRROR],
     ['붙든 채 앞 때리기', '비켜선 뒤 E → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 105, 1.1]]); yield* evade(foe); yield* push('hand', 28); lookAt(1.1); yield* push('tap', 35); }],
-    ['붙든 채 뒤로 휘두르기', '비켜선 뒤 E → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 120, 2.9]]); yield* evade(foe); yield* push('hand', 28); lookAt(2.9); yield* push('tap', 45); }],
+    ['붙든 채 뒤로 지르기', '비켜선 뒤 E → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 120, 2.9]]); yield* evade(foe); yield* push('hand', 28); lookAt(2.9); yield* push('tap', 45); }],
     ['붙든 적 때리기', '비켜선 뒤 E → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hand', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 24, 'tap', 30); }],
     ['시체 옆으로 치우기', '비켜선 뒤 E → 클릭 → Q', function* () { const [foe] = stage(null, [['fist', SPAN.fist, 0, { hp: 1 }], ['fist', 230, -2.4]]); yield* evade(foe); yield* push('hand', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 40); lookAt(-2.4); yield* push('kick', 60); }],
     ['방패의 옆머리 때리기', '비켜선 뒤 E → E → 클릭', answer(null, 'fist', 'hand', 30, 'hand', 32, 'tap', 28, 'tap', 30)],

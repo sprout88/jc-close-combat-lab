@@ -279,8 +279,8 @@ function lockLean({ foe, lock, t, snap = 0 }, struggle = 0) {   // 휘두른 쪽
   return beside(vec(0, 0), foe.angle, 26 + surge, lock.side * -4);
 }
 /* 붙든 채 때리기(클릭): 팔을 꺾어 붙든 동안 내 몸은 마우스 쪽으로 천천히 돌고(lockTurn), 남은 손으로 마우스 쪽을 때립니다.
-   앞은 곧게 지르고(JAB.wide보다 좁은 쪽), 옆과 뒤는 남은 손 쪽으로 팔을 크게 돌려 붕 휘두릅니다. 붙든 손 쪽 옆은 팔이 돌아갈 수 없어 가슴 앞을 가로질러 곧게 지릅니다.
-   그려진 주먹이 처음 닿은 머리에서 멈추고 한 대만큼 깎는 것은 잽과 같지만, 휘두른 주먹은 몸을 실어 더 멀리 닿고, 뻗던 공격까지 끊고 그 자리에 넘어뜨려서, 그 틈에 붙든 적을 끝낼 수 있습니다.
+   앞이든 옆이든 뒤든 곧게 지릅니다. 붙든 손 쪽 옆은 팔이 돌아갈 수 없어 가슴 앞을 가로질러 곧게 지릅니다.
+   어느 쪽이든 곧게 지르고, 그려진 주먹이 처음 닿은 머리에서 멈추고 한 대만큼 깎는 것은 잽과 같습니다. 넘어뜨리지 않습니다.
    칼을 쥐었으면 어느 쪽이든 곧게 찌릅니다. 처음 닿은 한 명만 맞고, 단검은 두 번, 일본도는 한 번에 쓰러뜨립니다. 겁을 주는 휘젓기는 방패(E)만의 것입니다.
    몽둥이를 쥐었으면 한 손으로 마우스 쪽을 후려쳐, 닿은 적을 모두 밀쳐 냅니다. 붙든 손 쪽으로는 가슴 앞을 가로질러 곧게 밀어 칩니다.
    마우스가 붙든 적 쪽이면(OWN.wide) 그 적을 때리거나 찌릅니다(own). 이때 내 머리는 움직이지 않습니다. 죽은 뒤에도 시체를 쥐고 있다가 Q로 옆에 치우거나 E로 던집니다(killHeld). */
@@ -296,7 +296,8 @@ function jab() {
   const { me } = fight, s = me.shield, { side } = s.lock;
   if (s.jab) { s.jab.again = true; return; }
   const { way, round, own } = towards(side);
-  s.jab = { t: 0, p: 0, far: 1, way, round, side, own, swing: !own && !edged() && (me.tool === 'bat' || round > JAB.wide) && round < JAB.most, hit: [], done: false, again: false, tool: broken() ? 'dagger' : me.tool };   // tool은 찌르는 법. 부러진 일본도는 단검처럼 찌릅니다
+  s.jab = { t: 0, p: 0, far: 1, way, round, side, own, swing: false,   // 어느 쪽이든 휘두르지 않고 곧게 지릅니다
+    hit: [], done: false, again: false, tool: broken() ? 'dagger' : me.tool };   // tool은 찌르는 법. 부러진 일본도는 단검처럼 찌릅니다
   s.jab.at = jabFist(s.jab, 0);
   me.tool === 'katana' ? sound.slash() : edged() ? sound.swing() : s.jab.swing || me.tool === 'bat' ? sound.heave() : sound.punch();
 }
@@ -357,13 +358,7 @@ function jabHit() {                           // 모두 움직인 뒤에, 주먹
     else Object.assign(j, { done: true, far: p, t: Math.max(j.t, jabTime(j).hit) });
     foe.open = 0;
     if (tool) { gash(foe, angle, SWING.slice.push); continue; }
-    land(foe, angle);
-    const left = fight.foes.includes(foe);
-    if (j.swing) {
-      sound.counter();
-      sparkAt(foeHead(foe), angle, 9, COLOR.ink);
-      if (left) { Object.assign(foe, { stun: Math.max(KICK.stun, foe.def.daze), ...HALT, still: false, vx: 0, vy: 0 }); topple(foe, angle); }
-    }
+    land(foe, angle);                         // 잽처럼 한 대만 깎고, 넘어뜨리지 않습니다
     return;
   }
   j.was = j.p;
