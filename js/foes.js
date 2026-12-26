@@ -22,7 +22,6 @@ const KENDO = { rest: 0.1, high: 18, back: -0.8, fall: 0.35 };   // 겨눌 때 �
 function weaponOf(foe, v = pullOf(foe)) {
   const { def } = foe, hub = polar(foe, foe.angle, 8);
   if (SWINGS[foe.style]) return formOf(foe, v, hub);   // 동작 보기에서 시험하는 휘두르는 법
-  if (foe.style === 'big') return bigFistOf(foe, v);
   if (def.tool === 'katana') return katanaOf(foe, v, hub);
   if (def.arc) return batOf(foe, v, hub);
   if (foe.type === 'gun') return pistolOf(foe, v, hub);
@@ -56,13 +55,6 @@ const SWINGS = {
   yoko: { wind: { aim: 1, far: 30, turn: 1.3, short: 0.85 },       // 일본도 옆으로 베기: 쥔 손 쪽으로 눕혀 당겼다가 옆으로 크게 벱니다
     out: (k, def) => ({ aim: mix(1, -0.6, k), far: mix(30, def.hold, Math.min(1, 2 * k)), turn: mix(1.3, -0.9, k), short: mix(0.85, 1, Math.min(1, 3 * k)) }) },
 };
-/* 크게 내지르는 주먹(시험판): 어깨 뒤로 깊이 당겼다가, 몸 가운데로 모으며 평소보다 멀리 곧게 내지릅니다 */
-const BIG_FIST = { back: -26, reach: 150, side: 30 };   // 다 당겼을 때 앞뒤 자리, 다 뻗은 거리, 당긴 주먹이 옆으로 벌어진 정도
-function bigFistOf(foe, v) {
-  const { back, reach, side } = BIG_FIST, far = v < 0 ? mix(33, back, Ease.quadOut(-v)) : mix(33, reach, v), wide = foe.hand * (v < 0 ? mix(15, side, -v) : mix(15, 0, v));
-  const a = beside(chestOf(foe), foe.angle, far, wide);
-  return { a, b: a, angle: foe.angle };
-}
 function formOf(foe, v, hub) {
   const { def } = foe, form = SWINGS[foe.style], rest = form.rest ?? FORM_REST[def.tool], mixed = (a, b, k) => Object.fromEntries(Object.keys(a).map(key => [key, mix(a[key], b[key], k)]));
   const p = foe.act?.phase === 'out' ? form.out((v + 1) / 2, def) : v < 0 ? mixed(rest, form.wind, -v) : mixed(rest, form.out(1, def), v);
