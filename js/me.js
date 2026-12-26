@@ -71,7 +71,7 @@ function moveMe(dt) {
   me.flash = Math.max(0, me.flash - dt);
   me.steady = Math.max(0, me.steady - dt);
   me.up = Math.max(0, me.up - dt / LOWER);
-  if (fight.lost) return;
+  if (fight.lost) { artStop(); return; }
   if (me.art) { artOn(dt); return; }          // 무술 시험판을 하는 동안은 그 각본만 따릅니다
   if (me.wound) bleed(me, dt);
   if (woundOn(me, dt)) return;

@@ -35,14 +35,15 @@ const MARTIAL = [
   ] },
 ];
 for (const m of MARTIAL) for (const k of m.keys) k.e ??= 'cubicInOut';   // 트윈을 적지 않은 구간은 cubicInOut입니다. 동작 실험실에서 고칩니다
-function artFill(tech, still, slow = 1, ease = null) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
-  let prev = { t: 0, me: { p: [0, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
-  return [prev, ...tech.keys.map(k => prev = { ...k, t: k.t * slow, e: ease ?? k.e, me: { ...prev.me, ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
+function artFill(tech, still, slow = 1, ease = null, from = 0) {   // from은 처음에 내가 서 있던 앞뒤 자리. 0이 아니면 첫 구간 동안 제자리(0)로 파고듭니다                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
+  let prev = { t: 0, me: { p: [from, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
+  return [prev, ...tech.keys.map((k, i) => prev = { ...k, t: k.t * slow, e: ease ?? k.e, me: { ...prev.me, ...(from && !i && { p: [0, 0] }), ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
 }
 const artWorld = (s, [x, y]) => beside(s.o, s.a, x, y);
-function startArt(tech, foe, still = false, slow = 1, ease = null) {
-  const { me } = fight;
-  me.art = { tech, still, keys: artFill(tech, still, slow, ease), t: 0, foe, o: vec(me.x, me.y), a: me.angle, fired: 1 };
+function startArt(tech, foe, still = false, slow = 1, ease = null, game = false) {   // game이면 실제 게임: 적이 선 자리를 그대로 쓰고, 맞을 때마다 하나씩 깎이며, 죽어야 쓰러집니다
+  const { me } = fight, a = game ? aimAt(me, foe) : me.angle, o = game ? polar(foe, a, -tech.d) : vec(me.x, me.y), from = game ? tech.d - dist(me, foe) : 0;
+  if (game) fumble(foe);                      // 무기를 줍던 적은 놓칩니다
+  me.art = { tech, still, game, keys: artFill(tech, still, slow, ease, from), t: 0, foe, o, a, fired: 1 };
   Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
   Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0 });
   artGo(me.art.keys[1]);
@@ -57,15 +58,37 @@ function artOn(dt) {                          // moveMe가 부릅니다. 기술�
   artPlace(s);
   if (s.t < keys.at(-1).t) return;
   fight.me.art = foe.art = null;
+  if (s.game && fight.foes.includes(foe)) Object.assign(foe, { act: null, stun: foe.def.daze, rest: 0.4, turn: false, vx: 0, vy: 0 });   // 버틴 적은 비틀거리다 다시 덤빕니다
+}
+function artStop() {                          // 기술을 하다 내가 쓰러지면 그 자리에서 놓습니다
+  const s = fight.me.art;
+  if (!s) return;
+  s.foe.art = fight.me.art = null;
+}
+/* 실제 게임의 맨손 클릭: 마우스 쪽 앞에 적이 있으면 원투에 팔꿈치를 넣습니다. 멀면 그만큼 파고들며 잽을 준비합니다.
+   한 대마다 하나씩 깎고, 그동안 그 적은 내 각본대로만 움직입니다. 다른 적은 평소처럼 덤빕니다. 마지막 팔꿈치까지 버티면 비틀거리다 다시 덤빕니다 */
+const ART_GAME = { name: '원투에 팔꿈치', reach: 150, cone: 0.7 };   // 쓰는 기술, 닿는 거리(몸끼리), 마우스 쪽에서 벌어진 각도
+function artPrey() {
+  const { me } = fight, way = aiming() ? mouseAngle() : me.angle;
+  return fight.foes.filter(f => !f.dead && !f.down && !f.caught && !f.fly && !f.art && dist(me, f) <= ART_GAME.reach && Math.abs(bend(way, aimAt(me, f))) < ART_GAME.cone)
+    .sort((a, b) => dist(me, a) - dist(me, b))[0];
+}
+function artStrike() {                        // strike가 부릅니다. 기술을 시작했으면 true
+  const foe = artPrey(), tech = MARTIAL.find(m => m.name === ART_GAME.name);
+  if (!foe || !tech) return false;
+  startArt(tech, foe, false, 1, null, true);
+  return true;
 }
 function artFx(s, k) {
   const { foe } = s;
+  if (k.fx === 'hit' && s.game) foe.hp -= 1;
   if (k.fx === 'hit') { foe.flash = 0.12; sparkAt(headOf(foe), aimAt(fight.me, foe), 7, COLOR.ink); sound.land(); }
   if (k.fx === 'swing') sound.swing();
   if (k.fx === 'slip') sound.slip();
-  if (k.fx === 'slam' && !s.still) { sound.slam(); for (let i = 0; i < 10; i++) sparkAt(foe, i * TAU / 10, 2, COLOR.dead); }
+  const falls = !s.still && (!s.game || foe.hp <= 0);   // 게임에서는 죽어야 쓰러집니다
+  if (k.fx === 'slam' && falls) { sound.slam(); for (let i = 0; i < 10; i++) sparkAt(foe, i * TAU / 10, 2, COLOR.dead); }
   artGo(s.keys[s.keys.indexOf(k) + 1]);
-  if (k.down && !s.still && fight.foes.includes(foe)) drop(foe);
+  if (k.down && falls && fight.foes.includes(foe)) drop(foe);
 }
 function artPlace(s) {                        // 지금 때의 두 사람의 발, 방향, 머리
   const { keys, t } = s, i = Math.max(0, keys.findLastIndex(k => k.t <= t)), k0 = keys[i], k1 = keys[Math.min(i + 1, keys.length - 1)];

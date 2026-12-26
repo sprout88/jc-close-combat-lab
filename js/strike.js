@@ -61,6 +61,7 @@ function strike() {
   if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 하나 깎고 피를 흘리게 합니다
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
+  if (artStrike()) return;                    // 앞에 적이 있으면 원투에 팔꿈치(martial.js)
   throwHeavy(0);                              // 맨손의 클릭은 세게 치기입니다. 주먹을 뺐다가 빡 지르고, 맞은 적은 머리가 젖혀집니다(knockBack)
 }
 function throwHeavy(chain) {                  // chain은 콤보에서 몇 번째 주먹인지(0이 첫 주먹). 이어 나가는 주먹은 두 손이 있던 자리에서 출발합니다
