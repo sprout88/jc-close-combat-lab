@@ -62,7 +62,7 @@ const answer = (tool, type, ...keys) => function* () {
 const act = (tool, foes, ...keys) => function* () { stage(tool, foes); yield* rest(12); yield* push(...keys); yield* rest(3); yield* till(idle); };
 /* 적의 공격을 그대로 맞거나 지켜보는 장면 */
 const foeHits = (type, far = SPAN[type], more) => function* () { const [foe] = stage(null, [[type, far]], more); yield* rest(8); yield* lunge(foe); yield* till(() => !foe.act); };
-const foeForm = (type, style) => function* () { const [foe] = stage(null, [[type, SPAN[type], 0, { style }]]); yield* rest(8); yield* lunge(foe); yield* till(() => !foe.act); };   // 휘두르는 법 시험판
+const foeForm = (type, style, far = SPAN[type]) => function* () { const [foe] = stage(null, [[type, far, 0, { style }]]); yield* rest(8); yield* lunge(foe); yield* till(() => !foe.act); };   // 휘두르는 법 시험판
 const stabWith = form => function* () { lab.form = form; stage('dagger', [['fist', 112, 0, { hp: 1 }]]); yield* rest(12); yield* push('tap', 3); yield* till(idle); };
 
 /* ───────── 동작 ─────────
@@ -172,6 +172,7 @@ const MOTIONS = {
     ['단검 찌르기', '', foeHits('knife')],
     ['몽둥이 휘두르기', '', foeHits('bat')],
     ['일본도 내려치기', '', foeHits('katana')],
+    ['주먹 크게 내지르기 (테스트)', '', foeForm('fist', 'big', 150)],
     ['몽둥이 내려치기 (테스트)', '', foeForm('bat', 'chop')],
     ['몽둥이 비스듬히 휘두르기 (테스트)', '', foeForm('bat', 'slant')],
     ['몽둥이 찌르기 (테스트)', '', foeForm('bat', 'poke')],
