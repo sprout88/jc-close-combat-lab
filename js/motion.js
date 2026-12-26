@@ -1,7 +1,7 @@
-// 동작 보기: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 봅니다
+// 동작 조절: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 보고, 동작에 쓰인 트윈(시간과 빠르기 곡선)을 고칩니다
 /* 따로 만든 그림이 아니라 게임을 그대로 돌립니다. 동작마다 상대를 세우고 정해진 때에 키를 대신 눌러 주는 각본(play)이 있을 뿐이라, 게임의 동작을 고치면 여기서도 함께 바뀝니다.
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
-const lab = { on: false, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, seed: 1, stand: [], look: null, missed: false, kept: null };
+const lab = { on: false, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, cast: [], seed: 1, stand: [], look: null, missed: false, kept: null };
 const LAB_TAIL = 50, LAB_MOST = 900;          // 각본이 끝난 뒤 더 보여 주는 장면 수, 가장 긴 장면 수
 const KEYCAPS = { tap: '클릭', kick: 'Q', hand: 'E', pick: 'F', hug: '스페이스' };
 
@@ -26,6 +26,7 @@ function stage(tool, foes = [], more = {}) {  // 나는 가운데에서 오른�
   for (const [type, far, way = 0, change] of foes) {
     placeFoe(type);
     const foe = fight.foes.at(-1);
+    lab.cast.push(type);
     Object.assign(foe, polar(me, way, far), { angle: way + Math.PI, lean: polar(vec(0, 0), way + Math.PI, type === 'gun' ? 6 : 10), level: 0, rest: 99, hp: 8, full: 8, ...change });
     lab.stand.push({ foe, x: foe.x, y: foe.y });
   }
@@ -197,7 +198,7 @@ function labReset() {
   Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0 });
   follow();
   release();
-  Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, heavy: null, missed: false, over: false });
+  Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, heavy: null, cast: [], missed: false, over: false });
   Object.assign(pointer, { seen: true, inside: false, touch: false });
   lab.script = LAB_LIST[lab.i].play();
 }
@@ -235,13 +236,14 @@ function labSeek(n) {
 }
 function labPick(i, play = true) {
   lab.i = (i + LAB_LIST.length) % LAB_LIST.length;
-  let tail = 0, marks = [];
+  let tail = 0, marks = [], cast = [];
   labQuiet(() => {                            // 먼저 끝까지 돌려 길이와 키를 누르는 때를 알아냅니다
     labReset();
     while (tail < LAB_TAIL && lab.n < LAB_MOST) { labTick(); if (lab.over) tail++; }
     marks = lab.marks;
+    cast = lab.cast;
   });
-  Object.assign(lab, { end: lab.n, all: marks, play });
+  Object.assign(lab, { end: lab.n, all: marks, who: cast, play });
   labSeek(0);
   showLab();
 }
@@ -274,11 +276,12 @@ function showLab() {
   $('labMarks').replaceChildren(...lab.all.map(({ n, key }) => Object.assign(document.createElement('span'), { textContent: key, style: `left:${n / lab.end * 100}%` })));
   [...$('labMarks').children].forEach((el, i) => { el.dataset.n = lab.all[i].n; });
   $('labLeft').parentElement.hidden = !m.mirror;
+  showTune();
   for (const b of $('labList').querySelectorAll('button')) { const on = +b.dataset.i === lab.i; b.ariaPressed = String(on); if (on) b.scrollIntoView({ block: 'nearest' }); }
   for (const b of $('labSpeed').children) b.ariaPressed = String(+b.dataset.v === lab.speed);
   put($('labZoom').querySelector('b'), `${lab.zoom.toFixed(1)}배`);
 }
-function setLab(on) {                         // 동작 보기를 켜고 끕니다. 메뉴(setMode)가 부르고, 끈 뒤의 판도 거기서 새로 시작합니다
+function setLab(on) {                         // 동작 조절를 켜고 끕니다. 메뉴(setMode)가 부르고, 끈 뒤의 판도 거기서 새로 시작합니다
   if (on === lab.on) return;
   if (on) {
     lab.kept = { ...RULES };
@@ -319,7 +322,7 @@ $('labChain').addEventListener('change', () => { lab.chain = $('labChain').check
 $('labZoom').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { lab.zoom = clamp(+(lab.zoom + (i ? 0.2 : -0.2)).toFixed(1), 0.6, 2.4); fight.zoom = lab.zoom; labPick(lab.i, lab.play); }));
 // 랩에서는 게임의 키와 클릭이 듣지 않고, 재생을 다룹니다
 addEventListener('keydown', e => {
-  if (!lab.on || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!lab.on || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('#labTune')) return;   // 트윈을 고치는 칸에서는 키가 그 칸의 것입니다
   if (['KeyM', 'KeyI', 'Tab', 'Enter'].includes(e.code)) return;
   e.stopImmediatePropagation();
   const does = { Space: labToggle, ArrowLeft: () => labStep(e.shiftKey ? -10 : -1), ArrowRight: () => labStep(e.shiftKey ? 10 : 1), ArrowUp: () => labPick(lab.i - 1), ArrowDown: () => labPick(lab.i + 1), KeyR: () => labPick(lab.i), Escape: () => setMode('lab') }[e.code];
@@ -331,5 +334,88 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup']) addEventListener
   if (!lab.on) return;
   e.stopImmediatePropagation();
   if (type === 'pointerdown') wakeAudio();
+  if (e.target.closest?.('#labTune')) return;
   if (type === 'pointerdown' && e.target === canvas && !e.button) labToggle();
 }, true);
+
+/* ───────── 트윈 고치기 ─────────
+   지금 동작에 쓰인 트윈을 구간(시간과 빠르기 곡선)으로 보여 주고 고칩니다. 고치면 곧바로 처음부터 다시 돌립니다.
+   맨손의 클릭은 세게 치기(HEAVY_FORMS), 적의 공격은 그 적의 당기기, 뻗기, 거두기(FOES)입니다.
+   적의 시간은 밸런스 조절과 같은 값이라 거기에 함께 남고, 곡선과 세게 치기의 값은 따로 남깁니다(TWEAK_KEY). */
+const TWEAK_KEY = 'jc-close-combat-lab.motion';
+const TWEAK_ROOTS = { heavy: HEAVY_FORMS, foe: FOES };
+const tweakPath = id => id.split('.').map(k => /^\d+$/.test(k) ? +k : k);
+const tweakBase = Object.fromEntries(Object.entries(TWEAK_ROOTS).map(([k, o]) => [k, structuredClone(o)]));
+let tweaks = {};
+try { tweaks = JSON.parse(recall(TWEAK_KEY)) ?? {}; } catch {}
+for (const [id, v] of Object.entries(tweaks)) { const [root, ...path] = tweakPath(id); try { if (path.length && read(TWEAK_ROOTS[root], path.slice(0, -1)) && read(TWEAK_ROOTS[root], path) !== undefined) write(TWEAK_ROOTS[root], path, v); } catch {} }
+const getTweak = id => { const [root, ...path] = tweakPath(id); return read(TWEAK_ROOTS[root], path); };
+const baseTweak = id => { const [root, ...path] = tweakPath(id); return read(tweakBase[root], path); };
+function setTweak(id, v, panel) {             // panel이면 밸런스 조절의 값이라 거기에 남깁니다
+  const [root, ...path] = tweakPath(id);
+  write(TWEAK_ROOTS[root], path, v);
+  if (panel) saveTune();
+  else { if (v === baseTweak(id)) delete tweaks[id]; else tweaks[id] = v; remember(TWEAK_KEY, JSON.stringify(tweaks)); }
+}
+const FOE_PHASES = [['당기기', 'wind'], ['뻗기', 'out'], ['거두기', 'back']];
+function tuneOf(m) {                          // 지금 동작의 트윈: 구간(segs)과 나머지 값(nums)
+  const n = /^세게 치기 (\d+):/.exec(m.name)?.[1], bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
+  if (n || bare) {
+    const i = n ? n - 1 : HEAVY_PICK, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
+    return { title: `세게 치기 ${i + 1}: ${f.name}`, segs: [
+      { name: '장전', time: at('wind'), ease: at('windEase') },
+      { name: '지르기', time: at('hit'), ease: at('hitEase') },
+      { name: '거두기', time: at('end'), ease: at('backEase'), rest: [at('wind'), at('hit')] },   // end는 거두기를 마치는 때라, 거두는 시간은 end에서 앞의 둘을 뺀 것입니다
+    ], nums: [['장전 중 뒤로 빼는 몫', at('cock'), 0.05], ['장전한 주먹 앞뒤', at('back.0'), 1], ['장전한 주먹 옆', at('back.1'), 1], ['뻗는 거리', at('reach'), 1], ['옆으로 휘는 폭', at('bow'), 1], ['내딛는 거리', at('step'), 1]] };
+  }
+  const type = lab.who?.[0];
+  if (!type || !FOES[type] || !/적|움직임/.test(m.group)) return null;
+  return { title: `${FOES[type].name}의 공격`, panel: true, segs: FOE_PHASES.filter(([, k]) => FOES[type][k]).map(([name, k]) => ({ name, time: `foe.${type}.${k}.0`, ease: `foe.${type}.${k}.1` })) };
+}
+function easeCurve(name) {                    // 곡선의 작은 그림
+  const pts = Array.from({ length: 21 }, (_, i) => { const t = i / 20; return `${(t * 40).toFixed(1)},${(28 - clamp(Ease[name](t), -0.2, 1.2) * 24).toFixed(1)}`; }).join(' ');
+  return `<svg viewBox="-2 -4 44 36" width="44" height="36" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+}
+function showTune() {
+  const box = $('labTune'), t = tuneOf(LAB_LIST[lab.i]);
+  box.hidden = !t;
+  if (!t) { box.replaceChildren(); return; }
+  const span = s => s.rest ? getTweak(s.time) - s.rest.reduce((sum, id) => sum + getTweak(id), 0) : getTweak(s.time), total = t.segs.reduce((sum, s) => sum + Math.max(0.01, span(s)), 0);
+  const field = (label, id, step, panel) => {
+    const input = Object.assign(document.createElement('input'), { type: 'number', step, value: +getTweak(id).toFixed(3), autocomplete: 'off' });
+    input.addEventListener('change', () => { const v = +input.value; if (Number.isFinite(v)) { setTweak(id, v, panel); labPick(lab.i, lab.play); } });
+    const l = Object.assign(document.createElement('label'), { textContent: label });
+    l.append(input);
+    return l;
+  };
+  const segs = t.segs.map(s => {
+    const el = Object.assign(document.createElement('div'), { className: 'seg' });
+    el.style.flexGrow = Math.max(0.01, span(s)) / total;
+    const time = Object.assign(document.createElement('input'), { type: 'number', step: 0.01, min: 0.01, value: +span(s).toFixed(3), autocomplete: 'off', title: '초' });
+    time.addEventListener('change', () => { const v = Math.max(0.01, +time.value); if (!Number.isFinite(v)) return; setTweak(s.time, s.rest ? v + s.rest.reduce((sum, id) => sum + getTweak(id), 0) : v, t.panel); labPick(lab.i, lab.play); });
+    const ease = document.createElement('select');
+    ease.append(...Object.keys(Ease).map(k => Object.assign(document.createElement('option'), { value: k, textContent: k, selected: k === getTweak(s.ease) })));
+    ease.addEventListener('change', () => { setTweak(s.ease, ease.value); labPick(lab.i, lab.play); });
+    const head = Object.assign(document.createElement('b'), { textContent: s.name }), curve = document.createElement('span');
+    curve.innerHTML = easeCurve(getTweak(s.ease));
+    const sec = Object.assign(document.createElement('label'), { textContent: '초 ' });
+    sec.prepend(time);
+    el.append(head, curve, sec, ease);
+    return el;
+  });
+  const bar = Object.assign(document.createElement('div'), { className: 'segs' });
+  bar.append(...segs);
+  const title = Object.assign(document.createElement('strong'), { textContent: `트윈 · ${t.title} · 모두 ${total.toFixed(2)}초` });
+  const undo = Object.assign(document.createElement('button'), { textContent: '처음 값으로' });
+  undo.addEventListener('click', () => {
+    for (const s of t.segs) { if (!t.panel) setTweak(s.time, baseTweak(s.time)); setTweak(s.ease, baseTweak(s.ease)); for (const id of s.rest ?? []) setTweak(id, baseTweak(id)); }
+    if (t.panel) { const type = lab.who[0]; for (const [, k] of FOE_PHASES) if (FOES[type][k]) setTweak(`foe.${type}.${k}.0`, shelfOf(type).base[k][0], true); }
+    for (const [, id] of t.nums ?? []) setTweak(id, baseTweak(id));
+    labPick(lab.i, lab.play);
+  });
+  const top = Object.assign(document.createElement('div'), { className: 'row' });
+  top.append(title, undo);
+  const nums = Object.assign(document.createElement('div'), { className: 'row nums' });
+  nums.append(...(t.nums ?? []).map(([label, id, step]) => field(label, id, step)));
+  box.replaceChildren(top, bar, ...(t.nums ? [nums] : []));
+}

@@ -7,7 +7,7 @@ const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.
 /* 세게 치기(맨손의 클릭): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 머리가 뒤로 젖혀지고, 그 손의 팔을 내민 채 멈춰 파래집니다(반격할 수 있게 됩니다).
    깎는 수는 잽과 같은 하나입니다. 적이 공격하기를 기다리지 않고 파란 팔을 만드는 수단입니다 */
 const HEAVY = { snap: 26, reel: 0.5 };        // 맞은 머리가 뒤로 젖혀지는 거리, 젖혀진 채 있다가 돌아오는 시간
-/* 세게 치는 법 시험판(동작 보기의 '(테스트)'에서 고릅니다. 게임에서는 HEAVY_PICK번을 씁니다).
+/* 세게 치는 법 시험판(동작 조절의 '(테스트)'에서 고릅니다. 게임에서는 HEAVY_PICK번을 씁니다).
    wind 장전하는 시간, cock 그 가운데 주먹을 뒤로 빼는 몫(나머지는 멈칫), hit 지르는 시간, end 다 거두는 때, back 장전한 주먹의 자리(앞, 옆),
    reach 뻗는 거리, bow 지르는 길이 옆으로 휘는 폭(+는 쥔 손 쪽 바깥에서 들어옴, -는 안쪽에서), step 지르며 내딛는 거리 */
 const HEAVY_FORMS = [
@@ -22,6 +22,7 @@ const HEAVY_FORMS = [
   { name: '아래에서 올려 치기', wind: 0.26, cock: 1, hit: 0.1, end: 0.9, back: [-10, 8], reach: 74, bow: -12, step: 8 },
   { name: '등 뒤까지 젖혀 크게', wind: 0.45, cock: 0.75, hit: 0.1, end: 1.05, back: [-32, 20], reach: 86, bow: 6, step: 14 },
 ];
+for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 장전, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
 const HEAVY_PICK = 0;
 const heavyOf = b => HEAVY_FORMS[b.style ?? HEAVY_PICK];
 const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : BLOW;
@@ -69,14 +70,14 @@ const CHAMBER = [4, 19];                      // 잽을 날리기 전에 주먹�
 function heavyFist(p) {                       // 세게 치기: 막던 자리에서 어깨 뒤로 장전했다가 곧게 지르고, 거둘 때는 막던 자리로 돌아옵니다
   const { me } = fight, { blow } = me, { wind, cock, hit, end, back, reach, bow } = heavyOf(blow), chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), cocked = beside(chest, me.angle, back[0], me.hand * back[1]);
   const at = beside(lerp(cocked, polar(chest, me.angle, reach), p), me.angle, 0, me.hand * bow * Math.sin(Math.PI * p));
-  if (blow.done) return lerp(at, guard, Ease.cubicInOut(span(blow.t, wind + hit, end)));
-  return blow.t < wind ? lerp(guard, cocked, Ease.quadOut(Math.min(1, blow.t / (wind * cock)))) : at;
+  if (blow.done) return lerp(at, guard, Ease[heavyOf(blow).backEase](span(blow.t, wind + hit, end)));
+  return blow.t < wind ? lerp(guard, cocked, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : at;
 }
 function heavyFree(blow) {                    // 세게 칠 때의 빈손: 장전하는 동안 앞으로 내밀어 겨누고, 지르는 순간 가슴께로 확 당겨 몸을 비틉니다. 거두면 막던 자리로 돌아옵니다
   const { me } = fight, { wind, cock, hit, end } = heavyOf(blow), chest = chestOf(me), side = -me.hand, guard = beside(chest, me.angle, 32, side * 15);
   const out = beside(chest, me.angle, 56, side * 8), tucked = beside(chest, me.angle, 2, side * 24);
-  if (blow.done) return lerp(lerp(out, tucked, blow.far), guard, Ease.cubicInOut(span(blow.t, wind + hit, end)));
-  return blow.t < wind ? lerp(guard, out, Ease.quadOut(Math.min(1, blow.t / (wind * cock)))) : lerp(out, tucked, blow.p);
+  if (blow.done) return lerp(lerp(out, tucked, blow.far), guard, Ease[heavyOf(blow).backEase](span(blow.t, wind + hit, end)));
+  return blow.t < wind ? lerp(guard, out, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : lerp(out, tucked, blow.p);
 }
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
@@ -118,14 +119,14 @@ function curve(out, back, p) {                // 가는 길과 오는 길의 휘
   return b?.form ? b.form[b.back ? back : out] * Math.sin(Math.PI * p) : 0;
 }
 const bladeAngle = p => steelAngle(p) + curve('swing', 'slew', p);
-const outOf = b => { const { hit, end } = blowTimes(b); return b.t < hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, hit, end))); };
+const outOf = b => { const { hit, end } = blowTimes(b); return b.t < hit && !b.done ? b.p : b.far * (1 - Ease[b.big ? heavyOf(b).backEase : 'cubicInOut'](span(b.t, hit, end))); };
 // 팔이 파란 적이 있을 때 누르면, 거두던 손발을 기다리지 않고 반대쪽 손이 바로 나갑니다
 const grabNow = o => { const { queued } = fight.me; return o.done && ['kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };   // Q와 F만 거두기를 기다리지 않습니다. 이어 누른 잽은 다 거둔 뒤에 나갑니다
 function strikeOn(dt) {
   const me = fight.me, b = me.blow, before = b.p, { hit, end } = blowTimes(b);
   b.t += dt;
   if (!b.done) {
-    b.p = b.big ? Ease.cubicOut(clamp((b.t - heavyOf(b).wind) / heavyOf(b).hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
+    b.p = b.big ? Ease[heavyOf(b).hitEase](clamp((b.t - heavyOf(b).wind) / heavyOf(b).hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
     b.was = before;
     if (b.big && heavyOf(b).step && b.p > before) { Object.assign(me, polar(me, me.angle, heavyOf(b).step * (b.p - before))); fence(me); }   // 지르며 내딛습니다
   }
