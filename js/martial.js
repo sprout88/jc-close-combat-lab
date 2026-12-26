@@ -43,12 +43,13 @@ const MARTIAL = [
     { t: 0.8, e: 'cubicIn', fx: 'slam', down: true, foe: { p: [110, -38], h: [-10, 28] } },
     { t: 1.05, me: { r: 'g', a: 0, h: [10, 0] } },
   ] },
-  { name: '배 치고 뒷머리 내려치기', d: 100, keys: [
-    { t: 0.1, e: 'expoOut', fx: 'hit', me: { r: [62, 6], p: [10, 0], h: [16, 0] }, foe: { h: [20, 0], r: [12, 6], l: [12, -6] } },
-    { t: 0.3, me: { r: 'g', l: [22, -34] }, foe: { h: [26, 0], p: [96, 0] } },
-    { t: 0.38, e: 'expoOut', fx: 'hit', me: { l: { on: 'head', o: [4, 0] }, h: [20, 0] }, foe: { h: [34, 0] } },
-    { t: 0.62, e: 'cubicIn', fx: 'slam', down: true, me: { p: [-4, 0] }, foe: { p: [78, 0], h: [30, 0] } },
-    { t: 0.9, me: { l: 'g', h: [10, 0] } },
+  { name: '배 치고 뒷머리 내려치기', d: 100, keys: [   // 두 번 모두 길게 장전하고 0.05초에 꽂습니다
+    { t: 0.14, e: 'cubicOut', me: { r: [8, 24], p: [-4, 0], h: [6, 3], a: -0.25 } },
+    { t: 0.19, e: 'expoOut', fx: 'hit', me: { r: [64, 6], p: [12, 0], h: [18, 0], a: 0.1 }, foe: { h: [22, 0], p: [104, 0], r: [14, 6], l: [14, -6] } },
+    { t: 0.42, e: 'cubicOut', me: { r: 'g', l: [-6, -48], a: 0.35, h: [10, -4], p: [8, 0] }, foe: { h: [26, 0] } },
+    { t: 0.47, e: 'expoOut', fx: 'hit', me: { l: { on: 'head', o: [4, 0] }, a: -0.15, h: [22, 0] }, foe: { h: [38, 0] } },
+    { t: 0.7, e: 'cubicIn', fx: 'slam', down: true, me: { p: [2, 0] }, foe: { p: [80, 0], h: [32, 0] } },
+    { t: 0.95, me: { l: 'g', a: 0, h: [10, 0] } },
   ] },
 ];
 for (const m of MARTIAL) for (const k of m.keys) k.e ??= 'cubicInOut';
