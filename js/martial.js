@@ -31,7 +31,7 @@ const STRIKES = {
   ] },
   '팔꿈치': { near: 64, step: 12, push: 0, fall: { p: [16, 14], a: PI + 0.7, h: [-18, 22] }, keys: [
     { n: '팔꿈치 준비 (등 뒤로)', dt: 0.25, e: 'cubicOut', me: { l: 'g', r: [-16, 36], a: 0.55, p: [18, 0], h: [6, 5] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '팔꿈치', dt: 0.04, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [44, -14], a: -0.4, h: [24, -8], p: [36, 0] }, foe: { h: [-10, 18] } },
+    { n: '팔꿈치', dt: 0.04, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [52, -6], a: -0.2, h: [24, -8], p: [36, 0] }, foe: { h: [-10, 18] } },
   ] },
   '흘리며 치기': { near: 100, step: 6, push: 0, fall: { p: [28, 0], h: [-28, 0] }, keys: [   // 적의 주먹을 왼손으로 맞이했다가, 흘리는 그 순간 오른손으로 얼굴을 칩니다
     { n: '적 주먹 맞이하기', dt: 0.25, e: 'quadOut', fx: 'swing', me: { l: [44, -16], r: 'g', a: 0, h: [8, 0], p: [0, 0] }, foe: { r: [60, 0], l: 'g', h: [16, 0], p: [-6, 0] } },
@@ -110,12 +110,13 @@ function artStop() {                          // 기술을 하다 내가 쓰러�
 const ART_GAME = {
   trio: ['잽', '크로스', '팔꿈치'],           // 클릭마다 차례로 나가는 타격(원투에 팔꿈치)
   reach: 150, cone: 0.7,                      // 겨눌 적을 찾는 거리(몸끼리)와 마우스 쪽에서 벌어진 각도
-  close: 80,                                  // 몸끼리 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다
+  close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
   freeze: 0.4, jolt: 0.6, gap: 3,             // 맞은 적이 하던 자세로 굳는 시간, 머리가 밀리는 정도(각본의 반응에 곱함), 밀린 머리와 주먹 사이
   link: 0.08, keep: 0.6,                      // 꽂은 뒤 다음 타격이 나갈 수 있는 때, 자세를 거둔 뒤에도 이어지는 시간
 };
-const artRange = foe => { const d = foe ? dist(fight.me, foe) : Infinity; return d < 80 ? '팔꿈치' : d < 115 ? '크로스' : '잽'; };   // 거리 시험: 붙으면 팔꿈치, 중간은 크로스, 멀면 잽
+const artGap = foe => foe ? dist(fight.me, foeHead(foe)) : Infinity;   // 내 몸에서 적의 머리까지. 타격이 닿는지는 머리로 정하니 고를 때도 머리로 잽니다
+const artRange = foe => { const d = artGap(foe); return d < ART_GAME.close ? '팔꿈치' : d < 100 ? '크로스' : '잽'; };   // 거리 시험: 붙으면 팔꿈치, 중간은 크로스, 멀면 잽
 function artPrey() {
   const { me } = fight, way = aiming() ? mouseAngle() : me.angle;
   return fight.foes.filter(f => !f.dead && !f.down && !f.caught && !f.fly && !f.art && dist(me, f) <= ART_GAME.reach && Math.abs(bend(way, aimAt(me, f))) < ART_GAME.cone)
@@ -123,7 +124,7 @@ function artPrey() {
 }
 function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 타격. strike가 부르고, 이어 누른 것은 artOn이 부릅니다
   const { me } = fight, foe = artPrey(), n = me.combo?.n ?? 0, list = lab.on && lab.force?.length ? lab.force : ART_GAME.trio;
-  const near = foe && dist(me, foe) < ART_GAME.close, jabs = ['잽', '크로스'];   // 게임: 붙으면 팔꿈치, 아니면 잽과 크로스를 번갈아
+  const near = artGap(foe) < ART_GAME.close, jabs = ['잽', '크로스'];   // 게임: 붙으면 팔꿈치, 아니면 잽과 크로스를 번갈아
   const name = lab.on && lab.range ? artRange(foe) : lab.on && lab.force?.length ? list[n % list.length] : near ? '팔꿈치' : jabs[n % 2];
   startArt(artCombo([name], false), foe, false, 1, null, 'free', hands);
   me.combo = { n: n + 1, left: Infinity };
