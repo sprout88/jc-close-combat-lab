@@ -673,7 +673,8 @@ function drawTell(foe) {
     const { b, angle } = aimed(foe), road = [b, polar(b, angle, Math.hypot(HALL.w, HALL.h))].map(p => ({ a: p, b: p }));
     const fill = Ease.cubicIn(clamp(act.t / (def.wind[0] - def.lock), 0, 1)), locked = fill >= 1;   // 총구가 멈추는 순간 원이 머리에 딱 붙습니다. 그때 벗어나면 삽니다
     drawZone(road, def.r, locked ? 0.4 : 0.16);
-    drawReticle(headOf(fight.me), fill, locked);
+    const head = headOf(fight.me), along = Math.max(0, (head.x - b.x) * Math.cos(angle) + (head.y - b.y) * Math.sin(angle));
+    drawReticle(locked ? polar(b, angle, along) : head, fill, locked);   // 총구가 멈춘 뒤에는 줄 위에 남아, 비켜서면 내 머리에서 떨어집니다
     return;
   }
   if (SWINGS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
