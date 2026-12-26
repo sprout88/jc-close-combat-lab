@@ -272,11 +272,12 @@ function around(foe, go, dt) {
   return to + foe.round * TAU / 4;
 }
 // 그래도 겹친 적들을 떼어 놓습니다. 공격 중인 적은 표시한 자리가 어긋나지 않게 두고 다른 쪽이 비킵니다
+const gripped = f => inHands(f) || fight.me.blow?.foe === f && !fight.me.blow.done;   // 내 손에 붙들렸거나 붙들리는 중인 적. 적끼리 떨어지기에서 빠집니다
 function spread() {
   const { foes } = fight;
   foes.forEach((a, i) => foes.slice(i + 1).forEach(b => {
     const over = apart(a, b) - dist(a, b);
-    if (over <= 0 || a.caught || b.caught || a.fly || b.fly) return;
+    if (over <= 0 || gripped(a) || gripped(b) || a.fly || b.fly) return;
     const angle = aimAt(a, b), share = !!a.act === !!b.act ? 0.5 : a.act ? 0 : 1;
     Object.assign(a, polar(a, angle + TAU / 2, over * share));
     Object.assign(b, polar(b, angle, over * (1 - share)));
@@ -537,12 +538,12 @@ function moveFoe(foe, dt) {
     foe.x += foe.vx * dt;
     foe.y += foe.vy * dt;
   }
-  for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(foe, was, o, apart(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다
+  if (!gripped(foe)) for (const o of fight.foes) if (o !== foe && !o.fly && !gripped(o)) stopAt(foe, was, o, apart(foe, o));   // 적끼리도 움직이는 쪽이 멈추거나 비껴갑니다. 붙든 적은 서로 비키지 않고 지나갑니다
   keepHead(foe, vec(was.x + foe.lean.x * foe.size, was.y + foe.lean.y * foe.size), foeHead(foe), headOf(me), headRoom(foe));   // 몸은 나를 통과하고 머리만 막힙니다
   if (!foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down && !foe.lodged) {   // 가까이 있는 다른 적에게서 슬슬 떨어져, 서로 넓게 퍼집니다. 맞아 비틀거리는 동안은 제자리입니다
     let x = 0, y = 0;
     for (const o of fight.foes) {
-      if (o === foe || o.caught || o.fly) continue;
+      if (o === foe || gripped(o) || o.fly) continue;
       const d = dist(foe, o), k = 1 - d / (SPREAD.far * (foe.size + o.size) / 2);
       if (k > 0 && d > 0) { x += (foe.x - o.x) / d * k; y += (foe.y - o.y) / d * k; }
     }
