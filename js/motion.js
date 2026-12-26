@@ -1,7 +1,7 @@
 // 동작 보기: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 봅니다
 /* 따로 만든 그림이 아니라 게임을 그대로 돌립니다. 동작마다 상대를 세우고 정해진 때에 키를 대신 눌러 주는 각본(play)이 있을 뿐이라, 게임의 동작을 고치면 여기서도 함께 바뀝니다.
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
-const lab = { on: false, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, seed: 1, stand: [], look: null, missed: false, kept: null };
+const lab = { on: false, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, seed: 1, stand: [], look: null, missed: false, kept: null };
 const LAB_TAIL = 50, LAB_MOST = 900;          // 각본이 끝난 뒤 더 보여 주는 장면 수, 가장 긴 장면 수
 const KEYCAPS = { tap: '클릭', kick: 'Q', hand: 'E', pick: 'F', hug: '스페이스', heavy: '오른쪽 클릭' };
 
@@ -80,7 +80,7 @@ const MOTIONS = {
   ],
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
-    ['세게 치기', '오른쪽 클릭', act(null, [['fist', 108]], 'heavy', 40)],
+    ...HEAVY_FORMS.map((f, i) => [`세게 치기 ${i + 1}: ${f.name} (테스트)`, '오른쪽 클릭', function* () { lab.heavy = i; stage(null, [['fist', 108 + f.step]]); yield* rest(12); yield* push('heavy', 60); yield* till(idle); }]),
     ['세게 치고 팔 꺾기', '오른쪽 클릭 → 스페이스', act(null, [['fist', 108]], 'heavy', 34, 'hug', 50)],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
     ['차서 쫓기', 'Q', act(null, [['fist', 125], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
@@ -197,7 +197,7 @@ function labReset() {
   Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0 });
   follow();
   release();
-  Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, missed: false, over: false });
+  Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, heavy: null, missed: false, over: false });
   Object.assign(pointer, { seen: true, inside: false, touch: false });
   lab.script = LAB_LIST[lab.i].play();
 }

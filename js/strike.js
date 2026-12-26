@@ -6,8 +6,25 @@
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
 /* 세게 치기(오른쪽 클릭, 맨손): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 머리가 뒤로 젖혀지고, 그 손의 팔을 내민 채 멈춰 파래집니다(반격할 수 있게 됩니다).
    깎는 수는 잽과 같은 하나입니다. 적이 공격하기를 기다리지 않고 파란 팔을 만드는 수단입니다 */
-const HEAVY = { wind: 0.3, hit: 0.09, end: 0.95, back: [-6, 26], reach: 80, snap: 26 };   // 장전하는 시간, 지르는 시간, 다 거두는 때, 장전한 주먹의 자리(앞, 옆), 뻗는 거리, 맞은 머리가 젖혀지는 거리
-const blowTimes = b => b?.big ? { hit: HEAVY.wind + HEAVY.hit, end: HEAVY.end } : BLOW;
+const HEAVY = { snap: 26 };                   // 맞은 머리가 젖혀지는 거리
+/* 세게 치는 법 시험판(동작 보기의 '(테스트)'에서 고릅니다. 게임에서는 HEAVY_PICK번을 씁니다).
+   wind 장전하는 시간, cock 그 가운데 주먹을 뒤로 빼는 몫(나머지는 멈칫), hit 지르는 시간, end 다 거두는 때, back 장전한 주먹의 자리(앞, 옆),
+   reach 뻗는 거리, bow 지르는 길이 옆으로 휘는 폭(+는 쥔 손 쪽 바깥에서 들어옴, -는 안쪽에서), step 지르며 내딛는 거리 */
+const HEAVY_FORMS = [
+  { name: '곧은 스트레이트', wind: 0.3, cock: 1, hit: 0.09, end: 0.95, back: [-6, 26], reach: 80, bow: 0, step: 0 },
+  { name: '짧게 장전해 빠른 크로스', wind: 0.16, cock: 1, hit: 0.07, end: 0.75, back: [6, 22], reach: 82, bow: 0, step: 0 },
+  { name: '깊이 빼고 멈칫했다 지르기', wind: 0.42, cock: 0.6, hit: 0.08, end: 1, back: [-20, 30], reach: 84, bow: 0, step: 0 },
+  { name: '내딛으며 지르기', wind: 0.28, cock: 1, hit: 0.1, end: 0.95, back: [-4, 24], reach: 80, bow: 0, step: 24 },
+  { name: '체중 실어 깊게 내딛기', wind: 0.36, cock: 0.8, hit: 0.11, end: 1.05, back: [-16, 28], reach: 86, bow: 0, step: 34 },
+  { name: '바깥에서 휘어 들어오는 오버핸드', wind: 0.3, cock: 1, hit: 0.11, end: 0.95, back: [-8, 34], reach: 80, bow: 18, step: 6 },
+  { name: '짧은 훅', wind: 0.22, cock: 1, hit: 0.1, end: 0.85, back: [12, 40], reach: 70, bow: 30, step: 0 },
+  { name: '크게 휘두르는 헤이메이커', wind: 0.36, cock: 0.85, hit: 0.15, end: 1.1, back: [-14, 44], reach: 78, bow: 42, step: 12 },
+  { name: '아래에서 올려 치기', wind: 0.26, cock: 1, hit: 0.1, end: 0.9, back: [-10, 8], reach: 74, bow: -12, step: 8 },
+  { name: '등 뒤까지 젖혀 크게', wind: 0.45, cock: 0.75, hit: 0.1, end: 1.05, back: [-32, 20], reach: 86, bow: 6, step: 14 },
+];
+const HEAVY_PICK = 0;
+const heavyOf = b => HEAVY_FORMS[b.style ?? HEAVY_PICK];
+const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : BLOW;
 function heavyPunch() {
   const me = fight.me;
   if (fight.lost) return;
@@ -17,7 +34,7 @@ function heavyPunch() {
   if (acting()) { me.queued = 'heavy'; return; }
   if (aiming()) me.angle = mouseAngle();
   me.hand = -me.hand;
-  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, at: myFist(0) };
+  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, style: lab.on ? lab.heavy ?? undefined : undefined, at: myFist(0) };
   sound.slip();
 }
 function knockOpen(foe, angle) {              // 세게 맞은 적: 하던 것을 끊고, 머리가 젖혀지며, 팔을 내민 채 멈춥니다. 다음 프레임에 ripen이 그 팔을 파랗게 엽니다
@@ -61,10 +78,10 @@ function strike() {
 // 때리는 주먹의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다
 const CHAMBER = [4, 19];                      // 잽을 날리기 전에 주먹을 뒤로 빼는 자리(앞, 옆). 바짝 붙어서 때려도 팔이 크게 움직여 보입니다
 function heavyFist(p) {                       // 세게 치기: 막던 자리에서 어깨 뒤로 장전했다가 곧게 지르고, 거둘 때는 막던 자리로 돌아옵니다
-  const { me } = fight, { blow } = me, { wind, hit, end, back, reach } = HEAVY, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), cocked = beside(chest, me.angle, back[0], me.hand * back[1]);
-  const at = lerp(cocked, polar(chest, me.angle, reach), p);
+  const { me } = fight, { blow } = me, { wind, cock, hit, end, back, reach, bow } = heavyOf(blow), chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), cocked = beside(chest, me.angle, back[0], me.hand * back[1]);
+  const at = beside(lerp(cocked, polar(chest, me.angle, reach), p), me.angle, 0, me.hand * bow * Math.sin(Math.PI * p));
   if (blow.done) return lerp(at, guard, Ease.cubicInOut(span(blow.t, wind + hit, end)));
-  return blow.t < wind ? lerp(guard, cocked, Ease.quadOut(Math.min(1, blow.t / wind))) : at;
+  return blow.t < wind ? lerp(guard, cocked, Ease.quadOut(Math.min(1, blow.t / (wind * cock)))) : at;
 }
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
@@ -113,8 +130,9 @@ function strikeOn(dt) {
   const me = fight.me, b = me.blow, before = b.p, { hit, end } = blowTimes(b);
   b.t += dt;
   if (!b.done) {
-    b.p = b.big ? Ease.cubicOut(clamp((b.t - HEAVY.wind) / HEAVY.hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
+    b.p = b.big ? Ease.cubicOut(clamp((b.t - heavyOf(b).wind) / heavyOf(b).hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
     b.was = before;
+    if (b.big && heavyOf(b).step && b.p > before) { Object.assign(me, polar(me, me.angle, heavyOf(b).step * (b.p - before))); fence(me); }   // 지르며 내딛습니다
   }
   if (!b.done || b.t < end && !(b.t >= hit && grabNow(b))) return;   // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
   me.blow = null;
