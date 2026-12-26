@@ -4,6 +4,7 @@
    p 발의 자리[x, y], a 보는 각도, h 머리를 내민 정도[앞, 옆(+는 자기 오른쪽)], r과 l 오른손과 왼손.
    손은 [앞, 옆](자기 가슴에서), 'g'(막는 자리), { w: [x, y] }(바닥의 한 자리), { on: 'head' | 'chest' | 'r' | 'l', o: [x, y] }(상대의 그곳에 붙음) 가운데 하나입니다.
    still이면 적은 처음 자세 그대로 서 있고 쓰러지지 않습니다(foe와 down을 쓰지 않고, 맞으면 깜빡이기만 합니다). 동작 조절에는 두 가지가 짝으로 나옵니다.
+   slow는 시간을 몇 배로 늘려 느리게 하는 것입니다(빠르기가 멋의 얼마인지 견주어 보려고).
    fx는 그 열쇠에서 나는 것('hit' 맞음, 'swing' 휙, 'slip' 스침, 'slam' 바닥에 쿵), down은 거기서 적이 쓰러져 끝나는 것입니다 */
 const PI = Math.PI;
 const MARTIAL = [
@@ -50,14 +51,14 @@ const MARTIAL = [
     { t: 0.9, me: { l: 'g', h: [10, 0] } },
   ] },
 ];
-function artFill(tech, still) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
+function artFill(tech, still, slow = 1) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
   let prev = { t: 0, me: { p: [0, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
-  return [prev, ...tech.keys.map(k => prev = { ...k, e: k.e ?? 'cubicInOut', me: { ...prev.me, ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
+  return [prev, ...tech.keys.map(k => prev = { ...k, t: k.t * slow, e: k.e ?? 'cubicInOut', me: { ...prev.me, ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
 }
 const artWorld = (s, [x, y]) => beside(s.o, s.a, x, y);
-function startArt(tech, foe, still = false) {
+function startArt(tech, foe, still = false, slow = 1) {
   const { me } = fight;
-  me.art = { tech, still, keys: artFill(tech, still), t: 0, foe, o: vec(me.x, me.y), a: me.angle, fired: 1 };
+  me.art = { tech, still, keys: artFill(tech, still, slow), t: 0, foe, o: vec(me.x, me.y), a: me.angle, fired: 1 };
   Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
   Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0 });
   artPlace(me.art);
