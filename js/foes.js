@@ -14,7 +14,7 @@ const LONG = { knife: 53, bat: 77, katana: 98 };   // 손에서 끝까지의 길
 const longOf = def => def.stub ? 34 : LONG[def.tool];
 const BITE = { bat: 39, katana: 48 };         // 휘두르는 무기에서 맞는 부분이 시작되는, 손에서의 거리
 const biteOf = def => def.stub ? 13 : BITE[def.tool];
-const CHOP = 140;                             // 일본도가 내딛어 맞추려는 거리. 이보다 가까우면 내딛지 않습니다
+const CHOP = 124;                             // 일본도가 내딛어 맞추려는 거리. 이보다 가까우면 내딛지 않습니다
 const BARREL = 8 + BAT_HAND + (BITE.bat + LONG.bat) / 2;   // 적의 가운데에서 몽둥이의 굵은 끝 한가운데까지의 거리
 const KENDO = { rest: 0.1, high: 18, back: -0.8, fall: 0.35 };   // 겨눌 때 칼끝이 벌어진 각도, 치켜든 손의 자리(이마 앞), 뒤로 넘어간 칼이 보이는 길이, 휘두르는 동안 중 칼이 다 떨어지는 때
 /* 적이 쥔 무기의 자리: 쥔 손(a), 끝(b), 방향(angle), 위에서 보아 짧아진 정도(short), 맞는 부분이 시작되는 자리(bite).
