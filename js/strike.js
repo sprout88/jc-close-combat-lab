@@ -24,9 +24,10 @@ const HEAVY_FORMS = [
 ];
 for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 장전, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
 const HEAVY_PICK = 0;
-/* 콤보: 클릭한 채 누르고 있으면, 주먹이 다 뻗자마자(맞았든 빗나갔든) 반대쪽 손이 이어서 나갑니다. 모두 max번까지이고, 이어 나가는 주먹은 장전이 wind배로 짧습니다.
-   gap은 다 뻗고 나서 다음 주먹이 출발할 때까지 쉬는 시간입니다. 떼면 거기서 끝나고 평소처럼 다 거둡니다 */
-const COMBO = { max: 3, wind: 0.35, gap: 0.04 };
+/* 콤보: 클릭한 채 누르고 있으면 반대쪽 손이 번갈아 계속 나갑니다. 떼면 거기서 끝나고 평소처럼 다 거둡니다.
+   처음 fast대는 빠릅니다. 주먹이 다 뻗자마자(맞았든 빗나갔든) gap만 쉬고 다음 주먹이 나가고, 이어 나가는 주먹은 장전이 wind배로 짧습니다.
+   그 뒤로는 지칩니다. 주먹을 다 거둔 뒤에야 다음이 나가고, 장전은 tired배로 길고, 거두는 데 rest초가 더 걸립니다 */
+const COMBO = { fast: 3, wind: 0.35, gap: 0.04, tired: 1.4, rest: 0.25 };
 const heavyOf = b => b.quick ?? HEAVY_FORMS[b.style ?? HEAVY_PICK];
 const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : BLOW;
 function knockBack(foe, angle) {              // 세게 맞은 적: 잽에 맞은 것처럼 움찔하고(land), 머리가 뒤로 젖혀졌다가 천천히 돌아옵니다
@@ -64,7 +65,7 @@ function throwHeavy(chain) {                  // chain은 콤보에서 몇 번�
   const { me } = fight, last = chain ? me.blow : null, from = last && heavyFree(last), freeFrom = last && myFist(last.p);
   const style = lab.on ? lab.heavy ?? undefined : undefined, form = HEAVY_FORMS[style ?? HEAVY_PICK], cut = form.wind * (1 - COMBO.wind);
   me.hand = -me.hand;
-  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, style, chain, from, freeFrom, quick: chain ? { ...form, wind: form.wind - cut, end: form.end - cut } : null };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
+  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, style, chain, from, freeFrom, quick: !chain ? null : chain < COMBO.fast ? { ...form, wind: form.wind - cut, end: form.end - cut } : { ...form, wind: form.wind * COMBO.tired, end: form.end + form.wind * (COMBO.tired - 1) + COMBO.rest } };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
   me.blow.at = myFist(0);
   sound.slip();
 }
@@ -133,7 +134,7 @@ function strikeOn(dt) {
     b.was = before;
     if (b.big && heavyOf(b).step && b.p > before) { Object.assign(me, polar(me, me.angle, heavyOf(b).step * (b.p - before))); fence(me); }   // 지르며 내딛습니다
   }
-  if (b.big && b.done && b.t >= hit + COMBO.gap && b.chain < COMBO.max - 1 && pointer.down && !me.queued) {   // 누르고 있으면 반대쪽 손이 이어서 나갑니다
+  if (b.big && b.done && pointer.down && !me.queued && b.t >= (b.chain < COMBO.fast - 1 ? hit + COMBO.gap : end)) {   // 누르고 있으면 반대쪽 손이 이어서 나갑니다. 빠른 몇 대가 지나면 다 거둔 뒤에야 나갑니다
     if (aiming()) me.angle = mouseAngle();
     throwHeavy(b.chain + 1);
     return;
