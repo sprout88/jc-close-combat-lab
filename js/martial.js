@@ -19,21 +19,21 @@ const MARTIAL = [
 ];
 /* 타격 하나씩. 연타는 이것을 셋 골라 잇습니다(artCombo). 한 타격은 [준비, 꽂기] 두 구간이고, dt는 그 구간의 시간입니다.
    p는 그 타격을 시작할 때의 자리에서 얼마나 나가는지입니다(나는 앞으로, 적은 뒤로 +). step과 push는 그 타격 뒤에 나와 적의 자리가 옮겨 가는 만큼,
-   fall은 이 타격으로 끝날 때 적이 쓰러지는 자세(p는 마지막 자리에서 더 밀리는 만큼)입니다. 준비할 때는 늘 두 사람의 손을 정해, 앞 타격의 손이 남지 않게 합니다 */
+   near는 게임에서 그 타격이 닿는 몸끼리의 거리(더 멀면 준비하며 파고듭니다), fall은 이 타격으로 끝날 때 적이 쓰러지는 자세(p는 마지막 자리에서 더 밀리는 만큼)입니다. 준비할 때는 늘 두 사람의 손을 정해, 앞 타격의 손이 남지 않게 합니다 */
 const STRIKES = {
-  '잽': { step: 0, push: 0, fall: { p: [24, 0], h: [-28, 0] }, keys: [
+  '잽': { near: 100, step: 0, push: 0, fall: { p: [24, 0], h: [-28, 0] }, keys: [
     { n: '잽 준비 (주먹 빼기)', dt: 0.2, e: 'cubicOut', me: { l: [-2, -26], r: 'g', h: [4, -2], a: 0.15, p: [0, 0] }, foe: { h: [6, 0], r: 'g', l: 'g', p: [0, 0] } },
     { n: '잽', dt: 0.05, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [80, -4], h: [14, 0], a: -0.05 }, foe: { h: [-6, 4] } },
   ] },
-  '크로스': { step: 6, push: 4, fall: { p: [24, 4], h: [-30, 0] }, keys: [
+  '크로스': { near: 100, step: 6, push: 4, fall: { p: [24, 4], h: [-30, 0] }, keys: [
     { n: '크로스 준비 (몸 틀기)', dt: 0.2, e: 'cubicOut', me: { l: 'g', r: [-2, 28], a: -0.3, h: [6, 3], p: [0, 0] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
     { n: '크로스', dt: 0.05, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [82, 4], a: 0.15, h: [16, -2], p: [6, 0] }, foe: { h: [-14, -6], p: [4, 0] } },
   ] },
-  '팔꿈치': { step: 12, push: 0, fall: { p: [16, 14], a: PI + 0.7, h: [-18, 22] }, keys: [
+  '팔꿈치': { near: 64, step: 12, push: 0, fall: { p: [16, 14], a: PI + 0.7, h: [-18, 22] }, keys: [
     { n: '팔꿈치 준비 (등 뒤로)', dt: 0.2, e: 'cubicOut', me: { l: 'g', r: [-16, 36], a: 0.55, p: [18, 0], h: [6, 5] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '팔꿈치', dt: 0.06, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [22, -20], a: -0.5, h: [24, -8], p: [32, 0] }, foe: { h: [-10, 18] } },
+    { n: '팔꿈치', dt: 0.06, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [44, -14], a: -0.4, h: [24, -8], p: [36, 0] }, foe: { h: [-10, 18] } },
   ] },
-  '흘리며 치기': { step: 6, push: 0, fall: { p: [28, 0], h: [-28, 0] }, keys: [   // 적의 주먹을 왼손으로 맞이했다가, 흘리는 그 순간 오른손으로 얼굴을 칩니다
+  '흘리며 치기': { near: 100, step: 6, push: 0, fall: { p: [28, 0], h: [-28, 0] }, keys: [   // 적의 주먹을 왼손으로 맞이했다가, 흘리는 그 순간 오른손으로 얼굴을 칩니다
     { n: '적 주먹 맞이하기', dt: 0.2, e: 'quadOut', fx: 'swing', me: { l: [44, -16], r: 'g', a: 0, h: [8, 0], p: [0, 0] }, foe: { r: [60, 0], l: 'g', h: [16, 0], p: [-6, 0] } },
     { n: '흘리며 오른손 치기', dt: 0.06, e: 'expoOut', fx: 'hit', me: { l: { on: 'r', o: [0, 6] }, r: [80, 4], p: [6, 4], h: [16, 4] }, foe: { r: [40, 34], h: [-12, 4], p: [0, 0] } },
   ] },
@@ -55,30 +55,49 @@ function artCombo(names, finish) {            // 고른 타격들을 이은 각�
   const last = STRIKES[names.at(-1)];
   if (finish && last) { const { p = [0, 0], ...rest } = last.fall; keys.push({ n: '적 쓰러짐', t: at(t += 0.38), e: 'cubicIn', fx: 'slam', down: true, foe: { r: [10, 40], l: [10, -40], ...rest, p: [fx + p[0], p[1]] } }); }
   keys.push({ n: '자세 거두기', t: at(t += 0.28), e: 'cubicInOut', me: { r: 'g', l: 'g', a: 0, h: [10, 0] }, ...(!finish && { foe: { r: 'g', l: 'g', h: [10, 0] } }) });
-  return { name: names.join(', '), d: D, keys };
+  return { name: names.join(', '), d: D, near: STRIKES[names[0]]?.near, keys };
 }
 for (const m of MARTIAL) for (const k of m.keys) k.e ??= 'cubicInOut';   // 트윈을 적지 않은 구간은 cubicInOut입니다. 동작 실험실에서 고칩니다
-function artFill(tech, still, slow = 1, ease = null, from = 0) {   // from은 처음에 내가 서 있던 앞뒤 자리. 0이 아니면 첫 구간 동안 제자리(0)로 파고듭니다                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
-  let prev = { t: 0, me: { p: [from, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
+function artFill(tech, still, slow = 1, ease = null, from = 0, start = null) {   // start는 처음의 내 손과 방향({ r, l, a }). 없으면 막는 자세입니다   // from은 처음에 내가 서 있던 앞뒤 자리. 0이 아니면 첫 구간 동안 제자리(0)로 파고듭니다                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
+  let prev = { t: 0, me: { p: [from, 0], a: 0, h: [10, 0], r: 'g', l: 'g', ...start }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
   return [prev, ...tech.keys.map((k, i) => prev = { ...k, t: k.t * slow, e: ease ?? k.e, me: { ...prev.me, ...(from && !i && { p: [0, 0] }), ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
 }
 const artWorld = (s, [x, y]) => beside(s.o, s.a, x, y);
-function startArt(tech, foe, still = false, slow = 1, ease = null, game = false) {   // game이면 실제 게임: 적이 선 자리를 그대로 쓰고, 맞을 때마다 하나씩 깎이며, 죽어야 쓰러집니다
-  const { me } = fight, a = game ? aimAt(me, foe) : me.angle, o = game ? polar(foe, a, -tech.d) : vec(me.x, me.y), from = game ? tech.d - dist(me, foe) : 0;
-  if (game) fumble(foe);                      // 무기를 줍던 적은 놓칩니다
-  me.art = { tech, still, game, keys: artFill(tech, still, slow, ease, from), t: 0, foe, o, a, fired: 1 };
-  Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
+function startArt(tech, foe, still = false, slow = 1, ease = null, game = false, hands = null) {
+  /* game이 true면 각본대로 적까지 움직이는 게임(맞을 때마다 하나씩 깎이고 죽어야 쓰러집니다), 'free'면 나만 각본대로 움직입니다.
+     free에서 적은 제 할 일을 하다가, 주먹이 머리에 실제로 닿을 때만 맞아 그 자리에서 굳습니다(artLand). foe는 겨눈 적이고 없어도 됩니다.
+     hands는 시작할 때의 내 두 손 자리. 주면 앞 동작에서 끊기지 않고 이어집니다 */
+  const { me } = fight, free = game === 'free';
+  let a = me.angle, o = vec(me.x, me.y), from = 0;
+  if (free) {
+    a = foe ? aimAt(me, foe) : aiming() ? mouseAngle() : me.angle;
+    const lunge = foe ? clamp(dist(me, foe) - (tech.near ?? ART_GAME.near), 0, ART_GAME.lunge) : 0;   // 그 타격이 닿기에 멀면 준비하는 동안 그만큼 파고듭니다
+    o = polar(me, a, lunge);
+    from = -lunge;
+  } else if (game) { a = aimAt(me, foe); o = polar(foe, a, -tech.d); from = tech.d - dist(me, foe); }
+  const local = p => { const dx = p.x - o.x, dy = p.y - o.y, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, -dx * s + dy * c]; };
+  const start = hands && { r: { w: local(hands[1]) }, l: { w: local(hands[-1]) }, a: bend(a, me.angle) };
+  if (game === true) fumble(foe);             // 무기를 줍던 적은 놓칩니다
+  me.art = { tech, still, game, free, keys: artFill(tech, still, slow, ease, from, start), t: 0, foe, o, a, fired: 1 };
+  if (free) me.art.keys.forEach((k, i) => { if (i) k.me.p = [0, 0]; });   // 때리는 동안 나는 제자리입니다. 파고드는 것은 첫 준비 동안뿐입니다
+  if (!free) Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
   Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0 });
   artGo(me.art.keys[1]);
   artPlace(me.art);
 }
 function artGo(k) { if (k?.go === 'swing') sound.swing(); }   // 구간이 시작될 때의 소리
 function artOn(dt) {                          // moveMe가 부릅니다. 기술을 하는 동안 나와 그 적은 이것만 따릅니다
-  const s = fight.me.art, { keys, foe } = s;
+  const s = fight.me.art, { keys, foe } = s, { me } = fight;
   s.t += dt;
-  foe.flash = Math.max(0, (foe.flash ?? 0) - dt);
-  while (s.fired < keys.length && keys[s.fired].t <= s.t) artFx(s, keys[s.fired++]);
+  if (!s.free) foe.flash = Math.max(0, (foe.flash ?? 0) - dt);
   artPlace(s);
+  while (s.fired < keys.length && keys[s.fired].t <= s.t) artFx(s, keys[s.fired++]);
+  if (s.free) {                               // 맞혔든 빗나갔든 꽂은 뒤 link초가 지나면 눌러 둔 다음 타격이 나갑니다. 안 누르면 자세를 거두고, keep초 안에 누르면 이어집니다
+    const hitAt = keys.find(k => k.fx === 'hit')?.t ?? 0;
+    if (s.queued && s.t >= hitAt + ART_GAME.link) { const hands = artHands(me); me.art = null; artStrike(hands); return; }
+    if (s.t >= keys.at(-1).t) { me.art = null; if (me.combo) me.combo.left = ART_GAME.keep; }
+    return;
+  }
   if (s.t < keys.at(-1).t) return;
   fight.me.art = foe.art = null;
   if (s.game && fight.foes.includes(foe)) Object.assign(foe, { act: null, stun: foe.def.daze, rest: 0.4, turn: false, vx: 0, vy: 0 });   // 버틴 적은 비틀거리다 다시 덤빕니다
@@ -86,25 +105,51 @@ function artOn(dt) {                          // moveMe가 부릅니다. 기술�
 function artStop() {                          // 기술을 하다 내가 쓰러지면 그 자리에서 놓습니다
   const s = fight.me.art;
   if (!s) return;
-  s.foe.art = fight.me.art = null;
+  if (s.foe) s.foe.art = null;
+  fight.me.art = null;
 }
 /* 실제 게임의 맨손 클릭: 마우스 쪽 앞에 적이 있으면 원투에 팔꿈치를 넣습니다. 멀면 그만큼 파고들며 잽을 준비합니다.
    한 대마다 하나씩 깎고, 그동안 그 적은 내 각본대로만 움직입니다. 다른 적은 평소처럼 덤빕니다. 마지막 팔꿈치까지 버티면 비틀거리다 다시 덤빕니다 */
-const ART_GAME = { trio: ['잽', '크로스', '팔꿈치'], reach: 150, cone: 0.7 };   // 잇는 세 타격(원투에 팔꿈치), 닿는 거리(몸끼리), 마우스 쪽에서 벌어진 각도
+const ART_GAME = {
+  trio: ['잽', '크로스', '팔꿈치'],           // 클릭마다 차례로 나가는 타격(원투에 팔꿈치)
+  reach: 150, cone: 0.7,                      // 겨눌 적을 찾는 거리(몸끼리)와 마우스 쪽에서 벌어진 각도
+  near: 100, lunge: 50,                       // 이보다 멀면 첫 준비 동안 파고드는데, 많아야 lunge만큼
+  slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
+  freeze: 0.22, jolt: 0.6,                    // 맞은 적이 하던 자세로 굳는 시간, 머리가 밀리는 정도(각본의 반응에 곱함)
+  link: 0.08, keep: 0.6,                      // 꽂은 뒤 다음 타격이 나갈 수 있는 때, 자세를 거둔 뒤에도 이어지는 시간
+};
+const artRange = foe => { const d = foe ? dist(fight.me, foe) : Infinity; return d < 80 ? '팔꿈치' : d < 115 ? '크로스' : '잽'; };   // 거리 시험: 붙으면 팔꿈치, 중간은 크로스, 멀면 잽
 function artPrey() {
   const { me } = fight, way = aiming() ? mouseAngle() : me.angle;
   return fight.foes.filter(f => !f.dead && !f.down && !f.caught && !f.fly && !f.art && dist(me, f) <= ART_GAME.reach && Math.abs(bend(way, aimAt(me, f))) < ART_GAME.cone)
     .sort((a, b) => dist(me, a) - dist(me, b))[0];
 }
-function artStrike() {                        // strike가 부릅니다. 기술을 시작했으면 true
-  const foe = artPrey();
-  if (!foe) return false;
-  const tech = artCombo(ART_GAME.trio, true);
-  startArt(tech, foe, false, 1, null, true);
+function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 타격. strike가 부르고, 이어 누른 것은 artOn이 부릅니다
+  const { me } = fight, foe = artPrey(), n = me.combo?.n ?? 0, list = lab.on && lab.force?.length ? lab.force : ART_GAME.trio;
+  const name = lab.on && lab.range ? artRange(foe) : list[n % list.length];
+  startArt(artCombo([name], false), foe, false, 1, null, 'free', hands);
+  me.combo = { n: n + 1, left: Infinity };
   return true;
+}
+function artLand(s, k) {                      // free에서 꽂는 순간: 내 주먹이 적의 머리에 닿았으면 맞습니다. 적은 하던 자세 그대로 굳고 머리만 맞은 쪽으로 조금 밀립니다
+  const { me } = fight, hands = artHands(me), chest = chestOf(me), points = [1, -1].flatMap(side => [hands[side], elbow(polar(chest, me.angle + TAU / 4, side * 24), hands[side], side)]);   // 주먹과 팔꿈치가 닿는 곳
+  const reach = f => Math.min(...points.map(p => dist(p, foeHead(f))));
+  const foe = fight.foes.filter(f => !f.dead && !f.caught && !f.fly && reach(f) < FIST_R + HEAD_R * f.size + ART_GAME.slack).sort((a, b) => reach(a) - reach(b))[0];
+  if (!foe) return;
+  const way = aimAt(me, foe), [ahead, aside] = k.foe?.h ?? [-8, 0];
+  fumble(foe);
+  foe.hp -= 1;
+  foe.flash = 0.12;
+  sparkAt(foeHead(foe), way, 7, COLOR.ink);
+  sound.land();
+  if (foe.hp <= 0) { drop(foe, null, way); return; }
+  const jolt = beside(vec(0, 0), foe.angle, ahead * ART_GAME.jolt, aside * ART_GAME.jolt);
+  foe.lean = vec(foe.lean.x + jolt.x, foe.lean.y + jolt.y);
+  foe.freeze = ART_GAME.freeze;
 }
 function artFx(s, k) {
   const { foe } = s;
+  if (s.free) { if (k.fx === 'hit') artLand(s, k); if (k.fx === 'swing') sound.swing(); artGo(s.keys[s.keys.indexOf(k) + 1]); return; }
   if (k.fx === 'hit' && s.game) foe.hp -= 1;
   if (k.fx === 'hit') { foe.flash = 0.12; sparkAt(headOf(foe), aimAt(fight.me, foe), 7, COLOR.ink); sound.land(); }
   if (k.fx === 'swing') sound.swing();
@@ -118,10 +163,11 @@ function artPlace(s) {                        // 지금 때의 두 사람의 발
   const { keys, t } = s, i = Math.max(0, keys.findLastIndex(k => k.t <= t)), k0 = keys[i], k1 = keys[Math.min(i + 1, keys.length - 1)];
   const u = k1 === k0 ? 1 : Ease[k1.e](span(t, k0.t, k1.t));
   s.pose = { k0, k1, u };
-  for (const [o, who] of [[fight.me, 'me'], [s.foe, 'foe']]) {
+  for (const [o, who] of s.free ? [[fight.me, 'me']] : [[fight.me, 'me'], [s.foe, 'foe']]) {   // free에서는 나만 움직이고 머리는 내밀지 않습니다
     const A = k0[who], B = k1[who];
     Object.assign(o, artWorld(s, [mix(A.p[0], B.p[0], u), mix(A.p[1], B.p[1], u)]), { angle: s.a + mix(A.a, B.a, u), gait: 0 });
-    o.lean = beside(vec(0, 0), o.angle, mix(A.h[0], B.h[0], u), mix(A.h[1], B.h[1], u));
+    o.lean = s.free ? beside(vec(0, 0), s.a, 10, 0) :   // free에서 머리는 몸을 틀어도 처음 겨눈 쪽에 그대로 있습니다
+      beside(vec(0, 0), o.angle, mix(A.h[0], B.h[0], u), mix(A.h[1], B.h[1], u));
   }
 }
 function artHands(o, deep = false) {          // handsOf가 부릅니다. 두 열쇠의 손을 지금 몸에서 구해 섞습니다
@@ -130,6 +176,7 @@ function artHands(o, deep = false) {          // handsOf가 부릅니다. 두 �
     if (!spec || spec === 'g') return beside(chest, o.angle, 32, side * 15);
     if (Array.isArray(spec)) return beside(chest, o.angle, spec[0], spec[1]);
     if (spec.w) return artWorld(s, spec.w);
+    if (!other) return beside(chest, o.angle, 32, side * 15);   // 겨눈 적이 없는데 붙으려는 손은 막는 자리에 둡니다
     const off = spec.o ? beside(vec(0, 0), s.a, spec.o[0], spec.o[1]) : vec(0, 0);
     const at = spec.on === 'head' ? headOf(other) : spec.on === 'chest' || deep ? chestOf(other) : artHands(other, true)[spec.on === 'r' ? 1 : -1];
     return vec(at.x + off.x, at.y + off.y);

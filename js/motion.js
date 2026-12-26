@@ -50,7 +50,7 @@ function* evade(foe) {                     // 뻗기 직전에 비켜서서 빗�
   stick.x = stick.y = 0;
   yield* rest(5);
 }
-const idle = () => { const { me } = fight; return !me.blow && !me.kick && !me.swing && !me.hurl && !me.pitch && !me.gut && !me.cut && !me.whip && !me.flow && !me.duel && !me.grab && !me.stagger && me.shield?.snap === undefined; };
+const idle = () => { const { me } = fight; return !me.art && !me.blow && !me.kick && !me.swing && !me.hurl && !me.pitch && !me.gut && !me.cut && !me.whip && !me.flow && !me.duel && !me.grab && !me.stagger && me.shield?.snap === undefined; };
 const SPAN = { fist: 108, knife: 112, bat: 138, katana: 165, gun: 116 };
 /* 비켜서고 이어지는 동작: 무기, 상대, 누를 키들 */
 const answer = (tool, type, ...keys) => function* () {
@@ -183,10 +183,16 @@ const MOTIONS = {
    게임에 아직 없는, 견주어 보려는 동작들. 동작 조절과 같은 재생기를 쓰고 목록만 따로입니다. */
 const ART_LAB = {};                           // 실험실의 무술 각본마다 [묶음|이름] → 어느 기술을 몇 배 느리게, 어떤 곡선으로 하는지(트윈 칸이 씁니다)
 const labKey = m => `${m.group}|${m.name}`;
+const strikeRun = (group, name, keys, names, clicks) => {   // 맨손 타격을 게임과 똑같이 클릭으로 칩니다. names가 없으면 연타에서 고른 셋입니다
+  ART_LAB[`${group}|${name}`] = { make: () => artCombo(names ?? lab.trio, false), free: true, trio: !names };
+  return [name, keys, function* () { lab.force = names ?? lab.trio; stage(null, [['fist', 100]]); yield* rest(12); for (let i = 0; i < clicks; i++) yield* push('tap', 16); yield* till(() => !fight.me.art, 200); yield* rest(24); }];
+};
 const artRun = (group, name, how) => { ART_LAB[`${group}|${name}`] = how; const { slow = 1, ease = null } = how; return [name, '', function* () { const tech = how.tech ?? how.make(); const [foe] = stage(null, [['fist', tech.d]]); yield* rest(12); startArt(tech, foe, lab.still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }]; };
 const EXPERIMENTS = {
-  '타격': Object.keys(STRIKES).map(name => artRun('타격', name, { make: () => artCombo([name], false) })),   // 하나씩. 적은 쓰러지지 않고 자세를 거둡니다
-  '연타': [artRun('연타', '세 대 고르기', { make: () => artCombo(lab.trio, true), trio: true })],   // 재생 막대 아래에서 세 타격을 고릅니다
+  '타격': Object.keys(STRIKES).map(name => strikeRun('타격', name, '클릭', [name], 1)),   // 게임처럼 클릭으로 하나씩. 적은 맞으면 그 자리에서 굳습니다
+  '연타': [strikeRun('연타', '세 대 고르기', '클릭 ×3', null, 3)],   // 재생 막대 아래에서 세 타격을 고릅니다
+  '거리': [[60, '붙어서'], [100, '중간'], [140, '멀리']].map(([far, how]) => [`${how} (${far})`, '클릭', function* () { lab.range = true; stage(null, [['fist', far]]); yield* rest(12); yield* push('tap', 4); yield* till(() => !fight.me.art, 200); yield* rest(24); }])
+    .concat([['다가오는 적에게 세 번', '클릭 ×3', function* () { lab.range = true; const [foe] = stage(null, [['fist', 150]]); foe.rest = 0; yield* rest(30); for (let i = 0; i < 3; i++) yield* push('tap', 28); yield* till(() => !fight.me.art, 200); yield* rest(24); }]]),   // 거리에 따라 다른 타격: 붙으면 팔꿈치, 중간은 크로스, 멀면 잽(artRange). 시험이라 게임에는 아직 없습니다
   '잡기': MARTIAL.flatMap((tech, ti) => tech.kind === '잡기' ? [artRun('잡기', tech.ref ? `${tech.name} (${tech.ref})` : tech.name, { tech, ti })] : []),   // 적이 같이 움직이는지는 재생 막대의 '적 가만히'로, 느리게는 재생 빠르기로, 곡선은 트윈 칸에서 바꿉니다
 };
 const LAB_LIST = [[MOTIONS, 'game'], [EXPERIMENTS, 'test']].flatMap(([book, set]) => Object.entries(book).flatMap(([group, list]) => list.map(([name, keys, play, mirror = false]) => ({ set, group, name, keys, play, mirror }))));
@@ -198,10 +204,10 @@ function labReset() {
   const { w, h } = HALL;
   callFoes();
   Object.assign(fight, { foes: [], on: true, rested: true, away: false, tuning: false, beat: 0 });
-  Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0, art: null });
+  Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0, art: null, combo: null });
   follow();
   release();
-  Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, heavy: null, cast: [], missed: false, over: false });
+  Object.assign(lab, { force: null, range: false, n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, heavy: null, cast: [], missed: false, over: false });
   Object.assign(pointer, { seen: true, inside: false, touch: false });
   lab.script = LAB_LIST[lab.i].play();
 }
@@ -280,7 +286,7 @@ function showLab() {
   $('labMarks').replaceChildren(...lab.all.map(({ n, key }) => Object.assign(document.createElement('span'), { textContent: key, style: `left:${n / lab.end * 100}%` })));
   [...$('labMarks').children].forEach((el, i) => { el.dataset.n = lab.all[i].n; });
   $('labLeft').parentElement.hidden = !m.mirror;
-  $('labStill').parentElement.hidden = !ART_LAB[labKey(m)];
+  $('labStill').parentElement.hidden = !ART_LAB[labKey(m)] || !!ART_LAB[labKey(m)].free;
   $('labTrio').hidden = !ART_LAB[labKey(m)]?.trio;
   showTune();
   for (const b of $('labList').querySelectorAll('button')) { const on = +b.dataset.i === lab.i; b.ariaPressed = String(on); if (on) b.scrollIntoView({ block: 'nearest' }); }
@@ -380,11 +386,15 @@ function setTweak(id, v, panel) {             // panel이면 밸런스 조절의
 }
 const FOE_PHASES = [['당기기', 'wind'], ['뻗기', 'out'], ['거두기', 'back']];
 const ART_FX = { hit: '타격', swing: '휙', slip: '스침', slam: '쿵' };
-function artTune(m) {                         // 무술: 열쇠 사이가 한 구간입니다. 열쇠의 t는 시작부터의 때라, 한 구간을 늘이면 뒤의 열쇠가 모두 그만큼 밀립니다
-  const how = ART_LAB[labKey(m)], { ti, slow = 1, ease = null } = how, { keys, name } = how.tech ?? how.make(), at = (i, k) => `art.${ti}.keys.${i}.${k}`, fixed = ti === undefined || slow !== 1 || !!ease;   // 느리게 하거나 곡선을 바꾼 것, 만들어 낸 각본은 보여 주기만 합니다
-  if (ti === undefined) return { title: name, fixed: !keys.some(k => k.src), segs: keys.map((k, i) => ({   // 타격과 연타: 구간마다 그 타격(STRIKES)의 시간과 곡선을 고칩니다. 쓰러짐과 거두기는 보여 주기만 합니다
+function strikeTune(tech, title) {           // 타격과 연타: 구간마다 그 타격(STRIKES)의 시간과 곡선을 고칩니다. 쓰러짐과 거두기는 보여 주기만 합니다
+  const { keys } = tech;
+  return { title, fixed: !keys.some(k => k.src), segs: keys.map((k, i) => ({
     name: `${i + 1} ${k.n}`, ...(k.src ? { time: `${k.src}.dt`, ease: `${k.src}.e` } : { shown: { time: k.t - (keys[i - 1]?.t ?? 0), ease: k.e } }),
   })) };
+}
+function artTune(m) {                         // 무술: 열쇠 사이가 한 구간입니다. 열쇠의 t는 시작부터의 때라, 한 구간을 늘이면 뒤의 열쇠가 모두 그만큼 밀립니다
+  const how = ART_LAB[labKey(m)], { ti, slow = 1, ease = null } = how, { keys, name } = how.tech ?? how.make(), at = (i, k) => `art.${ti}.keys.${i}.${k}`, fixed = ti === undefined || slow !== 1 || !!ease;   // 느리게 하거나 곡선을 바꾼 것, 만들어 낸 각본은 보여 주기만 합니다
+  if (ti === undefined) return strikeTune(how.tech ?? how.make(), name);
   return { title: `${name} · ${m.name}`, fixed, segs: keys.map((k, i) => ({
     name: `${i + 1} ${k.n ?? ART_FX[k.fx] ?? (k.down ? '쓰러짐' : '이동')}`, time: at(i, 't'), ease: at(i, 'e'),
     rest: i ? [at(i - 1, 't')] : null, after: keys.slice(i + 1).map((_, j) => at(i + 1 + j, 't')),
@@ -393,8 +403,9 @@ function artTune(m) {                         // 무술: 열쇠 사이가 한 �
 }
 function tuneOf(m) {                          // 지금 동작의 트윈: 구간(segs)과 나머지 값(nums)
   const n = /세게 치기 (\d+)/.exec(m.name)?.[1], bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
-  if (n || bare) {
-    const i = n ? n - 1 : HEAVY_PICK, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
+  if (bare) return strikeTune(artCombo(ART_GAME.trio, false), `맨손 클릭 (한 번에 하나씩: ${ART_GAME.trio.join(', ')})`);
+  if (n) {
+    const i = n - 1, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
     return { title: `세게 치기 ${i + 1}: ${f.name}`, segs: [
       { name: '준비', time: at('wind'), ease: at('windEase') },
       { name: '지르기', time: at('hit'), ease: at('hitEase') },

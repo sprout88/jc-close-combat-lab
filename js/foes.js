@@ -482,6 +482,12 @@ const SPREAD = { far: 160, speed: 90 };       // 적끼리 이 거리 안이면 
 const BACKOFF = { near: 10, speed: 160 };     // 무기 끝 사거리(def.near)보다 near만큼 안쪽까지만 다가와 있고, 더 가까우면 물러납니다. 깊이 들어올수록 빠르게
 function moveFoe(foe, dt) {
   if (foe.art) return;                        // 무술 시험판에 걸린 적은 내 각본(artOn)이 움직입니다
+  if (foe.freeze > 0) {                       // 맨손 타격에 맞은 적: 하던 자세 그대로 잠깐 굳습니다(artLand). 풀리면 뻗던 공격만 잇고, 나머지는 그만둡니다
+    foe.freeze -= dt;
+    foe.flash = Math.max(0, foe.flash - dt);
+    if (foe.freeze <= 0 && foe.act && foe.act.phase !== 'out') Object.assign(foe, { act: null, rest: 0.3, turn: false });
+    return;
+  }
   if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed || foe.wound) bleed(foe, dt); woundOn(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
   if (foe.fly) { flyOn(foe, dt); return; }
   const pace = paceOf(foe);
