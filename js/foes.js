@@ -257,7 +257,8 @@ function landItem({ x, y, angle, spin = 0, tool, rounds }) {
 /* 다른 적의 원(apart)을 피해 가는 걸음. 멈추거나 순간이동하지 않고, 원 가까이 오면 그쪽으로 가려던 만큼을 덜어 원 둘레를 따라 미끄러지듯 돌아가고(STEER.edge),
    이미 원 안이면 제 걸음으로 걸어 나옵니다. 걸음의 빠르기는 늘 부드럽게 바뀌므로(vx, vy) 머뭇거리지 않습니다 */
 const STEER = { edge: 1.3 };                   // 원의 반지름의 몇 배부터 비켜 가기 시작하는지
-function steer(foe, x, y, walk) {             // 가려던 걸음(x, y)을 고친 것
+function steer(foe, x, y, walk) {             // 가려던 걸음(x, y)을 고친 것. 공격할 차례인 적(turn)은 다른 적의 원을 신경 쓰지 않고 곧장 덤비고, 나머지가 비켜 줍니다
+  if (foe.turn) return [x, y];
   for (const o of fight.foes) {
     if (o === foe || gripped(o) || o.fly) continue;
     const r = apart(foe, o), d = dist(foe, o);
@@ -273,7 +274,6 @@ function steer(foe, x, y, walk) {             // 가려던 걸음(x, y)을 고�
   return [x, y];
 }
 const gripped = f => inHands(f) || fight.me.blow?.foe === f && !fight.me.blow.done;   // 내 손에 붙들렸거나 붙들리는 중인 적. 적끼리 떨어지기에서 빠집니다
-const crowded = foe => fight.foes.some(o => o !== foe && !gripped(o) && !o.fly && dist(foe, o) < apart(foe, o));   // 다른 적의 원을 침범했는지. 그러면 새 공격을 시작하지 않고 걸어 나갑니다
 /* 적의 무기 줍기: 바닥에 떨어졌거나 쓰러진 사람에게 꽂힌 무기가 나보다 그 적에게 더 가까우면, 달려가 집습니다. 가는 동안 내가 더 가까워지면 그만둡니다.
    총 든 적은 줍지 않습니다. 장전된 총은 나머지가 모두 줍고(들고 있던 무기는 버립니다), 칼과 몽둥이는 빈손인 적만 줍습니다. 빈 총은 아무도 줍지 않습니다.
    무기 하나에는 가장 가까운 한 명만 갑니다. 집는 데 시간이 걸리고, 그동안(act의 'pick') 맞으면 쥐던 무기를 그 자리에 떨어뜨리고 뒤로 넘어집니다(fumble). */
@@ -510,7 +510,7 @@ function moveFoe(foe, dt) {
     foe.rest -= dt * pace;
     foe.angle = turnTo(foe.angle, foe.turn ? foresee(foe) : to, easeTo(dt, 8));
     const seen = lab.on || onScreen(foe, 20);   // 보이지 않는 곳에서는 공격하지 않고 더 다가옵니다
-    if (foe.turn && seen && far < def.near && !guarded() && !crowded(foe)) {   // 다른 적의 원 안에서는 먼저 걸어 나옵니다   // 팔이 파란 적은 새 공격을 시작하지 않습니다. 늘 파란 총 든 적만 빼고
+    if (foe.turn && seen && far < def.near && !guarded()) {   // 팔이 파란 적은 새 공격을 시작하지 않습니다. 늘 파란 총 든 적만 빼고
       foe.act = { phase: 'wind', t: 0, from: vec(foe.x, foe.y), ...(def.arc && { step: strideOf(foe) }) };
       foe.angle = foresee(foe);
       foe.slant = Math.atan2(HIP, far + 10);   // 허리에서 내 자리를 지나는 직선
