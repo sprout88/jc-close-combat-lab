@@ -3,9 +3,9 @@
    열쇠마다 t(초), e(그 열쇠까지 가는 트윈), me와 foe의 자세를 적습니다. 적지 않은 값은 앞 열쇠의 것을 그대로 씁니다.
    p 발의 자리[x, y], a 보는 각도, h 머리를 내민 정도[앞, 옆(+는 자기 오른쪽)], r과 l 오른손과 왼손.
    손은 [앞, 옆](자기 가슴에서), 'g'(막는 자리), { w: [x, y] }(바닥의 한 자리), { on: 'head' | 'chest' | 'r' | 'l', o: [x, y] }(상대의 그곳에 붙음) 가운데 하나입니다.
+   still이면 적은 처음 자세 그대로 서 있고 쓰러지지 않습니다(foe와 down을 쓰지 않고, 맞으면 깜빡이기만 합니다). 동작 조절에는 두 가지가 짝으로 나옵니다.
    fx는 그 열쇠에서 나는 것('hit' 맞음, 'swing' 휙, 'slip' 스침, 'slam' 바닥에 쿵), down은 거기서 적이 쓰러져 끝나는 것입니다 */
 const PI = Math.PI;
-const ART_STILL = true;                        // 적은 처음 자세 그대로 서 있고 쓰러지지 않습니다(foe와 down을 쓰지 않음). 맞으면 깜빡이기만 합니다. false면 각본대로 같이 움직이고 쓰러집니다
 const MARTIAL = [
   { name: '원투에 팔꿈치', d: 100, keys: [
     { t: 0.06, e: 'expoOut', fx: 'hit', me: { l: [80, -4], h: [14, 0] }, foe: { h: [-6, 4] } },
@@ -50,14 +50,14 @@ const MARTIAL = [
     { t: 0.9, me: { l: 'g', h: [10, 0] } },
   ] },
 ];
-function artFill(tech) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
+function artFill(tech, still) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
   let prev = { t: 0, me: { p: [0, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
-  return [prev, ...tech.keys.map(k => prev = { ...k, e: k.e ?? 'cubicInOut', me: { ...prev.me, ...k.me }, foe: ART_STILL ? prev.foe : { ...prev.foe, ...k.foe } })];
+  return [prev, ...tech.keys.map(k => prev = { ...k, e: k.e ?? 'cubicInOut', me: { ...prev.me, ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];
 }
 const artWorld = (s, [x, y]) => beside(s.o, s.a, x, y);
-function startArt(tech, foe) {
+function startArt(tech, foe, still = false) {
   const { me } = fight;
-  me.art = { tech, keys: artFill(tech), t: 0, foe, o: vec(me.x, me.y), a: me.angle, fired: 1 };
+  me.art = { tech, still, keys: artFill(tech, still), t: 0, foe, o: vec(me.x, me.y), a: me.angle, fired: 1 };
   Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
   Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0 });
   artPlace(me.art);
@@ -76,8 +76,8 @@ function artFx(s, k) {
   if (k.fx === 'hit') { foe.flash = 0.12; sparkAt(headOf(foe), aimAt(fight.me, foe), 7, COLOR.ink); sound.land(); }
   if (k.fx === 'swing') sound.swing();
   if (k.fx === 'slip') sound.slip();
-  if (k.fx === 'slam' && !ART_STILL) { sound.slam(); for (let i = 0; i < 10; i++) sparkAt(foe, i * TAU / 10, 2, COLOR.dead); }
-  if (k.down && !ART_STILL && fight.foes.includes(foe)) drop(foe);
+  if (k.fx === 'slam' && !s.still) { sound.slam(); for (let i = 0; i < 10; i++) sparkAt(foe, i * TAU / 10, 2, COLOR.dead); }
+  if (k.down && !s.still && fight.foes.includes(foe)) drop(foe);
 }
 function artPlace(s) {                        // 지금 때의 두 사람의 발, 방향, 머리
   const { keys, t } = s, i = Math.max(0, keys.findLastIndex(k => k.t <= t)), k0 = keys[i], k1 = keys[Math.min(i + 1, keys.length - 1)];

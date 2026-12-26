@@ -79,7 +79,7 @@ const MOTIONS = {
     ['쓰러지기', '', foeHits('bat', SPAN.bat, { hp: 1 })],
     ['일본도에 쓰러지기', '', foeHits('katana', SPAN.katana, { hp: 1 })],
   ],
-  '무술': MARTIAL.map(m => [`테스트: ${m.name}`, '', function* () { const [foe] = stage(null, [['fist', m.d]]); yield* rest(12); startArt(m, foe); yield* till(() => !fight.me.art, 400); yield* rest(24); }]),
+  '무술': MARTIAL.flatMap(m => [false, true].map(still => [`테스트: ${m.name} (${still ? '적 가만히' : '적 움직임'})`, '', function* () { const [foe] = stage(null, [['fist', m.d]]); yield* rest(12); startArt(m, foe, still); yield* till(() => !fight.me.art, 400); yield* rest(24); }])),
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
