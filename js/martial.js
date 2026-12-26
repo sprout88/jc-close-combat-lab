@@ -78,7 +78,7 @@ function startArt(tech, foe, still = false, slow = 1, ease = null, game = false,
   me.art = { tech, still, game, free, lean: vec(me.lean.x, me.lean.y), keys: artFill(tech, still, slow, ease, from, start), t: 0, foe, o, a, fired: 1 };
   if (free) me.art.keys.forEach(k => { k.me.p = [0, 0]; });   // 때리는 동안 내 발과 머리는 제자리입니다. 팔과 몸통만 움직입니다
   if (!free) Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
-  Object.assign(me, { blow: null, queued: false, vx: 0, vy: 0 });
+  Object.assign(me, { blow: null, queued: false }, !free && { vx: 0, vy: 0 });   // 맨손 타격은 걷던 빠르기를 그대로 이어 갑니다
   artGo(me.art.keys[1]);
   artPlace(me.art);
 }
@@ -110,6 +110,7 @@ function artStop() {                          // 기술을 하다 내가 쓰러�
 const ART_GAME = {
   trio: ['잽', '크로스', '팔꿈치'],           // 클릭마다 차례로 나가는 타격(원투에 팔꿈치)
   reach: 150, cone: 0.7,                      // 겨눌 적을 찾는 거리(몸끼리)와 마우스 쪽에서 벌어진 각도
+  walk: 0.6,                                  // 때리는 동안 걷는 빠르기(평소에 곱함)
   close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
   freeze: 0.4,                                // 맞은 적이 하던 자세로 굳는 시간. 몸도 머리도 밀리지 않아, 이어 치면 계속 닿습니다
@@ -162,7 +163,7 @@ function artPlace(s) {                        // 지금 때의 두 사람의 발
   s.pose = { k0, k1, u };
   for (const [o, who] of s.free ? [[fight.me, 'me']] : [[fight.me, 'me'], [s.foe, 'foe']]) {   // free에서는 나만 움직이고 머리는 내밀지 않습니다
     const A = k0[who], B = k1[who];
-    Object.assign(o, artWorld(s, [mix(A.p[0], B.p[0], u), mix(A.p[1], B.p[1], u)]), { angle: s.a + mix(A.a, B.a, u), gait: 0 });
+    Object.assign(o, artWorld(s, [mix(A.p[0], B.p[0], u), mix(A.p[1], B.p[1], u)]), { angle: s.a + mix(A.a, B.a, u) }, !s.free && { gait: 0 });   // free에서는 걷는 다리를 stride가 젓습니다
     o.lean = s.free ? vec(s.lean.x, s.lean.y) :   // free에서 머리는 때리기 시작할 때 있던 자리 그대로입니다
       beside(vec(0, 0), o.angle, mix(A.h[0], B.h[0], u), mix(A.h[1], B.h[1], u));
   }

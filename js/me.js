@@ -73,7 +73,19 @@ function moveMe(dt) {
   me.up = Math.max(0, me.up - dt / LOWER);
   if (fight.lost) { artStop(); return; }
   if (me.combo && !me.art && (me.combo.left -= dt) <= 0) me.combo = null;   // 맨손 타격을 이어 칠 수 있는 동안
-  if (me.art) { artOn(dt); return; }          // 무술 시험판을 하는 동안은 그 각본만 따릅니다
+  if (me.art) {                               // 무술 시험판을 하는 동안은 그 각본만 따릅니다
+    const s = me.art;
+    if (s.free) {                             // 맨손 타격은 걸으면서도 칩니다. 걷는 만큼 각본의 기준 자리(o)가 옮겨 가고, 팔과 몸통은 그 자리를 따라갑니다
+      const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * myPace() * ART_GAME.walk;
+      me.vx = mix(me.vx, x * speed, k);
+      me.vy = mix(me.vy, y * speed, k);
+      s.o = vec(s.o.x + me.vx * dt, s.o.y + me.vy * dt);
+    }
+    artOn(dt);
+    if (s.free && me.art === s) { const at = vec(me.x, me.y); fence(me); s.o = vec(s.o.x + me.x - at.x, s.o.y + me.y - at.y); }   // 벽에 막히면 기준 자리도 같이 막힙니다
+    if (s.free) { me.moved = vec((me.x - was.x) / dt, (me.y - was.y) / dt); stride(me, was, dt); }
+    return;
+  }
   if (me.wound) bleed(me, dt);
   if (woundOn(me, dt)) return;
   if (me.blow) strikeOn(dt);
