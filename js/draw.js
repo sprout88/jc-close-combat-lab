@@ -281,11 +281,6 @@ function aimNow() {
 }
 const openBase = foe => foe.type === 'gun' ? COLOR.teal : COLOR.blue;   // 빗나간 팔(반격)은 파랑, 늘 겨누고 있는 총을 뺏을 수 있는 팔은 청록입니다
 const openInk = foe => foe === aimedAt || inHands(foe) ? openBase(foe) : `color-mix(in srgb, ${openBase(foe)} ${PALE}%, ${COLOR.white})`;
-function drawAim(foe) {
-  const at = armsOf(foe)[foe.openHand].hand;
-  paint(ctx, disc(at.x, at.y, 8), pen.paper, 0);
-  paint(ctx, disc(at.x, at.y, 5.5), openBase(foe), 0);
-}
 function drawOpenArm(o) {                     // 빗나간 팔. 파란 동안 반격이 닿습니다
   const { shoulder, joint, hand } = armsOf(o)[o.openHand];
   ctx.lineCap = ctx.lineJoin = 'round';
@@ -852,7 +847,6 @@ function drawFight() {
   const club = me.whip || me.flow?.kind === 'kali' || me.shield?.how === pummel, over = club || me.pitch;           // 휘두르는 총은 맞는 머리 위로, 치켜든 총은 내 머리 위로 보입니다
   if (up && !over) drawArms(me);
   foes.forEach(drawHead);
-  if (aimedAt?.open && foes.includes(aimedAt)) drawAim(aimedAt);
   if (up && club) drawArms(me);
   if (me.grab && !me.grab.toss.down) {        // 넘어가는 몸은 적들의 위를 지나가고, 메친 뒤에는 바닥에 있습니다
     const { x, y, size } = me.grab;
