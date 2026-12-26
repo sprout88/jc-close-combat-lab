@@ -85,7 +85,7 @@ function hugGrab() {
   fight.on = true;
   if (me.shield) { const s = me.shield; if (s.lock && !s.foe.dead && !handsFull(s) && s.t >= SHIELD.pull) toShield(); return; }
   if (acting()) { me.queued = 'hug'; return; }
-  const foe = fight.foes.filter(f => !f.caught && !f.fly && !f.down && !f.dead && dist(me, f) < HUG.far && Math.abs(bend(me.angle, aimAt(me, f))) < HUG.wide).sort((a, b) => dist(me, a) - dist(me, b))[0];
+  const foe = blueNear();                     // 팔이 파란 적만 꺾을 수 있습니다
   letLoose();
   keepOpen();
   me.hand = me.tool ? -1 : 1;

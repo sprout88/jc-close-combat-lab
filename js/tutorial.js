@@ -14,12 +14,12 @@ const goal = (key, label, is, need) => ({ key, label, is, need });
 const LESSONS = [
   { id: 'walk', part: '기본', title: '움직이기', text: '몸은 언제나 마우스 쪽을 봅니다. 주황색이 나입니다.', goals: [goal('WASD', '걷기', () => play.walked > 450, 1)] },
   { id: 'punch', part: '기본', title: '때리기', text: '마우스 쪽으로 주먹을 뻗습니다. 적의 머리에 닿아야 맞습니다. 머리의 검은 원이 남은 체력입니다.', foes: { fist: 1 }, calm: true, goals: [goal('클릭', '적 맞히기', () => play.struck)] },
-  { id: 'dodge', part: '기본', title: '비켜서기', text: '바닥에 붉은 자리가 차오르면 곧 그리로 공격이 옵니다. 옆이나 뒤로 벗어나세요. 가까이 있는 적 가운데 내 몸에서 가장 가까운 한 명의 팔은 늘 파랗게 노려집니다. Q, E, F는 그 적에게 합니다.', foes: { fist: 1 }, goals: [goal('WASD', '공격이 빗나가게 하기', missed)] },
+  { id: 'dodge', part: '기본', title: '비켜서기', text: '바닥에 붉은 자리가 차오르면 곧 그리로 공격이 옵니다. 옆이나 뒤로 벗어나세요. 가까이서 빗나가게 하면 적의 팔이 잠깐 파래집니다. 기다리기 싫으면 오른쪽 클릭으로 세게 치세요. 맞은 적은 머리가 젖혀지며 팔을 내밀어 파래집니다.', foes: { fist: 1 }, goals: [goal('WASD', '공격이 빗나가게 하기', missed)] },
   { id: 'shoo', part: '기본', title: '쫓아내기', text: '둘러싸이면 Q를 누르세요. 팔이 파랗지 않아도 됩니다. 앞쪽의 적들이 하던 공격을 거두고 물러납니다. 무기를 쥐었으면 휘저어 쫓습니다.', foes: { fist: 3 }, goals: [goal('Q', '적들을 물러나게 하기', () => !!(mine().kick || mine().swing) && fight.foes.some(f => f.scared > 0))] },
 
   { id: 'toss', part: '파란 팔', title: '업어치기', text: '파란 팔에 F를 누르면 맨손인 적을 업어 메칩니다. 한 번에 끝나지만, 메치는 동안 다른 적에게 맞을 수 있습니다.', foes: { fist: 2 }, goals: [goal('F', '파란 팔을 잡아 업어치기', () => !!mine().grab)] },
   { id: 'smash', part: '파란 팔', title: '팔 못 쓰게 하기', text: '파란 팔에 Q를 누르면 그 팔을 못 쓰게 만듭니다. 맨손은 팔을 꺾어 부러뜨리고, 몽둥이와 총은 손목을 때리고, 단검과 일본도는 손목을 그어 피를 흘리게 합니다. 다친 팔은 영영 못 쓰고, 두 팔을 다 다친 적은 그 자리에 서서 아무것도 못 합니다. 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다.', foes: { fist: 2 }, goals: [goal('Q', '파란 팔 부러뜨리기', () => mine().flow?.kind === 'crack')] },
-  { id: 'lock', part: '파란 팔', title: '팔 꺾기', text: '스페이스를 누르면 바라보는 쪽의 가장 가까운 적을 잡아 팔을 꺾어 붙듭니다. 붙든 채로 Q를 누르면 끝냅니다.', foes: { fist: 2 }, goals: [goal('스페이스', '팔 꺾기', locked), goal('Q', '붙든 적 끝내기', () => locked() && ending())] },
+  { id: 'lock', part: '파란 팔', title: '팔 꺾기', text: '파란 팔이 있을 때 스페이스를 누르면 그 팔을 잡아 꺾어 붙듭니다. 붙든 채로 Q를 누르면 끝냅니다.', foes: { fist: 2 }, goals: [goal('스페이스', '팔 꺾기', locked), goal('Q', '붙든 적 끝내기', () => locked() && ending())] },
   { id: 'lockfight', part: '파란 팔', title: '꺾은 채 싸우기', text: '팔을 꺾은 채로도 걷고 때릴 수 있습니다. 붙든 적을 끌고 다니며 공격을 피하고, 남은 손으로 나머지를 쓰러뜨리거나 밀어낸 뒤, 틈이 나면 Q로 붙든 적을 끝내세요. 한 대라도 맞으면 놓칩니다.', foes: { fist: 3 },
     goals: [goal('WASD', '꺾은 채 공격 피하기', () => locked() && missed()), goal('클릭', '꺾은 채 때리기', () => play.struck && !!clasp()?.jab), goal('Q', '붙든 적 마무리', () => locked() && ending())] },
   { id: 'shield', part: '파란 팔', title: '인간 방패', text: '스페이스로 팔을 꺾은 채 스페이스를 한 번 더 누르면 적을 돌려세워 앞에 세웁니다. 무기를 든 적은 그 앞에서 머뭇거립니다. 오래 붙들면 뿌리치니, 그 전에 E를 또 눌러 던지거나 Q로 끝내세요.', foes: { fist: 2 },

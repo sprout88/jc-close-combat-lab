@@ -4,8 +4,33 @@
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
-const BIG_PUNCH = { wind: 0.24, hit: 0.22, end: 1, from: 2, to: -0.35, near: 40, far: 88 };   // 크게 붕 휘두르는 훅(동작 보기의 시험판): 당기는 시간, 휘두르는 시간, 다 거두는 때, 가슴에서 본 주먹의 방향(쥔 손 쪽 옆 뒤 → 몸 앞을 지나 반대쪽), 가슴에서의 거리(당겼을 때 → 앞에서)
-const blowTimes = b => b?.big ? { hit: BIG_PUNCH.wind + BIG_PUNCH.hit, end: BIG_PUNCH.end } : BLOW;
+/* 세게 치기(오른쪽 클릭, 맨손): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 머리가 뒤로 젖혀지고, 그 손의 팔을 내민 채 멈춰 파래집니다(반격할 수 있게 됩니다).
+   깎는 수는 잽과 같은 하나입니다. 적이 공격하기를 기다리지 않고 파란 팔을 만드는 수단입니다 */
+const HEAVY = { wind: 0.3, hit: 0.09, end: 0.95, back: [-6, 26], reach: 80, snap: 26 };   // 장전하는 시간, 지르는 시간, 다 거두는 때, 장전한 주먹의 자리(앞, 옆), 뻗는 거리, 맞은 머리가 젖혀지는 거리
+const blowTimes = b => b?.big ? { hit: HEAVY.wind + HEAVY.hit, end: HEAVY.end } : BLOW;
+function heavyPunch() {
+  const me = fight.me;
+  if (fight.lost) return;
+  if (me.shield || me.tool) { strike(); return; }   // 붙들었거나 무기를 쥐었으면 그냥 클릭과 같습니다
+  fight.on = true;
+  if (me.flow?.kind === 'snatch' || holding()) return;
+  if (acting()) { me.queued = 'heavy'; return; }
+  if (aiming()) me.angle = mouseAngle();
+  me.hand = -me.hand;
+  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, at: myFist(0) };
+  sound.slip();
+}
+function knockOpen(foe, angle) {              // 세게 맞은 적: 하던 것을 끊고, 머리가 젖혀지며, 팔을 내민 채 멈춥니다. 다음 프레임에 ripen이 그 팔을 파랗게 엽니다
+  foe.flash = 0.12;
+  foe.hp -= 1;
+  sparkAt(foeHead(foe), angle, 9, COLOR.ink);
+  sound.land();
+  if (foe.hp <= 0) { drop(foe, null, angle); return; }
+  shove(foe, foe.angle, HEAVY.snap);
+  if (foe.type === 'gun' || foe.caught || foe.fly || foe.down) return;
+  foe.angle = aimAt(foe, fight.me);
+  Object.assign(foe, { act: { phase: 'back', t: 0 }, after: { t: 0, struck: false, hand: foe.hand }, left: null, stun: 0, shrug: 0, swept: null, open: 0, turn: false, vx: 0, vy: 0 });
+}
 const mouseAngle = () => aimAt(fight.me, mouseSpot());
 function strike() {
   const me = fight.me;
@@ -30,20 +55,20 @@ function strike() {
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
   me.hand = me.tool ? 1 : -me.hand;              // 칼은 오른손에 있습니다
-  me.blow = { t: 0, p: 0, far: 1, done: false, form: me.tool === 'dagger' ? nextForm() : null, big: lab.on && lab.big, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
+  me.blow = { t: 0, p: 0, far: 1, done: false, form: me.tool === 'dagger' ? nextForm() : null, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
   sound.punch();
 }
 // 때리는 주먹의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다
 const CHAMBER = [4, 19];                      // 잽을 날리기 전에 주먹을 뒤로 빼는 자리(앞, 옆). 바짝 붙어서 때려도 팔이 크게 움직여 보입니다
-function hookFist(p) {                        // 훅: 쥔 손 쪽 옆 뒤로 당겼다가, 팔을 굽힌 채 몸 앞을 크게 돌아 휘두릅니다. 거둘 때는 막던 자리로 돌아옵니다
-  const { me } = fight, { blow } = me, { wind, hit, end, from, to, near, far } = BIG_PUNCH, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15);
-  const arc = polar(chest, me.angle + me.hand * mix(from, to, p), mix(near, far, Math.sin(Math.PI / 2 * Math.min(1, p / 0.75))));
-  if (blow.done) return lerp(arc, guard, Ease.cubicInOut(span(blow.t, wind + hit, end)));
-  return blow.t < wind ? lerp(guard, arc, Ease.cubicInOut(Math.min(1, blow.t / (wind * 0.8)))) : arc;
+function heavyFist(p) {                       // 세게 치기: 막던 자리에서 어깨 뒤로 장전했다가 곧게 지르고, 거둘 때는 막던 자리로 돌아옵니다
+  const { me } = fight, { blow } = me, { wind, hit, end, back, reach } = HEAVY, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), cocked = beside(chest, me.angle, back[0], me.hand * back[1]);
+  const at = lerp(cocked, polar(chest, me.angle, reach), p);
+  if (blow.done) return lerp(at, guard, Ease.cubicInOut(span(blow.t, wind + hit, end)));
+  return blow.t < wind ? lerp(guard, cocked, Ease.quadOut(Math.min(1, blow.t / wind))) : at;
 }
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
-  if (jab && blow.big) return hookFist(p);
+  if (jab && blow.big) return heavyFist(p);
   const chamber = beside(chest, me.angle, CHAMBER[0], me.hand * CHAMBER[1]);
   const rest = !jab ? guard : blow.done ? lerp(chamber, guard, Ease.cubicInOut(span(blow.t, BLOW.hit * 0.5, BLOW.end))) : chamber;   // 주먹은 뒤로 뺀 자리에서 나가고, 거둘 때는 막던 자리로 돌아옵니다
   const goal = blow?.body ?? (['sway', 'snatch'].includes(blow?.mode) ? armsOf(blow.foe)[blow.foe.openHand].hand : null);   // 집으려는 무기나 노리는 파란 팔
@@ -88,7 +113,7 @@ function strikeOn(dt) {
   const me = fight.me, b = me.blow, before = b.p, { hit, end } = blowTimes(b);
   b.t += dt;
   if (!b.done) {
-    b.p = b.big ? Ease.cubicInOut(clamp((b.t - BIG_PUNCH.wind) / BIG_PUNCH.hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
+    b.p = b.big ? Ease.cubicOut(clamp((b.t - HEAVY.wind) / HEAVY.hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
     b.was = before;
   }
   if (!b.done || b.t < end && !(b.t >= hit && grabNow(b))) return;   // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
@@ -115,7 +140,7 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
     const foe = b.mode === 'throw' || b.body ? null : fight.foes.find(f => f.open && (touchesArm(at, f) || me.tool === 'dagger' && bladeOnArm(at, bladeAngle(mix(b.was, b.p, i / n)), f))) ?? fight.foes.find(f => cuts(f) || dist(at, foeHead(f)) < FIST_R + HEAD_R * f.size);
     if (!foe) continue;
     Object.assign(b, { done: true, far: mix(b.was, b.p, i / n) });
-    land(foe, me.angle, me.tool === 'dagger' && 'stab');
+    b.big ? knockOpen(foe, me.angle) : land(foe, me.angle, me.tool === 'dagger' && 'stab');
     return;
   }
   b.at = now;
@@ -211,5 +236,5 @@ function next() {
   const { me } = fight, { queued } = me;
   me.queued = false;
   dropStub();                                 // 이어서 누른 것은 맨손으로 합니다
-  if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : queued === 'hug' ? hugGrab() : typeof queued === 'string' ? pickUp(queued) : strike();
+  if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : queued === 'hug' ? hugGrab() : queued === 'heavy' ? heavyPunch() : typeof queued === 'string' ? pickUp(queued) : strike();
 }
