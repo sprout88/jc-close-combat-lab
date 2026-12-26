@@ -4,7 +4,7 @@
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
-/* 세게 치기(오른쪽 클릭, 맨손): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 머리가 뒤로 젖혀지고, 그 손의 팔을 내민 채 멈춰 파래집니다(반격할 수 있게 됩니다).
+/* 세게 치기(맨손의 클릭): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 머리가 뒤로 젖혀지고, 그 손의 팔을 내민 채 멈춰 파래집니다(반격할 수 있게 됩니다).
    깎는 수는 잽과 같은 하나입니다. 적이 공격하기를 기다리지 않고 파란 팔을 만드는 수단입니다 */
 const HEAVY = { snap: 26 };                   // 맞은 머리가 젖혀지는 거리
 /* 세게 치는 법 시험판(동작 보기의 '(테스트)'에서 고릅니다. 게임에서는 HEAVY_PICK번을 씁니다).
@@ -25,18 +25,6 @@ const HEAVY_FORMS = [
 const HEAVY_PICK = 0;
 const heavyOf = b => HEAVY_FORMS[b.style ?? HEAVY_PICK];
 const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : BLOW;
-function heavyPunch() {
-  const me = fight.me;
-  if (fight.lost) return;
-  if (me.shield || me.tool) { strike(); return; }   // 붙들었거나 무기를 쥐었으면 그냥 클릭과 같습니다
-  fight.on = true;
-  if (me.flow?.kind === 'snatch' || holding()) return;
-  if (acting()) { me.queued = 'heavy'; return; }
-  if (aiming()) me.angle = mouseAngle();
-  me.hand = -me.hand;
-  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, style: lab.on ? lab.heavy ?? undefined : undefined, at: myFist(0) };
-  sound.slip();
-}
 function knockOpen(foe, angle) {              // 세게 맞은 적: 하던 것을 끊고, 머리가 젖혀지며, 팔을 내민 채 멈춥니다. 다음 프레임에 ripen이 그 팔을 파랗게 엽니다
   foe.flash = 0.12;
   foe.hp -= 1;
@@ -71,9 +59,9 @@ function strike() {
   if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 하나 깎고 피를 흘리게 합니다
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
-  me.hand = me.tool ? 1 : -me.hand;              // 칼은 오른손에 있습니다
-  me.blow = { t: 0, p: 0, far: 1, done: false, form: me.tool === 'dagger' ? nextForm() : null, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
-  sound.punch();
+  me.hand = -me.hand;                         // 맨손의 클릭은 세게 치기입니다. 주먹을 장전했다가 빡 지르고, 맞은 적은 팔을 내밀어 파래집니다(knockOpen)
+  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, style: lab.on ? lab.heavy ?? undefined : undefined, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
+  sound.slip();
 }
 // 때리는 주먹의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다
 const CHAMBER = [4, 19];                      // 잽을 날리기 전에 주먹을 뒤로 빼는 자리(앞, 옆). 바짝 붙어서 때려도 팔이 크게 움직여 보입니다
@@ -260,5 +248,5 @@ function next() {
   const { me } = fight, { queued } = me;
   me.queued = false;
   dropStub();                                 // 이어서 누른 것은 맨손으로 합니다
-  if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : queued === 'hug' ? hugGrab() : queued === 'heavy' ? heavyPunch() : typeof queued === 'string' ? pickUp(queued) : strike();
+  if (queued) queued === 'kick' ? kick() : queued === 'hand' ? useHand() : queued === 'hug' ? hugGrab() : typeof queued === 'string' ? pickUp(queued) : strike();
 }

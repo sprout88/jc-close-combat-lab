@@ -98,12 +98,11 @@ function runWounds(dt) {                      // 이어서 맞으면 그동안 �
   }
 }
 function tickFight(dt) {
-  const { tap, kick: foot, hand, pick, hug, heavy } = trigger, paused = (fight.away || fight.tuning) && !fight.lost;   // 패널을 만지느라 멈춘 동안 누른 키는 버립니다
+  const { tap, kick: foot, hand, pick, hug } = trigger, paused = (fight.away || fight.tuning) && !fight.lost;   // 패널을 만지느라 멈춘 동안 누른 키는 버립니다
   trigger.tap = false;
-  trigger.kick = trigger.hand = trigger.pick = trigger.hug = trigger.heavy = false;
+  trigger.kick = trigger.hand = trigger.pick = trigger.hug = false;
   if (!paused) {
     if (tap) strike();
-    if (heavy) heavyPunch();
     if (foot) kick();
     if (hand) useHand();
     if (pick) pickUp();
