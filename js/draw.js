@@ -1,8 +1,6 @@
 // 그리기: 사람, 탄, 쓰러진 몸, 그리고 상태 띠
 
 const flat = document.createElement('canvas').getContext('2d');   // 한 덩이로 그린 뒤 옅게 얹을 때 쓰는 밑종이
-/* 붙든 적은 붙든 동안 몸과 머리의 테두리를 다른 색(COLOR.held)으로 그립니다. 다른 적과 부딪히지 않고 겹쳐 지나가므로, 겹쳐도 누가 붙든 적인지 보이게 합니다 */
-const heldEdge = o => o.caught ? COLOR.held : pen.paper;
 
 // 두 손의 자리. o.hand가 때리는 손입니다
 const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, side * (o.stun ? 34 : 15));
@@ -251,7 +249,7 @@ function drawTorso(o) {
   flat.setTransform(ctx.getTransform());
   sized(flat, o, () => {
     flat.lineCap = flat.lineJoin = 'round';
-    for (const [edge, color] of [[o.caught ? 7 : 5, heldEdge(o)], [0, o === fight.me ? COLOR.mine : o.dummy ? COLOR.ochre : COLOR.limb]]) {
+    for (const [edge, color] of [[5, pen.paper], [0, o === fight.me ? COLOR.mine : o.dummy ? COLOR.ochre : COLOR.limb]]) {
       flat.strokeStyle = color;
       flat.lineWidth = 15.5 + edge;
       flat.stroke(limbs);
@@ -537,7 +535,7 @@ function drawHead(o) {
   const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : o.dummy ? COLOR.ochre : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead, picking = !mine && o.act?.phase === 'pick';
   sized(ctx, o, () => {
     const ink = picking ? pickInk(o, color) : color;
-    withPen({ paper: heldEdge(o) }, () => paint(ctx, disc(head.x, head.y, HEAD_R), o.flash || o.dead ? hit : ink, o.caught ? 8 : 6.5));
+    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash || o.dead ? hit : ink, 6.5);
     if (!o.dead) drawLife(o, head, ink);   // 체력이 깎인 적은 안쪽 원도 함께 깜빡입니다
   });
 }
