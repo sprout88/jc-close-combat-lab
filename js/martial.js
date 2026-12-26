@@ -91,8 +91,9 @@ function artOn(dt) {                          // moveMe가 부릅니다. 기술�
   while (s.fired < keys.length && keys[s.fired].t <= s.t) artFx(s, keys[s.fired++]);
   if (s.free) {                               // 맞혔든 빗나갔든 꽂은 뒤 link초가 지나면 눌러 둔 다음 타격이 나갑니다. 안 누르면 자세를 거두고, keep초 안에 누르면 이어집니다
     const hitAt = keys.find(k => k.fx === 'hit')?.t ?? 0;
-    if (s.queued && s.t >= hitAt + ART_GAME.link) { const hands = artHands(me); me.art = null; artStrike(hands); return; }
-    if (s.t >= keys.at(-1).t) { me.art = null; if (me.combo) me.combo.left = ART_GAME.keep; }
+    const end = s.t >= keys.at(-1).t;
+    if (s.queued && (end || !s.tech.tired && s.t >= hitAt + ART_GAME.link)) { const hands = artHands(me); me.art = null; artStrike(hands); return; }   // 묶음의 마지막 대 뒤에는 쉬는 시간이 다 지나야 다음이 나갑니다
+    if (end) { me.art = null; if (me.combo) me.combo.left = ART_GAME.keep; }
     return;
   }
   if (s.t < keys.at(-1).t) return;
@@ -110,6 +111,7 @@ function artStop() {                          // 기술을 하다 내가 쓰러�
 const ART_GAME = {
   trio: ['잽', '크로스', '팔꿈치'],           // 클릭마다 차례로 나가는 타격(원투에 팔꿈치)
   reach: 150, cone: 0.7,                      // 겨눌 적을 찾는 거리(몸끼리)와 마우스 쪽에서 벌어진 각도
+  burst: { n: 3, prep: 0.12, rest: 0.5 },     // 세 대는 준비 prep초로 빠르게 내고, 셋째 뒤에 rest초를 몰아서 쉽니다(그동안 자세를 천천히 거둠)
   walk: 0.6,                                  // 때리는 동안 걷는 빠르기(평소에 곱함)
   close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
@@ -125,9 +127,12 @@ function artPrey() {
 }
 function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 타격. strike가 부르고, 이어 누른 것은 artOn이 부릅니다
   const { me } = fight, foe = artPrey(), n = me.combo?.n ?? 0, list = lab.on && lab.force?.length ? lab.force : ART_GAME.trio;
-  const near = artGap(foe) < ART_GAME.close, jabs = ['잽', '크로스'];   // 게임: 붙으면 팔꿈치, 아니면 잽과 크로스를 번갈아
-  const name = lab.on && lab.range ? artRange(foe) : lab.on && lab.force?.length ? list[n % list.length] : near ? '팔꿈치' : jabs[n % 2];
-  startArt(artCombo([name], false), foe, false, 1, null, 'free', hands);
+  const { burst } = ART_GAME, i = n % burst.n, near = artGap(foe) < ART_GAME.close, jabs = ['잽', '크로스'];   // 게임: 붙으면 팔꿈치, 아니면 잽과 크로스를 번갈아
+  const name = lab.on && lab.range ? artRange(foe) : lab.on && lab.force?.length ? list[n % list.length] : near ? '팔꿈치' : jabs[i % 2];
+  const tech = artCombo([name], false), cut = tech.keys[0].t - burst.prep, tired = i === burst.n - 1;   // 묶음 안에서는 준비를 줄여 빠르게 내고, 마지막 대 뒤에 쉬는 시간을 몰아 둡니다
+  tech.keys = tech.keys.map((k, j, all) => ({ ...k, t: k.t - cut + (tired && j === all.length - 1 ? burst.rest : 0) }));
+  tech.tired = tired;
+  startArt(tech, foe, false, 1, null, 'free', hands);
   me.combo = { n: n + 1, left: Infinity };
   return true;
 }
