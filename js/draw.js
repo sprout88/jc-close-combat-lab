@@ -654,12 +654,12 @@ function drawTell(foe) {
   const { act, def } = foe;
   if (!hotOf(foe)) return;
   const winding = act.phase === 'wind', full = winding ? Ease.cubicIn(clamp(act.t / def.wind[0], 0, 1)) : 1;   // 천천히 차다가 끝에서 확 몰아쳐, 다 차는 순간이 곧 때리는 순간입니다
-  if (foe.type === 'gun') {                   // 다른 공격처럼, 옅은 줄 전체 위로 진한 줄이 총구에서부터 차오르고, 끝까지 차는 순간 쏩니다
+  if (foe.type === 'gun') {                   // 다른 공격처럼, 옅은 줄 전체 위로 진한 줄이 총구에서부터 차오릅니다. 총구가 멈추는 순간 다 차서 딱 멈추고, 그대로 있다가 쏩니다
     if (!winding) return;
     const { b, angle } = aimed(foe), far = Math.hypot(HALL.w, HALL.h), line = to => [b, polar(b, angle, to)].map(p => ({ a: p, b: p }));
-    const locked = act.t >= def.wind[0] - def.lock;   // 총구가 멈추면 차오르는 줄이 더 진해집니다. 그때 벗어나면 삽니다
+    const fill = Ease.cubicIn(clamp(act.t / (def.wind[0] - def.lock), 0, 1)), locked = fill >= 1;   // 다 찬 뒤에 벗어나면 삽니다
     drawZone(line(far), def.r, 0.16);
-    drawZone(line(Math.max(1, far * full)), def.r, locked ? 0.6 : 0.3);
+    drawZone(line(Math.max(1, far * fill)), def.r, locked ? 0.6 : 0.3);
     return;
   }
   if (SWINGS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
