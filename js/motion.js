@@ -1,7 +1,7 @@
 // 동작 조절: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 보고, 동작에 쓰인 트윈(시간과 빠르기 곡선)을 고칩니다
 /* 따로 만든 그림이 아니라 게임을 그대로 돌립니다. 동작마다 상대를 세우고 정해진 때에 키를 대신 눌러 주는 각본(play)이 있을 뿐이라, 게임의 동작을 고치면 여기서도 함께 바뀝니다.
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
-const lab = { on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, cast: [], seed: 1, stand: [], look: null, missed: false, kept: null };
+const lab = { still: false, on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, cast: [], seed: 1, stand: [], look: null, missed: false, kept: null };
 const LAB_TAIL = 50, LAB_MOST = 900;          // 각본이 끝난 뒤 더 보여 주는 장면 수, 가장 긴 장면 수
 const KEYCAPS = { tap: '클릭', kick: 'Q', hand: 'E', pick: 'F', hug: '스페이스' };
 
@@ -184,11 +184,10 @@ const MOTIONS = {
    게임에 아직 없는, 견주어 보려는 동작들. 동작 조절과 같은 재생기를 쓰고 목록만 따로입니다. */
 const ART_LAB = {};                           // 실험실의 무술 각본마다 [묶음|이름] → 어느 기술을 몇 배 느리게, 어떤 곡선으로 하는지(트윈 칸이 씁니다)
 const labKey = m => `${m.group}|${m.name}`;
-const artRun = (group, name, how) => { ART_LAB[`${group}|${name}`] = how; const { tech, still = false, slow = 1, ease = null } = how; return [name, '', function* () { const [foe] = stage(null, [['fist', tech.d]]); yield* rest(12); startArt(tech, foe, still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }]; };
-const ART_WAYS = [['적 움직임', {}], ['적 가만히', { still: true }]];   // 느리게 보거나 곡선을 바꿔 보는 것은 재생 빠르기와 아래의 트윈 칸에서 합니다
+const artRun = (group, name, how) => { ART_LAB[`${group}|${name}`] = how; const { tech, slow = 1, ease = null } = how; return [name, '', function* () { const [foe] = stage(null, [['fist', tech.d]]); yield* rest(12); startArt(tech, foe, lab.still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }]; };
 const EXPERIMENTS = {
-  ...Object.fromEntries(MARTIAL.map((tech, ti) => { const group = `무술 · ${tech.name}`; return [group, ART_WAYS.map(([name, how]) => artRun(group, name, { tech, ti, ...how }))]; })),
-  '흘려 막고 치기 · A:B (모두 리니어)': [[1, 8], [5, 5], [8, 1]].flatMap(([a, b]) => { const tech = parryRatio(a, b); return [false, true].map(still => artRun('흘려 막고 치기 · A:B (모두 리니어)', `${a}:${b} · 적 ${still ? '가만히' : '움직임'}`, { tech, still })); }),
+  '무술': MARTIAL.map((tech, ti) => artRun('무술', tech.name, { tech, ti })),   // 적이 같이 움직이는지는 재생 막대의 '적 가만히'로, 느리게는 재생 빠르기로, 곡선은 트윈 칸에서 바꿉니다
+  '흘려 막고 치기 · A:B (모두 리니어)': [[1, 8], [5, 5], [8, 1]].map(([a, b]) => artRun('흘려 막고 치기 · A:B (모두 리니어)', `${a}:${b}`, { tech: parryRatio(a, b) })),
   '적의 휘두르기': [
     ['몽둥이 내려치기', '', foeForm('bat', 'chop')],
     ['몽둥이 비스듬히 휘두르기', '', foeForm('bat', 'slant')],
@@ -289,6 +288,7 @@ function showLab() {
   $('labMarks').replaceChildren(...lab.all.map(({ n, key }) => Object.assign(document.createElement('span'), { textContent: key, style: `left:${n / lab.end * 100}%` })));
   [...$('labMarks').children].forEach((el, i) => { el.dataset.n = lab.all[i].n; });
   $('labLeft').parentElement.hidden = !m.mirror;
+  $('labStill').parentElement.hidden = !ART_LAB[labKey(m)];
   showTune();
   for (const b of $('labList').querySelectorAll('button')) { const on = +b.dataset.i === lab.i; b.ariaPressed = String(on); if (on) b.scrollIntoView({ block: 'nearest' }); }
   for (const b of $('labSpeed').children) b.ariaPressed = String(+b.dataset.v === lab.speed);
@@ -337,6 +337,7 @@ $('labBack').addEventListener('click', () => labStep(-1));
 $('labNext').addEventListener('click', () => labStep(1));
 $('labAt').addEventListener('input', () => { const n = +$('labAt').value; lab.play = false; labSeek(n); });
 $('labLeft').addEventListener('change', () => { lab.left = $('labLeft').checked; labPick(lab.i); });
+$('labStill').addEventListener('change', () => { lab.still = $('labStill').checked; labPick(lab.i, lab.play); });
 $('labChain').addEventListener('change', () => { lab.chain = $('labChain').checked; });
 $('labZoom').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { lab.zoom = clamp(+(lab.zoom + (i ? 0.2 : -0.2)).toFixed(1), 0.6, 2.4); fight.zoom = lab.zoom; labPick(lab.i, lab.play); }));
 // 랩에서는 게임의 키와 클릭이 듣지 않고, 재생을 다룹니다
