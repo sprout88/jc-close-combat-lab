@@ -6,7 +6,7 @@
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
 /* 세게 치기(맨손의 클릭): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 머리가 뒤로 젖혀지고, 그 손의 팔을 내민 채 멈춰 파래집니다(반격할 수 있게 됩니다).
    깎는 수는 잽과 같은 하나입니다. 적이 공격하기를 기다리지 않고 파란 팔을 만드는 수단입니다 */
-const HEAVY = { snap: 26 };                   // 맞은 머리가 젖혀지는 거리
+const HEAVY = { snap: 26, reel: 0.5 };        // 맞은 머리가 뒤로 젖혀지는 거리, 젖혀진 채 있다가 돌아오는 시간
 /* 세게 치는 법 시험판(동작 보기의 '(테스트)'에서 고릅니다. 게임에서는 HEAVY_PICK번을 씁니다).
    wind 장전하는 시간, cock 그 가운데 주먹을 뒤로 빼는 몫(나머지는 멈칫), hit 지르는 시간, end 다 거두는 때, back 장전한 주먹의 자리(앞, 옆),
    reach 뻗는 거리, bow 지르는 길이 옆으로 휘는 폭(+는 쥔 손 쪽 바깥에서 들어옴, -는 안쪽에서), step 지르며 내딛는 거리 */
@@ -32,6 +32,7 @@ function knockOpen(foe, angle) {              // 세게 맞은 적: 하던 것�
   sound.land();
   if (foe.hp <= 0) { drop(foe, null, angle); return; }
   shove(foe, foe.angle, HEAVY.snap);
+  foe.reel = HEAVY.reel;
   if (foe.type === 'gun' || foe.caught || foe.fly || foe.down) return;
   foe.angle = aimAt(foe, fight.me);
   Object.assign(foe, { act: { phase: 'back', t: 0 }, after: { t: 0, struck: false, hand: foe.hand }, left: null, stun: 0, shrug: 0, swept: null, open: 0, turn: false, vx: 0, vy: 0 });

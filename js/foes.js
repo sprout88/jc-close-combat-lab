@@ -469,6 +469,7 @@ function foeLean(foe) {                        // 적이 보는 쪽으로 숙이
   if (by(me.duel) || by(me.cut) || by(me.whip)) return 22;
   if (by(me.gut)) return 38;
   if (by(me.flow) && !me.flow.done) return 8;
+  if (foe.reel > 0) return -HEAVY.snap * Ease.cubicOut(Math.min(1, foe.reel / HEAVY.reel * 2));   // 세게 맞은 머리는 뒤로 젖혀졌다가 천천히 돌아옵니다
   if (foe.stun) return foe.open ? 6 : -20;
   if (foe.shrug && !act) return 20;
   if (foe.scared > 0) return -16;
@@ -501,6 +502,7 @@ function moveFoe(foe, dt) {
   if (me.shield && !me.shield.lock) foe.level = Math.min(1, foe.level + dt / 0.3);
   else if (foe.type === 'gun') foe.level = Math.min(1, foe.level + dt / 0.3);   // 총 든 적은 재장전할 때도 늘 팔을 뻗어 총을 들고 있습니다
   else if (foe.act?.phase !== 'wind') foe.level = Math.max(0, foe.level - dt / 0.3);
+  if (foe.reel) foe.reel = Math.max(0, foe.reel - dt);
   if (foe.open) foe.open = Math.max(0, foe.open - dt);   // RULES.gape가 지날 때까지 파랗습니다(ripen)
   if (foe.stun) { foe.stun = Math.max(0, foe.stun - dt); foe.reload = foe.shrug = 0; }   // 맞으면 재장전도 처음부터 다시 합니다
   else if (foe.lodged || foe.toss) Object.assign(foe, { act: null, turn: false, goal: null, still: true, vx: 0, vy: 0 });   // 꽂힌 칼에 아파하고 뽑는 동안은 제자리에 서 있습니다
