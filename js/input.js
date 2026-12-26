@@ -6,7 +6,7 @@ const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
 };
 const held = new Set();                       // 누르고 있는 이동 키
 const trigger = { tap: false, kick: false, hand: false, pick: false, hug: false };   // 때리기, 발차기, 붙잡기와 던지기, 줍기와 내려놓기, 껴안듯 잡기(스페이스)
-const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false };   // 마우스의 자리(확대하지 않은 게임 단위)
+const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false, down: false };   // 마우스의 자리(확대하지 않은 게임 단위)와, 왼쪽 단추를 누르고 있는지(누르고 있으면 주먹이 이어서 나갑니다)
 const aiming = () => !pointer.touch && pointer.seen;   // 마우스로 겨누는 중인지. 손가락으로 할 때는 가까운 적을 봅니다
 const mouseSpot = () => vec(pointer.at.x / fight.zoom + cam.x, pointer.at.y / fight.zoom + cam.y);   // 마우스가 가리키는 싸움터의 자리
 const stick = { x: 0, y: 0 };                 // 터치: 걷는 방향(길이 1까지)
@@ -20,6 +20,7 @@ function walking() {                          // 지금 걷는 방향. 길이는
 }
 function release() {
   held.clear();
+  pointer.down = false;
   trigger.tap = false;
   trigger.kick = trigger.hand = trigger.pick = trigger.hug = false;
   stick.x = stick.y = 0;
@@ -58,14 +59,14 @@ canvas.addEventListener('pointerdown', e => {
   document.activeElement?.blur();             // 이제부터 키보드는 단추가 아니라 게임의 것입니다
   if (e.pointerType === 'touch') { touchDown(e); return; }
   if (e.button) return;
-  Object.assign(pointer, { at: spot(e), seen: true, inside: true, touch: false });
+  Object.assign(pointer, { at: spot(e), seen: true, inside: true, touch: false, down: true });
   trigger.tap = true;
 });
 addEventListener('pointermove', e => {        // 싸움터 밖에서도 그쪽을 봅니다
   if (e.pointerType === 'touch') { touchMove(e); return; }
   Object.assign(pointer, { at: spot(e), seen: true, inside: e.target === canvas, touch: false });
 });
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerType === 'touch') touchUp(e); });
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerType === 'touch') touchUp(e); else if (!e.button) pointer.down = false; });
 
 /* ───────── 터치 ───────── */
 function touchDown(e) {

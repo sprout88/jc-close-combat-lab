@@ -24,7 +24,10 @@ const HEAVY_FORMS = [
 ];
 for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 장전, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
 const HEAVY_PICK = 0;
-const heavyOf = b => HEAVY_FORMS[b.style ?? HEAVY_PICK];
+/* 콤보: 클릭한 채 누르고 있으면, 주먹이 다 뻗자마자(맞았든 빗나갔든) 반대쪽 손이 이어서 나갑니다. 모두 max번까지이고, 이어 나가는 주먹은 장전이 wind배로 짧습니다.
+   gap은 다 뻗고 나서 다음 주먹이 출발할 때까지 쉬는 시간입니다. 떼면 거기서 끝나고 평소처럼 다 거둡니다 */
+const COMBO = { max: 3, wind: 0.35, gap: 0.04 };
+const heavyOf = b => b.quick ?? HEAVY_FORMS[b.style ?? HEAVY_PICK];
 const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : BLOW;
 function knockBack(foe, angle) {              // 세게 맞은 적: 잽에 맞은 것처럼 움찔하고(land), 머리가 뒤로 젖혀졌다가 천천히 돌아옵니다
   land(foe, angle);
@@ -55,8 +58,14 @@ function strike() {
   if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 하나 깎고 피를 흘리게 합니다
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
-  me.hand = -me.hand;                         // 맨손의 클릭은 세게 치기입니다. 주먹을 장전했다가 빡 지르고, 맞은 적은 머리가 젖혀집니다(knockBack)
-  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, style: lab.on ? lab.heavy ?? undefined : undefined, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
+  throwHeavy(0);                              // 맨손의 클릭은 세게 치기입니다. 주먹을 장전했다가 빡 지르고, 맞은 적은 머리가 젖혀집니다(knockBack)
+}
+function throwHeavy(chain) {                  // chain은 콤보에서 몇 번째 주먹인지(0이 첫 주먹). 이어 나가는 주먹은 두 손이 있던 자리에서 출발합니다
+  const { me } = fight, last = chain ? me.blow : null, from = last && heavyFree(last), freeFrom = last && myFist(last.p);
+  const style = lab.on ? lab.heavy ?? undefined : undefined, form = HEAVY_FORMS[style ?? HEAVY_PICK], cut = form.wind * (1 - COMBO.wind);
+  me.hand = -me.hand;
+  me.blow = { t: 0, p: 0, far: 1, done: false, form: null, big: true, style, chain, from, freeFrom, quick: chain ? { ...form, wind: form.wind - cut, end: form.end - cut } : null };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
+  me.blow.at = myFist(0);
   sound.slip();
 }
 // 때리는 주먹의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다
@@ -65,13 +74,13 @@ function heavyFist(p) {                       // 세게 치기: 막던 자리에
   const { me } = fight, { blow } = me, { wind, cock, hit, end, back, reach, bow } = heavyOf(blow), chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), cocked = beside(chest, me.angle, back[0], me.hand * back[1]);
   const at = beside(lerp(cocked, polar(chest, me.angle, reach), p), me.angle, 0, me.hand * bow * Math.sin(Math.PI * p));
   if (blow.done) return lerp(at, guard, Ease[heavyOf(blow).backEase](span(blow.t, wind + hit, end)));
-  return blow.t < wind ? lerp(guard, cocked, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : at;
+  return blow.t < wind ? lerp(blow.from ?? guard, cocked, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : at;
 }
 function heavyFree(blow) {                    // 세게 칠 때의 빈손: 장전하는 동안 앞으로 내밀어 겨누고, 지르는 순간 가슴께로 확 당겨 몸을 비틉니다. 거두면 막던 자리로 돌아옵니다
   const { me } = fight, { wind, cock, hit, end } = heavyOf(blow), chest = chestOf(me), side = -me.hand, guard = beside(chest, me.angle, 32, side * 15);
   const out = beside(chest, me.angle, 56, side * 8), tucked = beside(chest, me.angle, 2, side * 24);
   if (blow.done) return lerp(lerp(out, tucked, blow.far), guard, Ease[heavyOf(blow).backEase](span(blow.t, wind + hit, end)));
-  return blow.t < wind ? lerp(guard, out, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : lerp(out, tucked, blow.p);
+  return blow.t < wind ? lerp(blow.freeFrom ?? guard, out, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : lerp(out, tucked, blow.p);
 }
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
@@ -123,6 +132,11 @@ function strikeOn(dt) {
     b.p = b.big ? Ease[heavyOf(b).hitEase](clamp((b.t - heavyOf(b).wind) / heavyOf(b).hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
     b.was = before;
     if (b.big && heavyOf(b).step && b.p > before) { Object.assign(me, polar(me, me.angle, heavyOf(b).step * (b.p - before))); fence(me); }   // 지르며 내딛습니다
+  }
+  if (b.big && b.done && b.t >= hit + COMBO.gap && b.chain < COMBO.max - 1 && pointer.down && !me.queued) {   // 누르고 있으면 반대쪽 손이 이어서 나갑니다
+    if (aiming()) me.angle = mouseAngle();
+    throwHeavy(b.chain + 1);
+    return;
   }
   if (!b.done || b.t < end && !(b.t >= hit && grabNow(b))) return;   // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
   me.blow = null;
