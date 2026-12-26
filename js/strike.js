@@ -83,6 +83,12 @@ function heavyFist(p) {                       // 세게 치기: 막던 자리에
   if (blow.done) return lerp(at, guard, Ease.cubicInOut(span(blow.t, wind + hit, end)));
   return blow.t < wind ? lerp(guard, cocked, Ease.quadOut(Math.min(1, blow.t / (wind * cock)))) : at;
 }
+function heavyFree(blow) {                    // 세게 칠 때의 빈손: 장전하는 동안 앞으로 내밀어 겨누고, 지르는 순간 가슴께로 확 당겨 몸을 비틉니다. 거두면 막던 자리로 돌아옵니다
+  const { me } = fight, { wind, cock, hit, end } = heavyOf(blow), chest = chestOf(me), side = -me.hand, guard = beside(chest, me.angle, 32, side * 15);
+  const out = beside(chest, me.angle, 56, side * 8), tucked = beside(chest, me.angle, 2, side * 24);
+  if (blow.done) return lerp(lerp(out, tucked, blow.far), guard, Ease.cubicInOut(span(blow.t, wind + hit, end)));
+  return blow.t < wind ? lerp(guard, out, Ease.quadOut(Math.min(1, blow.t / (wind * cock)))) : lerp(out, tucked, blow.p);
+}
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
   if (jab && blow.big) return heavyFist(p);
