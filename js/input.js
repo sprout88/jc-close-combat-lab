@@ -38,7 +38,6 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') again();
   else if (e.code === 'Space') { if (!goOn()) trigger.hug = true; e.preventDefault(); }   // 비운 방이나 쓰러진 뒤가 아니면 바라보는 쪽을 껴안듯 잡습니다
   else if (e.code === 'KeyG') setRule('guide', !RULES.guide);
-  else if (e.code === 'KeyH') setRule('zone', !RULES.zone);
   else if (e.code === 'KeyV' && play.dev) setRule('debug', !RULES.debug);
   else if (e.code === 'KeyB' && play.dev) setRule('spacing', !RULES.spacing);
   else if (e.code === 'KeyM') ACTS.sound();

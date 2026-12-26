@@ -785,28 +785,6 @@ function drawJudge() {
   }
   ctx.restore();
 }
-/* 반격 원: 적의 머리를 가운데로 원이 생깁니다(ringOf). 반격할 수 있는 동안(RULES.gape)만 있고, 내 가슴(작은 점)이 그 안에 들어가면 팔이 파래져 반격할 수 있습니다.
-   원 밖으로 멀어지거나 시간이 지나면 꺼집니다. 그 공격에 내가 맞았으면 생기지 않습니다. 총 든 적은 늘 겨누고 있어서, 가까이 가면 총 쥔 손 둘레에 늘 있습니다 */
-function counterZone(foe) {                   // 반격할 수 있는 적. 원이 없으면 null
-  if (foe.caught || foe.fly || foe.down || foe.stun) return null;
-  return foe.open > 0 ? foe : null;           // 반격할 수 있을 때만 그립니다
-}
-function drawReach() {
-  const zones = fight.foes.map(counterZone).filter(Boolean);
-  if (!zones.length) return;
-  ctx.save();
-  ctx.lineWidth = 2;
-  for (const foe of zones) {
-    const head = foeHead(foe), path = disc(head.x, head.y, ringOf(foe));
-    ctx.globalAlpha = 0.12;
-    ctx.fillStyle = openBase(foe);
-    ctx.fill(path);                           // 테두리 없이 옅게 칠하기만 합니다
-  }
-  ctx.globalAlpha = 0.8;
-  const me = chestOf(fight.me);
-  paint(ctx, disc(me.x, me.y, 3.5), COLOR.blue, 0);   // 원 안에 들어가야 하는 내 가슴
-  ctx.restore();
-}
 let pickable = null;                          // 지금 F로 집을 수 있는 무기. 한 장면에 한 번만 찾습니다
 /* 개발자 모드: 적끼리 떨어지려는 거리(SPREAD)와 무기 끝 사거리(BACKOFF)를 바닥에 그립니다.
    점선 원은 서로 밀어내는 범위의 절반이라, 두 원이 겹치면 그 둘이 서로 멀어지는 중입니다(겹치면 진해집니다). 실선 원은 그 적이 나를 들이지 않으려는 거리로, 내가 그 안에 있으면 물러납니다 */
@@ -850,7 +828,6 @@ function drawFight() {
   ctx.translate(-cam.x, -cam.y);
   drawFloor();
   drawDecor();
-  if (RULES.zone && !me.down) drawReach();
   if (play.dev && RULES.spacing && !lab.on) drawSpacing();
   drawStains();
   drawShells();
