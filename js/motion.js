@@ -63,7 +63,6 @@ const answer = (tool, type, ...keys) => function* () {
 const act = (tool, foes, ...keys) => function* () { stage(tool, foes); yield* rest(12); yield* push(...keys); yield* rest(3); yield* till(idle); };
 /* 적의 공격을 그대로 맞거나 지켜보는 장면 */
 const foeHits = (type, far = SPAN[type], more) => function* () { const [foe] = stage(null, [[type, far]], more); yield* rest(8); yield* lunge(foe); yield* till(() => !foe.act); };
-const foeForm = (type, style) => function* () { const [foe] = stage(null, [[type, SPAN[type], 0, { style }]]); yield* rest(8); yield* lunge(foe); yield* till(() => !foe.act); };   // 휘두르는 법 시험판
 const stabWith = form => function* () { lab.form = form; stage('dagger', [['fist', 112, 0, { hp: 1 }]]); yield* rest(12); yield* push('tap', 3); yield* till(idle); };
 
 /* ───────── 동작 ─────────
@@ -188,14 +187,6 @@ const artRun = (group, name, how) => { ART_LAB[`${group}|${name}`] = how; const 
 const EXPERIMENTS = {
   '무술': MARTIAL.map((tech, ti) => artRun('무술', tech.name, { tech, ti })),   // 적이 같이 움직이는지는 재생 막대의 '적 가만히'로, 느리게는 재생 빠르기로, 곡선은 트윈 칸에서 바꿉니다
   '흘려 막고 치기 · A:B (모두 리니어)': [[1, 8], [5, 5], [8, 1]].map(([a, b]) => artRun('흘려 막고 치기 · A:B (모두 리니어)', `${a}:${b}`, { tech: parryRatio(a, b) })),
-  '적의 휘두르기': [
-    ['몽둥이 내려치기', '', foeForm('bat', 'chop')],
-    ['몽둥이 비스듬히 휘두르기', '', foeForm('bat', 'slant')],
-    ['몽둥이 찌르기', '', foeForm('bat', 'poke')],
-    ['일본도 대각 베기', '', foeForm('katana', 'kesa')],
-    ['일본도 찌르기', '', foeForm('katana', 'tsuki')],
-    ['일본도 옆으로 베기', '', foeForm('katana', 'yoko')],
-  ],
 };
 const LAB_LIST = [[MOTIONS, 'game'], [EXPERIMENTS, 'test']].flatMap(([book, set]) => Object.entries(book).flatMap(([group, list]) => list.map(([name, keys, play, mirror = false]) => ({ set, group, name, keys, play, mirror }))));
 const inSet = () => LAB_LIST.flatMap((m, i) => m.set === lab.set ? [i] : []);
@@ -399,7 +390,7 @@ function tuneOf(m) {                          // 지금 동작의 트윈: 구간
   }
   if (ART_LAB[labKey(m)]) return artTune(m);
   const type = lab.who?.[0];
-  if (!type || !FOES[type] || !/적|움직임/.test(m.group)) return null;   // 적의 휘두르기(실험실)도 여기서 봅니다
+  if (!type || !FOES[type] || !/적|움직임/.test(m.group)) return null;
   return { title: `${FOES[type].name}의 공격`, panel: true, segs: FOE_PHASES.filter(([, k]) => FOES[type][k]).map(([name, k]) => ({ name, time: `foe.${type}.${k}.0`, ease: `foe.${type}.${k}.1` })) };
 }
 function easeCurve(name) {                    // 곡선의 작은 그림
