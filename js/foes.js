@@ -540,7 +540,7 @@ function moveFoe(foe, dt) {
   if (foe.down) { runDown(foe, dt); return; }
   leanTo(foe, foeLean(foe), dt);
   if (!foe.act || foe.act.phase === 'pick') tuck(foe, foeHead, headOf(me), roomOf(foe));
-  if (foe.act?.phase !== 'out') for (const o of fight.foes) if (o !== foe) tuck(foe, foeHead, foeHead(o), HEAD_R * (foe.size + o.size) + 4);
+  if (foe.act?.phase !== 'out') for (const o of fight.foes) if (o !== foe && !o.caught) tuck(foe, foeHead, foeHead(o), HEAD_R * (foe.size + o.size) + 4);   // 붙든 적의 머리와는 겹쳐도 됩니다
   if (foe.swept) checkHit(foe, was);
   ripen(foe, dt);
   stride(foe, was, dt);

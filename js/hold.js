@@ -257,7 +257,6 @@ function gunOnMe(s) {                         // 겨눈 차례대로 줄 세운 
 }
 function lockTurn(dt) {
   const { me } = fight, s = me.shield, gun = gunOnMe(s);   // 줄은 돌 수 없는 동안에도 겨눈 차례대로 세워 둡니다
-  s.guard = !!gun && !s.foe.dead;              // 총을 막으려 도는 동안은 붙든 적이 다른 적에게 막히지 않습니다
   if (s.t < SHIELD.pull || s.snap !== undefined || s.jab || s.trade || s.sock || s.spin || s.cast) return;
   if (gun && !s.foe.dead) { me.angle = turnTo(me.angle, aimAt(me, gun) - bend(me.angle, aimAt(me, foeHead(s.foe))), easeTo(dt, LOCK_GUARD)); return; }   // 붙든 적의 머리가 총 쪽에 오게
   if (!aiming()) return;
@@ -539,12 +538,11 @@ function shieldGun() {                        // 붙잡은 적의 오른쪽 어�
   const angle = dist(goal, me) < 130 ? me.angle : me.angle + clamp(bend(me.angle, aimAt(at, goal)), -0.6, 0.6);
   return { at, angle };
 }
-function carry(dt) {                          // 내가 움직인 뒤에 붙잡은 적을 앞에 둡니다. 그 적이 벽이나 다른 적에 막히면 나도 막힙니다
+function carry(dt) {                          // 내가 움직인 뒤에 붙잡은 적을 앞에 둡니다. 그 적이 벽에 막히면 나도 막힙니다. 다른 적과는 부딪히지 않고 겹쳐 지나갑니다
   if (fight.me.shield.spin && fight.me.shield.t >= SHIELD.pull && whirlOn(dt)) return;
   { const s = fight.me.shield; if (s.foe.dead && s.snap === undefined && !s.spin && !s.cast && !s.jab && !s.sock && !s.trade && !s.wave) { letGo(); return; } }   // 붙든 적이 죽으면 하던 손짓이 끝나는 대로 놓아, 그 자리에 쓰러집니다
   const { me } = fight, s = me.shield, { foe } = s, was = vec(foe.x, foe.y), p = Ease.cubicOut(Math.min(1, (s.t += dt) / SHIELD.pull)), hold = s.lock ? lockSpot(s) : polar(me, me.angle, SHIELD.near), spot = s.cast ? castSpot(hold, s.cast) : hold, at = vec(spot.x, spot.y);
   if (p === 1) {
-    if (!s.spin && !s.cast && !s.guard) for (const o of fight.foes) if (o !== foe && !o.fly) stopAt(at, was, o, between(foe, o));   // 휘돌리는 몸과 총을 막으려 돌리는 몸은 막히지 않습니다
     fence(at);
     if (!s.spin && !s.cast) {                 // 휘돌리거나 치우는 동안에는 적만 막히고, 나는 밀리지 않습니다
       me.x += at.x - spot.x;

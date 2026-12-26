@@ -1,6 +1,18 @@
 // 그리기: 사람, 탄, 쓰러진 몸, 그리고 상태 띠
 
 const flat = document.createElement('canvas').getContext('2d');   // 한 덩이로 그린 뒤 옅게 얹을 때 쓰는 밑종이
+/* 붙든 적은 붙든 동안 반투명하게(HELD_SEE) 그립니다. 다른 적과 부딪히지 않고 겹쳐 지나가므로, 겹쳐도 누가 누구인지 보이게 합니다.
+   그리는 함수들이 저마다 globalAlpha를 정하므로, 그동안만 ctx의 globalAlpha에 HELD_SEE를 곱해 줍니다 */
+const HELD_SEE = 0.45, ALPHA = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
+let alphaK = 1;
+Object.defineProperty(ctx, 'globalAlpha', { configurable: true, get() { return ALPHA.get.call(this) / alphaK; }, set(v) { ALPHA.set.call(this, v * alphaK); } });
+function seeThrough(o, draw) {
+  if (!o.caught) { draw(o); return; }
+  const was = ctx.globalAlpha;
+  alphaK = HELD_SEE; ctx.globalAlpha = was;
+  draw(o);
+  alphaK = 1; ctx.globalAlpha = was;
+}
 
 // 두 손의 자리. o.hand가 때리는 손입니다
 const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, side * (o.stun ? 34 : 15));
@@ -909,17 +921,17 @@ function drawFight() {
   if (me.down) drawBody({ ...me, ...me.down }, COLOR.orange);
   // 아래에서부터: 몸, 적의 주먹과 무기, 인디케이터, 날아다니는 것, 내 주먹, 적의 머리, 내 머리
   const up = !me.down;
-  for (const foe of foes) drawTorso(foe);
+  for (const foe of foes) seeThrough(foe, drawTorso);
   if (up && me.kick?.t < KICK.end) drawKick(me);          // 적의 몸 위, 내 몸 아래. 내 골반에서 이어져 나옵니다
   if (up) drawTorso(me);
-  for (const foe of [...foes].sort((a, b) => !!hotOf(a) - !!hotOf(b))) drawArms(foe);   // 때리는 주먹이 위로 옵니다
+  for (const foe of [...foes].sort((a, b) => !!hotOf(a) - !!hotOf(b))) seeThrough(foe, drawArms);   // 때리는 주먹이 위로 옵니다
   if (up && RULES.guide) { pickTeal(foes); foes.forEach(drawTell); }
   fight.shots.forEach(drawShot);
   for (const o of fight.knives) if (o.hop) drawItem(o);   // 튀어 오는 총은 사람들 위로 보입니다
   drawFx();
   const club = me.whip || me.flow?.kind === 'kali' || me.shield?.how === pummel, over = club || me.pitch;           // 휘두르는 총은 맞는 머리 위로, 치켜든 총은 내 머리 위로 보입니다
   if (up && !over) drawArms(me);
-  foes.forEach(drawHead);
+  foes.forEach(foe => seeThrough(foe, drawHead));
   if (aimedAt?.open && foes.includes(aimedAt)) drawAim(aimedAt);
   if (up && club) drawArms(me);
   if (me.grab && !me.grab.toss.down) {        // 넘어가는 몸은 적들의 위를 지나가고, 메친 뒤에는 바닥에 있습니다
