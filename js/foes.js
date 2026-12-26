@@ -21,7 +21,7 @@ const KENDO = { rest: 0.1, high: 18, back: -0.8, fall: 0.35 };   // 겨눌 때 �
    hub는 숙인 정도에 흔들리지 않는 중심입니다. 그래야 길이 정확한 원호와 직선이 됩니다. */
 function weaponOf(foe, v = pullOf(foe)) {
   const { def } = foe, hub = polar(foe, foe.angle, 8);
-  if (FORMS[foe.style]) return formOf(foe, v, hub);   // 동작 보기에서 시험하는 휘두르는 법
+  if (SWINGS[foe.style]) return formOf(foe, v, hub);   // 동작 보기에서 시험하는 휘두르는 법
   if (def.tool === 'katana') return katanaOf(foe, v, hub);
   if (def.arc) return batOf(foe, v, hub);
   if (foe.type === 'gun') return pistolOf(foe, v, hub);
@@ -41,7 +41,7 @@ function katanaOf(foe, v, hub) {              // 치켜들면 위에서 본 칼�
    자세마다 쥔 손의 방향(aim)과 거리(far), 무기의 방향(turn), 위에서 보아 짧아진 정도(short)를 정합니다. 쉬는 자세(rest), 다 당긴 자세(wind), 뻗는 동안(out(k), k는 0에서 1)
    맞는지와 바닥의 예고는 이 자리를 그대로 따릅니다 */
 const FORM_REST = { bat: { aim: 0.45, far: 34, turn: 0.45, short: 1 }, katana: { aim: KENDO.rest, far: 34, turn: KENDO.rest, short: 1 } };
-const FORMS = {
+const SWINGS = {
   chop: { wind: { aim: 0.1, far: 18, turn: 0.1, short: -0.6 },     // 몽둥이 내려치기: 머리 위로 치켜들었다가 앞으로 곧게 내려칩니다
     out: k => { const f = Ease.quadIn(Math.min(1, k / 0.5)); return { aim: 0.05, far: mix(18, BAT_HAND, f), turn: 0.05, short: mix(-0.6, 1, f) }; } },
   slant: { wind: { aim: 0.9, far: 40, turn: 1.1, short: 0.6 },     // 몽둥이 비스듬히: 쥔 손 쪽 어깨 위에서 앞으로 비스듬히 짧게 휘두릅니다
@@ -56,7 +56,7 @@ const FORMS = {
     out: (k, def) => ({ aim: mix(1, -0.6, k), far: mix(30, def.hold, Math.min(1, 2 * k)), turn: mix(1.3, -0.9, k), short: mix(0.85, 1, Math.min(1, 3 * k)) }) },
 };
 function formOf(foe, v, hub) {
-  const { def } = foe, form = FORMS[foe.style], rest = form.rest ?? FORM_REST[def.tool], mixed = (a, b, k) => Object.fromEntries(Object.keys(a).map(key => [key, mix(a[key], b[key], k)]));
+  const { def } = foe, form = SWINGS[foe.style], rest = form.rest ?? FORM_REST[def.tool], mixed = (a, b, k) => Object.fromEntries(Object.keys(a).map(key => [key, mix(a[key], b[key], k)]));
   const p = foe.act?.phase === 'out' ? form.out((v + 1) / 2, def) : v < 0 ? mixed(rest, form.wind, -v) : mixed(rest, form.out(1, def), v);
   const sway = foe.act ? 0 : -Math.sin(foe.step) * foe.gait * 3, angle = foe.angle + p.turn * foe.hand, a = polar(polar(hub, foe.angle + p.aim * foe.hand, p.far), foe.angle + TAU / 4, sway);
   return { a, b: polar(a, angle, longOf(def) * p.short), angle, short: p.short, bite: polar(a, angle, biteOf(def) * p.short) };

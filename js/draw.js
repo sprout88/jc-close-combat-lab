@@ -660,7 +660,7 @@ function drawTell(foe) {
     drawZone(road, def.r, locked ? mix(0.8, 1, full) : mix(0.2, 0.5, full));
     return;
   }
-  if (FORMS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
+  if (SWINGS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
     const list = sweepOf(foe).filter(w => !(w.short < (def.bite === 'tip' ? 0.95 : 0.5)));
     drawZone(list, def.r, 0.16);
     if (winding) drawZone(list.slice(0, Math.ceil(full * list.length)), def.r, 0.26);
