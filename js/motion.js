@@ -81,8 +81,8 @@ const MOTIONS = {
   ],
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
-    ...HEAVY_FORMS.map((f, i) => [`세게 치기 ${i + 1}: ${f.name} (테스트)`, '클릭', function* () { lab.heavy = i; stage(null, [['fist', 108 + f.step]]); yield* rest(12); yield* push('tap', 60); yield* till(idle); }]),
-    ['세게 치기 콤보', '클릭한 채 누르고 있기', function* () { stage(null, [['fist', 108]]); yield* rest(12); pointer.down = true; yield* push('tap', 150); pointer.down = false; yield* till(idle); }],
+    ...HEAVY_FORMS.map((f, i) => [`테스트: 세게 치기 ${i + 1} ${f.name}${f.ref ? ` (${f.ref})` : ''}`, '클릭', function* () { lab.heavy = i; stage(null, [['fist', 108 + f.step]]); yield* rest(12); yield* push('tap', 60); yield* till(idle); }]),
+    ['테스트: 확확 연타 콤보 (DK_YOO 29~30초)', '클릭한 채 누르고 있기', function* () { stage(null, [['fist', 108]]); yield* rest(12); pointer.down = true; yield* push('tap', 150); pointer.down = false; yield* till(idle); }],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
     ['차서 쫓기', 'Q', act(null, [['fist', 125], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
     ['업어치기', '비켜선 뒤 F', answer(null, 'fist', 'pick'), MIRROR],
@@ -175,12 +175,12 @@ const MOTIONS = {
     ['단검 찌르기', '', foeHits('knife')],
     ['몽둥이 휘두르기', '', foeHits('bat')],
     ['일본도 내려치기', '', foeHits('katana')],
-    ['몽둥이 내려치기 (테스트)', '', foeForm('bat', 'chop')],
-    ['몽둥이 비스듬히 휘두르기 (테스트)', '', foeForm('bat', 'slant')],
-    ['몽둥이 찌르기 (테스트)', '', foeForm('bat', 'poke')],
-    ['일본도 대각 베기 (테스트)', '', foeForm('katana', 'kesa')],
-    ['일본도 찌르기 (테스트)', '', foeForm('katana', 'tsuki')],
-    ['일본도 옆으로 베기 (테스트)', '', foeForm('katana', 'yoko')],
+    ['테스트: 몽둥이 내려치기', '', foeForm('bat', 'chop')],
+    ['테스트: 몽둥이 비스듬히 휘두르기', '', foeForm('bat', 'slant')],
+    ['테스트: 몽둥이 찌르기', '', foeForm('bat', 'poke')],
+    ['테스트: 일본도 대각 베기', '', foeForm('katana', 'kesa')],
+    ['테스트: 일본도 찌르기', '', foeForm('katana', 'tsuki')],
+    ['테스트: 일본도 옆으로 베기', '', foeForm('katana', 'yoko')],
     ['일본도 안쪽으로 파고들기', '', function* () { const [foe] = stage(null, [['katana', SPAN.katana]]); lookAt(0); yield* rest(8); Object.assign(foe, { rest: 0, turn: true }); yield* till(() => foe.act?.phase === 'wind'); stick.x = 1; yield* rest(30); stick.x = 0; yield* till(() => !foe.act); }],
     ['총 쏘기', '', foeHits('gun', 260)],
     ['총 재장전', '', function* () { const [foe] = stage(null, [['gun', 220]]); yield* rest(10); foe.clip = 0; yield* till(() => foe.clip > 0); }],
@@ -359,7 +359,7 @@ function setTweak(id, v, panel) {             // panel이면 밸런스 조절의
 }
 const FOE_PHASES = [['당기기', 'wind'], ['뻗기', 'out'], ['거두기', 'back']];
 function tuneOf(m) {                          // 지금 동작의 트윈: 구간(segs)과 나머지 값(nums)
-  const n = /^세게 치기 (\d+):/.exec(m.name)?.[1], bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
+  const n = /세게 치기 (\d+)/.exec(m.name)?.[1], bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
   if (n || bare) {
     const i = n ? n - 1 : HEAVY_PICK, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
     return { title: `세게 치기 ${i + 1}: ${f.name}`, segs: [

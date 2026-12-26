@@ -7,7 +7,7 @@ const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.
 /* 세게 치기(맨손의 클릭): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 잽처럼 움찔하고 머리가 뒤로 젖혀집니다. 팔은 파래지지 않습니다.
    깎는 수는 잽과 같은 하나입니다 */
 const HEAVY = { snap: 26, reel: 0.5 };        // 맞은 머리가 뒤로 젖혀지는 거리, 젖혀진 채 있다가 돌아오는 시간
-/* 세게 치는 법 시험판(동작 조절의 '(테스트)'에서 고릅니다. 게임에서는 HEAVY_PICK번을 씁니다).
+/* 세게 치는 법 시험판(동작 조절의 '테스트:'에서 고릅니다. ref는 참고한 영상과 구간. 게임에서는 HEAVY_PICK번을 씁니다).
    wind 장전하는 시간, cock 그 가운데 주먹을 뒤로 빼는 몫(나머지는 멈칫), hit 지르는 시간, end 다 거두는 때, back 장전한 주먹의 자리(앞, 옆),
    reach 뻗는 거리, bow 지르는 길이 옆으로 휘는 폭(+는 쥔 손 쪽 바깥에서 들어옴, -는 안쪽에서), step 지르며 내딛는 거리 */
 const HEAVY_FORMS = [
@@ -21,7 +21,7 @@ const HEAVY_FORMS = [
   { name: '크게 휘두르는 헤이메이커', wind: 0.18, cock: 0.85, hit: 0.12, end: 0.62, back: [-14, 44], reach: 78, bow: 42, step: 12 },
   { name: '아래에서 올려 치기', wind: 0.13, cock: 1, hit: 0.08, end: 0.51, back: [-10, 8], reach: 74, bow: -12, step: 8 },
   { name: '등 뒤까지 젖혀 크게', wind: 0.23, cock: 0.75, hit: 0.08, end: 0.59, back: [-32, 20], reach: 86, bow: 6, step: 14 },
-  { name: '확확 연타', wind: 0.03, cock: 1, hit: 0.2, end: 0.38, back: [18, 16], reach: 82, bow: 0, step: 4, hitEase: 'expoOut', backEase: 'cubicOut' },   // 가슴께에서 거의 빼지 않고 초고속으로 튀어 나가, 얼굴 근처에서 느려지며 닿습니다. 콤보로 0.23초마다 번갈아 나갑니다
+  { name: '확확 연타', ref: 'DK_YOO 29~30초', wind: 0.03, cock: 1, hit: 0.2, end: 0.38, back: [18, 16], reach: 82, bow: 0, step: 4, hitEase: 'expoOut', backEase: 'cubicOut' },   // 가슴께에서 거의 빼지 않고 초고속으로 튀어 나가, 얼굴 근처에서 느려지며 닿습니다. 콤보로 0.23초마다 번갈아 나갑니다
 ];
 for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 장전, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
 const HEAVY_PICK = 10;                        // 확확 연타

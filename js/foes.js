@@ -37,7 +37,7 @@ function katanaOf(foe, v, hub) {              // 치켜들면 위에서 본 칼�
   const a = polar(polar(hub, angle, far), foe.angle + TAU / 4, rest);
   return { a, b: polar(a, angle, longOf(def) * short), angle, short, bite: polar(a, angle, biteOf(def) * short) };
 }
-/* 휘두르는 법 시험판(동작 조절의 '(테스트)'에서만 나옵니다. foe.style로 고릅니다).
+/* 휘두르는 법 시험판(동작 조절의 '테스트:'에서만 나옵니다. foe.style로 고릅니다).
    자세마다 쥔 손의 방향(aim)과 거리(far), 무기의 방향(turn), 위에서 보아 짧아진 정도(short)를 정합니다. 쉬는 자세(rest), 다 당긴 자세(wind), 뻗는 동안(out(k), k는 0에서 1)
    맞는지와 바닥의 예고는 이 자리를 그대로 따릅니다 */
 const FORM_REST = { bat: { aim: 0.45, far: 34, turn: 0.45, short: 1 }, katana: { aim: KENDO.rest, far: 34, turn: KENDO.rest, short: 1 } };
