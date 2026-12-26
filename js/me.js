@@ -95,7 +95,7 @@ function moveMe(dt) {
     if (pointer.touch) { const foe = nearest(); if (foe) me.angle = turnTo(me.angle, aimAt(me, foe), easeTo(dt, 16)); }
     else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.shield ? 10 : me.hurl?.from ? 6 : 30));   // 적을 붙잡고는, 또 마무리하고 손을 거둘 때는 천천히 돕니다
   }
-  else if (me.shield?.lock && !holding()) lockTurn(dt);   // 팔을 꺾어 붙든 채로는 방패보다 더 천천히 마우스 쪽으로 돌고, 총이 겨눠지면 붙든 적을 그쪽으로 돌려 막습니다
+  else if (me.shield?.lock && aiming() && !holding()) lockTurn(dt);   // 팔을 꺾어 붙든 채로는 방패보다 더 천천히 마우스 쪽으로 돕니다
   const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * myPace();
   me.vx = mix(me.vx, x * speed, k);
   me.vy = mix(me.vy, y * speed, k);
