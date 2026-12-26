@@ -383,10 +383,10 @@ function tuneOf(m) {                          // 지금 동작의 트윈: 구간
   if (n || bare) {
     const i = n ? n - 1 : HEAVY_PICK, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
     return { title: `세게 치기 ${i + 1}: ${f.name}`, segs: [
-      { name: '장전', time: at('wind'), ease: at('windEase') },
+      { name: '준비', time: at('wind'), ease: at('windEase') },
       { name: '지르기', time: at('hit'), ease: at('hitEase') },
       { name: '거두기', time: at('end'), ease: at('backEase'), rest: [at('wind'), at('hit')] },   // end는 거두기를 마치는 때라, 거두는 시간은 end에서 앞의 둘을 뺀 것입니다
-    ], nums: [['장전 중 뒤로 빼는 몫', at('cock'), 0.05], ['장전한 주먹 앞뒤', at('back.0'), 1], ['장전한 주먹 옆', at('back.1'), 1], ['뻗는 거리', at('reach'), 1], ['옆으로 휘는 폭', at('bow'), 1], ['내딛는 거리', at('step'), 1]] };
+    ], nums: [['준비 중 뒤로 빼는 몫', at('cock'), 0.05], ['뺀 주먹 앞뒤', at('back.0'), 1], ['뺀 주먹 옆', at('back.1'), 1], ['뻗는 거리', at('reach'), 1], ['옆으로 휘는 폭', at('bow'), 1], ['내딛는 거리', at('step'), 1]] };
   }
   if (ART_LAB[labKey(m)]) return artTune(m);
   const type = lab.who?.[0];

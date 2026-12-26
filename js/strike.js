@@ -4,15 +4,15 @@
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
-/* 세게 치기(맨손의 클릭): 적처럼 주먹을 뒤로 장전했다가 빡 지릅니다. 맞은 적은 잽처럼 움찔하고 머리가 뒤로 젖혀집니다. 팔은 파래지지 않습니다.
+/* 세게 치기(맨손의 클릭): 적처럼 주먹을 뒤로 뺐다가 빡 지릅니다. 맞은 적은 잽처럼 움찔하고 머리가 뒤로 젖혀집니다. 팔은 파래지지 않습니다.
    깎는 수는 잽과 같은 하나입니다 */
 const HEAVY = { snap: 26, reel: 0.5 };        // 맞은 머리가 뒤로 젖혀지는 거리, 젖혀진 채 있다가 돌아오는 시간
 /* 세게 치는 법 시험판(동작 조절의 '테스트:'에서 고릅니다. ref는 참고한 영상과 구간. 게임에서는 HEAVY_PICK번을 씁니다).
-   wind 장전하는 시간, cock 그 가운데 주먹을 뒤로 빼는 몫(나머지는 멈칫), hit 지르는 시간, end 다 거두는 때, back 장전한 주먹의 자리(앞, 옆),
+   wind 준비하는 시간, cock 그 가운데 주먹을 뒤로 빼는 몫(나머지는 멈칫), hit 지르는 시간, end 다 거두는 때, back 뒤로 뺀 주먹의 자리(앞, 옆),
    reach 뻗는 거리, bow 지르는 길이 옆으로 휘는 폭(+는 쥔 손 쪽 바깥에서 들어옴, -는 안쪽에서), step 지르며 내딛는 거리 */
 const HEAVY_FORMS = [
   { name: '곧은 스트레이트', wind: 0.15, cock: 1, hit: 0.07, end: 0.53, back: [-6, 26], reach: 80, bow: 0, step: 0 },
-  { name: '짧게 장전해 빠른 크로스', wind: 0.08, cock: 1, hit: 0.06, end: 0.43, back: [6, 22], reach: 82, bow: 0, step: 0 },
+  { name: '짧게 빼서 빠른 크로스', wind: 0.08, cock: 1, hit: 0.06, end: 0.43, back: [6, 22], reach: 82, bow: 0, step: 0 },
   { name: '깊이 빼고 멈칫했다 지르기', wind: 0.21, cock: 0.6, hit: 0.06, end: 0.55, back: [-20, 30], reach: 84, bow: 0, step: 0 },
   { name: '내딛으며 지르기', wind: 0.14, cock: 1, hit: 0.08, end: 0.53, back: [-4, 24], reach: 80, bow: 0, step: 24 },
   { name: '체중 실어 깊게 내딛기', wind: 0.18, cock: 0.8, hit: 0.09, end: 0.59, back: [-16, 28], reach: 86, bow: 0, step: 34 },
@@ -23,11 +23,11 @@ const HEAVY_FORMS = [
   { name: '등 뒤까지 젖혀 크게', wind: 0.23, cock: 0.75, hit: 0.08, end: 0.59, back: [-32, 20], reach: 86, bow: 6, step: 14 },
   { name: '확확 연타', ref: 'DK_YOO 29~30초', wind: 0.03, cock: 1, hit: 0.2, end: 0.38, back: [18, 16], reach: 82, bow: 0, step: 4, hitEase: 'expoOut', backEase: 'cubicOut' },   // 가슴께에서 거의 빼지 않고 초고속으로 튀어 나가, 얼굴 근처에서 느려지며 닿습니다. 콤보로 0.23초마다 번갈아 나갑니다
 ];
-for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 장전, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
+for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 준비, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
 const HEAVY_PICK = 10;                        // 확확 연타
 /* 콤보: 클릭한 채 누르고 있으면 반대쪽 손이 번갈아 계속 나갑니다. 떼면 거기서 끝나고 평소처럼 다 거둡니다.
-   처음 fast대는 빠릅니다. 주먹이 다 뻗자마자(맞았든 빗나갔든) gap만 쉬고 다음 주먹이 나가고, 이어 나가는 주먹은 장전이 wind배로 짧습니다.
-   그 뒤로는 지칩니다. 주먹을 다 거둔 뒤에야 다음이 나가고, 장전은 tired배로 길고, 거두는 데 rest초가 더 걸립니다 */
+   처음 fast대는 빠릅니다. 주먹이 다 뻗자마자(맞았든 빗나갔든) gap만 쉬고 다음 주먹이 나가고, 이어 나가는 주먹은 준비가 wind배로 짧습니다.
+   그 뒤로는 지칩니다. 주먹을 다 거둔 뒤에야 다음이 나가고, 준비는 tired배로 길고, 거두는 데 rest초가 더 걸립니다 */
 const COMBO = { fast: 3, wind: 0.35, gap: 0.03, tired: 1.4, rest: 0.25 };
 const heavyOf = b => b.quick ?? HEAVY_FORMS[b.style ?? HEAVY_PICK];
 const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : BLOW;
@@ -61,7 +61,7 @@ function strike() {
   if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 하나 깎고 피를 흘리게 합니다
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
-  throwHeavy(0);                              // 맨손의 클릭은 세게 치기입니다. 주먹을 장전했다가 빡 지르고, 맞은 적은 머리가 젖혀집니다(knockBack)
+  throwHeavy(0);                              // 맨손의 클릭은 세게 치기입니다. 주먹을 뺐다가 빡 지르고, 맞은 적은 머리가 젖혀집니다(knockBack)
 }
 function throwHeavy(chain) {                  // chain은 콤보에서 몇 번째 주먹인지(0이 첫 주먹). 이어 나가는 주먹은 두 손이 있던 자리에서 출발합니다
   const { me } = fight, last = chain ? me.blow : null, from = last && heavyFree(last), freeFrom = last && myFist(last.p);
@@ -73,13 +73,13 @@ function throwHeavy(chain) {                  // chain은 콤보에서 몇 번�
 }
 // 때리는 주먹의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다
 const CHAMBER = [4, 19];                      // 잽을 날리기 전에 주먹을 뒤로 빼는 자리(앞, 옆). 바짝 붙어서 때려도 팔이 크게 움직여 보입니다
-function heavyFist(p) {                       // 세게 치기: 막던 자리에서 어깨 뒤로 장전했다가 곧게 지르고, 거둘 때는 막던 자리로 돌아옵니다
+function heavyFist(p) {                       // 세게 치기: 막던 자리에서 어깨 뒤로 뺐다가 곧게 지르고, 거둘 때는 막던 자리로 돌아옵니다
   const { me } = fight, { blow } = me, { wind, cock, hit, end, back, reach, bow } = heavyOf(blow), chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), cocked = beside(chest, me.angle, back[0], me.hand * back[1]);
   const at = beside(lerp(cocked, polar(chest, me.angle, reach), p), me.angle, 0, me.hand * bow * Math.sin(Math.PI * p));
   if (blow.done) return lerp(at, guard, Ease[heavyOf(blow).backEase](span(blow.t, wind + hit, end)));
   return blow.t < wind ? lerp(blow.from ?? guard, cocked, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : at;
 }
-function heavyFree(blow) {                    // 세게 칠 때의 빈손: 장전하는 동안 앞으로 내밀어 겨누고, 지르는 순간 가슴께로 확 당겨 몸을 비틉니다. 거두면 막던 자리로 돌아옵니다
+function heavyFree(blow) {                    // 세게 칠 때의 빈손: 준비하는 동안 앞으로 내밀어 겨누고, 지르는 순간 가슴께로 확 당겨 몸을 비틉니다. 거두면 막던 자리로 돌아옵니다
   const { me } = fight, { wind, cock, hit, end } = heavyOf(blow), chest = chestOf(me), side = -me.hand, guard = beside(chest, me.angle, 32, side * 15);
   const out = beside(chest, me.angle, 56, side * 8), tucked = beside(chest, me.angle, 2, side * 24);
   if (blow.done) return lerp(lerp(out, tucked, blow.far), guard, Ease[heavyOf(blow).backEase](span(blow.t, wind + hit, end)));
