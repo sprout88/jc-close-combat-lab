@@ -51,7 +51,19 @@ const MARTIAL = [
     { t: 0.9, me: { l: 'g', h: [10, 0] } },
   ] },
 ];
-for (const m of MARTIAL) for (const k of m.keys) k.e ??= 'cubicInOut';   // 트윈을 적지 않은 구간은 cubicInOut입니다. 동작 조절에서 고칩니다
+for (const m of MARTIAL) for (const k of m.keys) k.e ??= 'cubicInOut';
+/* 흘려 막고 치기의 박자 시험: 적의 주먹이 오면 왼손으로 맞이하고, A초 동안 바깥으로 흘린 뒤, B초 동안 오른손으로 얼굴을 칩니다.
+   A와 B를 합친 시간(PARRY_AB)은 같게 두고 나누는 몫만 바꿉니다. 곡선은 모두 리니어라, 박자의 몫만으로 빨라 보이는지 봅니다. 적은 쓰러지지 않습니다 */
+const PARRY_AB = 0.45;
+function parryRatio(a, b) {
+  const A = PARRY_AB * a / (a + b), B = PARRY_AB * b / (a + b), meet = 0.15;
+  return { name: `흘려 막고 치기 ${a}:${b}`, d: 100, keys: [
+    { t: meet, e: 'line', fx: 'swing', me: { l: { on: 'r', o: [0, 6] } }, foe: { r: [60, 0], h: [16, 0], p: [94, 0] } },
+    { t: meet + A, e: 'line', fx: 'slip', foe: { r: { w: [26, -42] } } },
+    { t: meet + A + B, e: 'line', fx: 'hit', me: { r: [80, 4], p: [6, 4], h: [16, 4] }, foe: { h: [-14, 4] } },
+    { t: meet + A + B + 0.35, e: 'line', me: { r: 'g', l: 'g', p: [0, 0], h: [10, 0] }, foe: { r: 'g', h: [10, 0], p: [100, 0] } },
+  ] };
+}   // 트윈을 적지 않은 구간은 cubicInOut입니다. 동작 조절에서 고칩니다
 function artFill(tech, still, slow = 1, ease = null) {                      // 적지 않은 값을 앞 열쇠에서 가져와 열쇠마다 다 채웁니다
   let prev = { t: 0, me: { p: [0, 0], a: 0, h: [10, 0], r: 'g', l: 'g' }, foe: { p: [tech.d, 0], a: PI, h: [10, 0], r: 'g', l: 'g' } };
   return [prev, ...tech.keys.map(k => prev = { ...k, t: k.t * slow, e: ease ?? k.e, me: { ...prev.me, ...k.me }, foe: still ? prev.foe : { ...prev.foe, ...k.foe } })];

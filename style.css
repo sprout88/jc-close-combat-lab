@@ -169,3 +169,5 @@ canvas{display:block}
 /* 반격 판정 보기의 막대 색 */
 .legend{margin:6px 0 10px;font-size:15px}.legend i{display:inline-block;width:14px;height:9px;margin:0 3px 0 8px}.legend i:first-child{margin-left:0}
 .legend .wind{background:#8c8c8c}.legend .out{background:#f01414}.legend .back{background:#ffc800}.legend .open{background:#1e78ff}
+#lab .group h2{font-size:16px;line-height:1.25}
+#lab .group+.group{border-top:1px solid var(--dim);margin-top:6px}

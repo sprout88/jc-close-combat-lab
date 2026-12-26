@@ -1,7 +1,7 @@
 // 동작 조절: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 보고, 동작에 쓰인 트윈(시간과 빠르기 곡선)을 고칩니다
 /* 따로 만든 그림이 아니라 게임을 그대로 돌립니다. 동작마다 상대를 세우고 정해진 때에 키를 대신 눌러 주는 각본(play)이 있을 뿐이라, 게임의 동작을 고치면 여기서도 함께 바뀝니다.
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
-const lab = { on: false, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, cast: [], seed: 1, stand: [], look: null, missed: false, kept: null };
+const lab = { on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, cast: [], seed: 1, stand: [], look: null, missed: false, kept: null };
 const LAB_TAIL = 50, LAB_MOST = 900;          // 각본이 끝난 뒤 더 보여 주는 장면 수, 가장 긴 장면 수
 const KEYCAPS = { tap: '클릭', kick: 'Q', hand: 'E', pick: 'F', hug: '스페이스' };
 
@@ -59,8 +59,6 @@ const answer = (tool, type, ...keys) => function* () {
   yield* push(...keys);
   yield* till(idle);
 };
-const ART_LAB = {};                           // 무술 시험판 이름마다 어느 기술을 몇 배 느리게, 어떤 곡선으로 하는지(트윈 칸이 씁니다)
-const artLab = (name, how) => { ART_LAB[name] = how; return name; };
 /* 가만히 선 적에게 하는 동작 */
 const act = (tool, foes, ...keys) => function* () { stage(tool, foes); yield* rest(12); yield* push(...keys); yield* rest(3); yield* till(idle); };
 /* 적의 공격을 그대로 맞거나 지켜보는 장면 */
@@ -81,7 +79,6 @@ const MOTIONS = {
     ['쓰러지기', '', foeHits('bat', SPAN.bat, { hp: 1 })],
     ['일본도에 쓰러지기', '', foeHits('katana', SPAN.katana, { hp: 1 })],
   ],
-  '무술': MARTIAL.flatMap((m, ti) => [[false, 1, '적 움직임'], [true, 1, '적 가만히'], [false, 2.5, '느리게, 원래 곡선'], [false, 2.5, '느리게, 모두 expoOut', 'expoOut'], [false, 2.5, '느리게, 모두 리니어', 'line'], [false, 2.5, '느리게, 모두 cubicInOut', 'cubicInOut']].map(([still, slow, how, ease]) => [artLab(`테스트: ${m.name} (${how})`, { ti, slow, ease, how }), '', function* () { const [foe] = stage(null, [['fist', m.d]]); yield* rest(12); startArt(m, foe, still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }])),
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
@@ -176,12 +173,6 @@ const MOTIONS = {
     ['단검 찌르기', '', foeHits('knife')],
     ['몽둥이 휘두르기', '', foeHits('bat')],
     ['일본도 내려치기', '', foeHits('katana')],
-    ['테스트: 몽둥이 내려치기', '', foeForm('bat', 'chop')],
-    ['테스트: 몽둥이 비스듬히 휘두르기', '', foeForm('bat', 'slant')],
-    ['테스트: 몽둥이 찌르기', '', foeForm('bat', 'poke')],
-    ['테스트: 일본도 대각 베기', '', foeForm('katana', 'kesa')],
-    ['테스트: 일본도 찌르기', '', foeForm('katana', 'tsuki')],
-    ['테스트: 일본도 옆으로 베기', '', foeForm('katana', 'yoko')],
     ['일본도 안쪽으로 파고들기', '', function* () { const [foe] = stage(null, [['katana', SPAN.katana]]); lookAt(0); yield* rest(8); Object.assign(foe, { rest: 0, turn: true }); yield* till(() => foe.act?.phase === 'wind'); stick.x = 1; yield* rest(30); stick.x = 0; yield* till(() => !foe.act); }],
     ['총 쏘기', '', foeHits('gun', 260)],
     ['총 재장전', '', function* () { const [foe] = stage(null, [['gun', 220]]); yield* rest(10); foe.clip = 0; yield* till(() => foe.clip > 0); }],
@@ -189,7 +180,27 @@ const MOTIONS = {
     ['넘어졌다 일어나기', '', function* () { const [foe] = stage(null, [['fist', SPAN.fist]]); yield* evade(foe); yield* push('tap', 30); yield* till(() => foe.down); yield* till(() => !foe.down); }],
   ],
 };
-const LAB_LIST = Object.entries(MOTIONS).flatMap(([group, list]) => list.map(([name, keys, play, mirror = false]) => ({ group, name, keys, play, mirror })));
+/* ───────── 동작 실험실 ─────────
+   게임에 아직 없는, 견주어 보려는 동작들. 동작 조절과 같은 재생기를 쓰고 목록만 따로입니다. */
+const ART_LAB = {};                           // 실험실의 무술 각본마다 [묶음|이름] → 어느 기술을 몇 배 느리게, 어떤 곡선으로 하는지(트윈 칸이 씁니다)
+const labKey = m => `${m.group}|${m.name}`;
+const artRun = (group, name, how) => { ART_LAB[`${group}|${name}`] = how; const { tech, still = false, slow = 1, ease = null } = how; return [name, '', function* () { const [foe] = stage(null, [['fist', tech.d]]); yield* rest(12); startArt(tech, foe, still, slow, ease); yield* till(() => !fight.me.art, 600); yield* rest(24); }]; };
+const ART_WAYS = [['적 움직임', {}], ['적 가만히', { still: true }], ['느리게 · 원래 곡선', { slow: 2.5 }], ['느리게 · 모두 expoOut', { slow: 2.5, ease: 'expoOut' }], ['느리게 · 모두 리니어', { slow: 2.5, ease: 'line' }], ['느리게 · 모두 cubicInOut', { slow: 2.5, ease: 'cubicInOut' }]];
+const EXPERIMENTS = {
+  ...Object.fromEntries(MARTIAL.map((tech, ti) => { const group = `무술 · ${tech.name}`; return [group, ART_WAYS.map(([name, how]) => artRun(group, name, { tech, ti, ...how }))]; })),
+  '흘려 막고 치기 · A:B (모두 리니어)': [[1, 8], [5, 5], [8, 1]].flatMap(([a, b]) => { const tech = parryRatio(a, b); return [false, true].map(still => artRun('흘려 막고 치기 · A:B (모두 리니어)', `${a}:${b} · 적 ${still ? '가만히' : '움직임'}`, { tech, still })); }),
+  '적의 휘두르기': [
+    ['몽둥이 내려치기', '', foeForm('bat', 'chop')],
+    ['몽둥이 비스듬히 휘두르기', '', foeForm('bat', 'slant')],
+    ['몽둥이 찌르기', '', foeForm('bat', 'poke')],
+    ['일본도 대각 베기', '', foeForm('katana', 'kesa')],
+    ['일본도 찌르기', '', foeForm('katana', 'tsuki')],
+    ['일본도 옆으로 베기', '', foeForm('katana', 'yoko')],
+  ],
+};
+const LAB_LIST = [[MOTIONS, 'game'], [EXPERIMENTS, 'test']].flatMap(([book, set]) => Object.entries(book).flatMap(([group, list]) => list.map(([name, keys, play, mirror = false]) => ({ set, group, name, keys, play, mirror }))));
+const inSet = () => LAB_LIST.flatMap((m, i) => m.set === lab.set ? [i] : []);
+const labMove = by => { const list = inSet(), at = list.indexOf(lab.i); labPick(list[((at + by) % list.length + list.length) % list.length]); };
 
 /* ───────── 재생 ───────── */
 function labReset() {
@@ -236,7 +247,8 @@ function labSeek(n) {
   labQuiet(() => { labReset(); while (lab.n < n) labTick(); });
 }
 function labPick(i, play = true) {
-  lab.i = (i + LAB_LIST.length) % LAB_LIST.length;
+  lab.i = i;
+  lab.at[lab.set] = i;
   let tail = 0, marks = [], cast = [];
   labQuiet(() => {                            // 먼저 끝까지 돌려 길이와 키를 누르는 때를 알아냅니다
     labReset();
@@ -253,7 +265,7 @@ function runLab(real) {                       // 매 화면마다
     lab.rest += real * lab.speed * 60;
     for (; lab.rest >= 1 && lab.play; lab.rest--) {
       if (lab.n < lab.end) { labTick(); continue; }
-      if (lab.chain) { labPick(lab.i + 1); return; }
+      if (lab.chain) { labMove(1); return; }
       labSeek(0);
     }
   }
@@ -282,8 +294,8 @@ function showLab() {
   for (const b of $('labSpeed').children) b.ariaPressed = String(+b.dataset.v === lab.speed);
   put($('labZoom').querySelector('b'), `${lab.zoom.toFixed(1)}배`);
 }
-function setLab(on) {                         // 동작 조절를 켜고 끕니다. 메뉴(setMode)가 부르고, 끈 뒤의 판도 거기서 새로 시작합니다
-  if (on === lab.on) return;
+function setLab(on, set = 'game') {           // 동작 조절(game)이나 동작 실험실(test)을 켜고 끕니다. 메뉴(setMode)가 부르고, 끈 뒤의 판도 거기서 새로 시작합니다
+  if (on === lab.on && set === lab.set) return;
   if (on) {
     lab.kept = { ...RULES };
     $('hold').hidden = true;
@@ -294,18 +306,24 @@ function setLab(on) {                         // 동작 조절를 켜고 끕니�
   document.body.classList.toggle('lab', on);
   $('lab').hidden = $('labBar').hidden = !on;
   if (!on) return;
+  lab.set = set;
+  for (const g of $('labList').children) g.hidden = g.dataset.set !== set;
+  $('labBar').ariaLabel = set === 'test' ? '동작 실험실' : '동작 재생과 조절';
   showSides();
   resize();
-  labPick(lab.i);
+  labPick(lab.at[set] ?? inSet()[0]);
 }
-Object.entries(MOTIONS).forEach(([group, list]) => {
+for (const [book, set] of [[MOTIONS, 'game'], [EXPERIMENTS, 'test']]) Object.entries(book).forEach(([group, list]) => {   // 두 목록을 다 만들어 두고, 켤 때 그쪽 것만 보입니다
+  const box = Object.assign(document.createElement('section'), { className: 'group' });
+  box.dataset.set = set;
   const h = Object.assign(document.createElement('h2'), { textContent: group });
-  $('labList').append(h, ...list.map(([name]) => {
+  box.append(h, ...list.map(([name]) => {
     const b = Object.assign(document.createElement('button'), { textContent: name });
-    b.dataset.i = LAB_LIST.findIndex(m => m.group === group && m.name === name);
+    b.dataset.i = LAB_LIST.findIndex(m => m.set === set && m.group === group && m.name === name);
     b.addEventListener('click', () => labPick(+b.dataset.i));
     return b;
   }));
+  $('labList').append(box);
 });
 for (const [v, name] of [[1, '1배'], [0.5, '½'], [0.25, '¼'], [0.1, '⅒']]) {
   const b = Object.assign(document.createElement('button'), { textContent: name });
@@ -326,7 +344,7 @@ addEventListener('keydown', e => {
   if (!lab.on || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('#labTune')) return;   // 트윈을 고치는 칸에서는 키가 그 칸의 것입니다
   if (['KeyM', 'KeyI', 'Tab', 'Enter'].includes(e.code)) return;
   e.stopImmediatePropagation();
-  const does = { Space: labToggle, ArrowLeft: () => labStep(e.shiftKey ? -10 : -1), ArrowRight: () => labStep(e.shiftKey ? 10 : 1), ArrowUp: () => labPick(lab.i - 1), ArrowDown: () => labPick(lab.i + 1), KeyR: () => labPick(lab.i), Escape: () => setMode('lab') }[e.code];
+  const does = { Space: labToggle, ArrowLeft: () => labStep(e.shiftKey ? -10 : -1), ArrowRight: () => labStep(e.shiftKey ? 10 : 1), ArrowUp: () => labMove(-1), ArrowDown: () => labMove(1), KeyR: () => labPick(lab.i), Escape: () => setMode('lab') }[e.code];
   if (!does || e.repeat && e.code === 'Space') return;
   e.preventDefault();
   does();
@@ -361,8 +379,8 @@ function setTweak(id, v, panel) {             // panel이면 밸런스 조절의
 const FOE_PHASES = [['당기기', 'wind'], ['뻗기', 'out'], ['거두기', 'back']];
 const ART_FX = { hit: '타격', swing: '휙', slip: '스침', slam: '쿵' };
 function artTune(m) {                         // 무술: 열쇠 사이가 한 구간입니다. 열쇠의 t는 시작부터의 때라, 한 구간을 늘이면 뒤의 열쇠가 모두 그만큼 밀립니다
-  const { ti, slow, ease, how } = ART_LAB[m.name], { keys, name } = MARTIAL[ti], at = (i, k) => `art.${ti}.keys.${i}.${k}`, fixed = slow !== 1 || ease;   // 느리게 하거나 곡선을 바꾼 것은 보여 주기만 합니다
-  return { title: `${name} (${how})`, fixed, segs: keys.map((k, i) => ({
+  const { tech, ti, slow = 1, ease = null } = ART_LAB[labKey(m)], { keys, name } = tech, at = (i, k) => `art.${ti}.keys.${i}.${k}`, fixed = ti === undefined || slow !== 1 || !!ease;   // 느리게 하거나 곡선을 바꾼 것, 만들어 낸 각본은 보여 주기만 합니다
+  return { title: `${name} · ${m.name}`, fixed, segs: keys.map((k, i) => ({
     name: `${i + 1} ${ART_FX[k.fx] ?? (k.down ? '쓰러짐' : '이동')}`, time: at(i, 't'), ease: at(i, 'e'),
     rest: i ? [at(i - 1, 't')] : null, after: keys.slice(i + 1).map((_, j) => at(i + 1 + j, 't')),
     ...(fixed && { shown: { time: (k.t - (keys[i - 1]?.t ?? 0)) * slow, ease: ease ?? k.e } }),
@@ -378,9 +396,9 @@ function tuneOf(m) {                          // 지금 동작의 트윈: 구간
       { name: '거두기', time: at('end'), ease: at('backEase'), rest: [at('wind'), at('hit')] },   // end는 거두기를 마치는 때라, 거두는 시간은 end에서 앞의 둘을 뺀 것입니다
     ], nums: [['장전 중 뒤로 빼는 몫', at('cock'), 0.05], ['장전한 주먹 앞뒤', at('back.0'), 1], ['장전한 주먹 옆', at('back.1'), 1], ['뻗는 거리', at('reach'), 1], ['옆으로 휘는 폭', at('bow'), 1], ['내딛는 거리', at('step'), 1]] };
   }
-  if (ART_LAB[m.name]) return artTune(m);
+  if (ART_LAB[labKey(m)]) return artTune(m);
   const type = lab.who?.[0];
-  if (!type || !FOES[type] || !/적|움직임/.test(m.group)) return null;
+  if (!type || !FOES[type] || !/적|움직임/.test(m.group)) return null;   // 적의 휘두르기(실험실)도 여기서 봅니다
   return { title: `${FOES[type].name}의 공격`, panel: true, segs: FOE_PHASES.filter(([, k]) => FOES[type][k]).map(([name, k]) => ({ name, time: `foe.${type}.${k}.0`, ease: `foe.${type}.${k}.1` })) };
 }
 function easeCurve(name) {                    // 곡선의 작은 그림

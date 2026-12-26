@@ -6,7 +6,7 @@
    밸런스 조절에서 고친 내 몸과 적의 값은 나머지 둘에도 그대로 쓰입니다. 튜토리얼은 tutorial.js에, 동작 조절는 motion.js에 있습니다. */
 /* 개발자 모드: 화면 맨 아래에서 켜고 끕니다. 끄면 밸런스 조절과 동작 조절가 메뉴에서 사라지고, 거기 있었으면 교전 테스트로 갑니다. 반격 판정 보기(V)도 함께 꺼집니다. 고쳐 둔 값은 그대로 쓰입니다.
    처음 온 사람에게는 꺼져 있고, 전에 쓰던 사람에게는 켜져 있습니다. */
-const DEV_KEY = 'jc-close-combat-lab.dev', DEV_MODES = ['lab', 'motion'];
+const DEV_KEY = 'jc-close-combat-lab.dev', DEV_MODES = ['lab', 'motion', 'study'];
 const MODE_KEY = 'jc-close-combat-lab.mode', ROOMS_KEY = 'jc-close-combat-lab.rooms', BEST_KEY = 'jc-close-combat-lab.best';
 // id는 기록이 저장된 이름이니 바꾸지 않습니다. tool은 들고 시작하는 무기이고, 없으면 맨손입니다
 const ROOMS = [
@@ -170,7 +170,7 @@ function setMode(mode) {
   remember(MODE_KEY, mode);
   applyView();
   release();
-  if (mode === 'motion') { setLab(true); return; }
+  if (mode === 'motion' || mode === 'study') { setLab(true, mode === 'study' ? 'test' : 'game'); return; }   // 동작 조절은 게임에 있는 동작을, 동작 실험실은 견주어 보는 시험 동작을 봅니다
   showSides();
   showRooms();
   resize();
@@ -182,7 +182,7 @@ function showSides() {                        // 놀이에 맞는 양옆의 칸�
   $('rooms').hidden = play.mode !== 'rooms';
   $('lessons').hidden = play.mode !== 'tutorial';
   document.querySelector('[data-act=panel]').hidden = $('zoom').hidden = !tuning;
-  $('tools').hidden = play.mode === 'motion';   // 빠르기는 어느 놀이에서나 고칩니다. 동작 조절에는 따로 빠르기가 있습니다
+  $('tools').hidden = play.mode === 'motion' || play.mode === 'study';   // 빠르기는 어느 놀이에서나 고칩니다. 동작 조절에는 따로 빠르기가 있습니다
   for (const b of $('modes').children) b.ariaPressed = String(b.dataset.mode === play.mode);
 }
 function showRooms() {

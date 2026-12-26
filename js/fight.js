@@ -52,7 +52,7 @@ const fight = {
 const VIEW = { zoom: fight.zoom, speed: fight.speed }, view = { ...VIEW };   // 처음 값과, 밸런스 조절의 도구에서 고친 값
 const applyView = () => Object.assign(fight, { speed: view.speed, zoom: play.mode === 'lab' ? view.zoom : VIEW.zoom });   // 빠르기는 어느 놀이에서나, 확대는 밸런스 조절에서만 통합니다
 const play = {                                // 지금 하는 놀이(modes.js)
-  dev: false, mode: 'lab', room: 0, picked: null, want: null, fresh: false,   // dev는 개발자 모드인지. 'lab' 밸런스 조절, 'tutorial' 튜토리얼, 'rooms' 교전 테스트, 'endless' 무한 전투, 'motion' 동작 보기. room은 고른 방, picked는 밸런스 조절에서 고른 무기, want는 손이 비면 바꿔 쥘 무기, fresh는 놀이를 막 바꿨는지
+  dev: false, mode: 'lab', room: 0, picked: null, want: null, fresh: false,   // dev는 개발자 모드인지. 'lab' 밸런스 조절, 'tutorial' 튜토리얼, 'rooms' 교전 테스트, 'endless' 무한 전투, 'motion' 동작 조절, 'study' 동작 실험실. room은 고른 방, picked는 밸런스 조절에서 고른 무기, want는 손이 비면 바꿔 쥘 무기, fresh는 놀이를 막 바꿨는지
   wave: 0, foes: {}, sent: 0, time: 0, calm: 0, banner: 0, over: false, won: false, record: false,
   lesson: 0, walked: 0, struck: false, seen: [], held: null, flying: false, bare: 0, marks: [], done: 0,   // 튜토리얼: 지금 단계, 걸은 거리, 방금 적을 맞혔는지, 조금 전에 있던 적과 쥐었던 무기와 던진 무기가 날고 있었는지, 쓸 무기가 없던 시간, 목표마다 해낸 수, 다 해낸 뒤의 시간
     // foes는 이번 웨이브의 적, sent는 지금까지 나온 적의 수, calm은 적이 하나도 없던 시간
