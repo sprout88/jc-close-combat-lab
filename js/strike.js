@@ -4,6 +4,8 @@
    누른 순간 마우스가 있는 쪽으로 곧게 지릅니다. 적을 골라 주지 않고, 그려진 주먹이 머리에 실제로 닿아야 맞습니다.
    주먹은 처음 닿은 머리에서 멈추고 돌아옵니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 지르지 못합니다). 뻗는 거리는 RULES.arm입니다. 처음 값이면 머리끼리 105쯤에서 닿습니다
+const BIG_PUNCH = { wind: 0.14, hit: 0.15, end: 0.85, reach: 118, back: [-20, 27] };   // 크게 내지르는 주먹(동작 보기의 시험판): 당기는 시간, 뻗는 시간, 다 거두는 때, 뻗는 거리, 당긴 자리(앞, 옆)
+const blowTimes = b => b?.big ? { hit: BIG_PUNCH.wind + BIG_PUNCH.hit, end: BIG_PUNCH.end } : BLOW;
 const mouseAngle = () => aimAt(fight.me, mouseSpot());
 function strike() {
   const me = fight.me;
@@ -28,16 +30,17 @@ function strike() {
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
   me.hand = me.tool ? 1 : -me.hand;              // 칼은 오른손에 있습니다
-  me.blow = { t: 0, p: 0, far: 1, done: false, form: me.tool === 'dagger' ? nextForm() : null, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
+  me.blow = { t: 0, p: 0, far: 1, done: false, form: me.tool === 'dagger' ? nextForm() : null, big: lab.on && lab.big, at: myFist(0) };   // far는 주먹이 나아간 데까지. 머리에 닿으면 거기서 멈춥니다
   sound.punch();
 }
 // 때리는 주먹의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다
 const CHAMBER = [4, 19];                      // 잽을 날리기 전에 주먹을 뒤로 빼는 자리(앞, 옆). 바짝 붙어서 때려도 팔이 크게 움직여 보입니다
 function myFist(p) {
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
-  const rest = jab ? lerp(beside(chest, me.angle, CHAMBER[0], me.hand * CHAMBER[1]), guard, blow.done ? Ease.cubicInOut(span(blow.t, BLOW.hit * 0.5, BLOW.end)) : 0) : guard;   // 주먹은 뒤로 뺀 자리에서 나가고, 거둘 때는 막던 자리로 돌아옵니다
+  const { hit, end } = blowTimes(blow), [ahead, aside] = blow?.big ? BIG_PUNCH.back : CHAMBER, chamber = beside(chest, me.angle, ahead, me.hand * aside);
+  const rest = !jab ? guard : blow.done ? lerp(chamber, guard, Ease.cubicInOut(span(blow.t, hit * 0.5, end))) : blow.big ? lerp(guard, chamber, Ease.quadOut(Math.min(1, blow.t / BIG_PUNCH.wind))) : chamber;   // 주먹은 뒤로 뺀 자리에서 나가고, 거둘 때는 막던 자리로 돌아옵니다
   const goal = blow?.body ?? (['sway', 'snatch'].includes(blow?.mode) ? armsOf(blow.foe)[blow.foe.openHand].hand : null);   // 집으려는 무기나 노리는 파란 팔
-  const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
+  const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : blow?.big ? BIG_PUNCH.reach : RULES.arm);
   return polar(lerp(rest, to, p), me.angle + TAU / 4, curve('bow', 'carry', p));
 }
 /* 칼의 클릭: 언제나 쉭 긋습니다(SWING.slice). 그인 적은 한 번에 깎이지 않고 피를 흘리며 하나씩 깎이고, 그동안 느립니다(wound). */
@@ -71,14 +74,14 @@ function curve(out, back, p) {                // 가는 길과 오는 길의 휘
   return b?.form ? b.form[b.back ? back : out] * Math.sin(Math.PI * p) : 0;
 }
 const bladeAngle = p => steelAngle(p) + curve('swing', 'slew', p);
-const outOf = b => b.t < BLOW.hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, BLOW.hit, BLOW.end)));
+const outOf = b => { const { hit, end } = blowTimes(b); return b.t < hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, hit, end))); };
 // 팔이 파란 적이 있을 때 누르면, 거두던 손발을 기다리지 않고 반대쪽 손이 바로 나갑니다
 const grabNow = o => { const { queued } = fight.me; return o.done && ['kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };   // Q와 F만 거두기를 기다리지 않습니다. 이어 누른 잽은 다 거둔 뒤에 나갑니다
 function strikeOn(dt) {
-  const me = fight.me, b = me.blow, before = b.p, { hit, end } = BLOW;
+  const me = fight.me, b = me.blow, before = b.p, { hit, end } = blowTimes(b);
   b.t += dt;
   if (!b.done) {
-    b.p = Ease.cubicOut(Math.min(1, b.t / hit));
+    b.p = b.big ? Ease.cubicOut(clamp((b.t - BIG_PUNCH.wind) / BIG_PUNCH.hit, 0, 1)) : Ease.cubicOut(Math.min(1, b.t / hit));
     b.was = before;
   }
   if (!b.done || b.t < end && !(b.t >= hit && grabNow(b))) return;   // 화면이 끊겨도 다 뻗은 주먹은 한 번 보고 끝냅니다
