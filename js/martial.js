@@ -112,7 +112,7 @@ const ART_GAME = {
   reach: 150, cone: 0.7,                      // 겨눌 적을 찾는 거리(몸끼리)와 마우스 쪽에서 벌어진 각도
   close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
-  freeze: 0.4, jolt: 0.6, gap: 3,             // 맞은 적이 하던 자세로 굳는 시간, 머리가 밀리는 정도(각본의 반응에 곱함), 밀린 머리와 주먹 사이
+  freeze: 0.4,                                // 맞은 적이 하던 자세로 굳는 시간. 몸도 머리도 밀리지 않아, 이어 치면 계속 닿습니다
   link: 0.08, keep: 0.6,                      // 꽂은 뒤 다음 타격이 나갈 수 있는 때, 자세를 거둔 뒤에도 이어지는 시간
 };
 const artGap = foe => foe ? dist(fight.me, foeHead(foe)) : Infinity;   // 내 몸에서 적의 머리까지. 타격이 닿는지는 머리로 정하니 고를 때도 머리로 잽니다
@@ -130,23 +130,18 @@ function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 �
   me.combo = { n: n + 1, left: Infinity };
   return true;
 }
-function artLand(s, k) {                      // free에서 꽂는 순간: 내 주먹이 적의 머리에 닿았으면 맞습니다. 적은 하던 자세 그대로 굳고 머리만 맞은 쪽으로 조금 밀립니다
+function artLand(s, k) {                      // free에서 꽂는 순간: 내 주먹이 적의 머리에 닿았으면 맞습니다. 적은 몸도 머리도 그 자리에서 하던 자세 그대로 굳습니다
   const { me } = fight, hands = artHands(me), chest = chestOf(me), points = [1, -1].flatMap(side => [hands[side], elbow(polar(chest, me.angle + TAU / 4, side * 24), hands[side], side)]);   // 주먹과 팔꿈치가 닿는 곳
   const reach = f => Math.min(...points.map(p => dist(p, foeHead(f))));
   const foe = fight.foes.filter(f => !f.dead && !f.caught && !f.fly && reach(f) < FIST_R + HEAD_R * f.size + ART_GAME.slack).sort((a, b) => reach(a) - reach(b))[0];
-  const fist = foe && points.sort((p, q) => dist(p, foeHead(foe)) - dist(q, foeHead(foe)))[0];
   if (!foe) return;
-  const way = aimAt(me, foe), [ahead, aside] = k.foe?.h ?? [-8, 0];
+  const way = aimAt(me, foe);
   fumble(foe);
   foe.hp -= 1;
   foe.flash = 0.12;
   sparkAt(foeHead(foe), way, 7, COLOR.ink);
   sound.land();
   if (foe.hp <= 0) { drop(foe, null, way); return; }
-  const jolt = beside(vec(0, 0), foe.angle, ahead * ART_GAME.jolt, aside * ART_GAME.jolt);
-  foe.lean = vec(foe.lean.x + jolt.x, foe.lean.y + jolt.y);
-  const head = foeHead(foe), room = FIST_R + HEAD_R * foe.size + ART_GAME.gap, d = dist(fist, head);   // 몸은 그대로, 머리만 주먹에서 비켜 뒤로 밀립니다
-  if (d < room) { const off = polar(vec(0, 0), d > 1 ? aimAt(fist, head) : way, room - d); foe.lean = vec(foe.lean.x + off.x / foe.size, foe.lean.y + off.y / foe.size); }
   foe.freeze = ART_GAME.freeze;
 }
 function artFx(s, k) {
