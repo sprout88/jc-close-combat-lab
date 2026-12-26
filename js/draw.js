@@ -4,9 +4,22 @@ const flat = document.createElement('canvas').getContext('2d');   // 한 덩이�
 
 // 두 손의 자리. o.hand가 때리는 손입니다
 const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, side * (o.stun ? 34 : 15));
+/* 대기 모션(숨쉬기): 가만히 선 적은 숨 쉬듯 몸이 살짝 부풀었다 줄고, 빈손이 따라 들썩입니다. 그림에만 쓰고 판정은 건드리지 않습니다 */
+const BREATH = { period: 2.6, chest: 1.6, hand: 2.4 };   // 한 번 숨 쉬는 시간(초), 어깨가 벌어지는 거리, 손이 들썩이는 거리
+function breathOf(o) {                        // -1에서 1까지. 숨 쉴 수 없는 때는 0입니다
+  if (o === fight.me || o.act || o.stun || o.caught || o.fly || o.down || o.dead || o.pain > 0 || o.scared > 0) return 0;
+  o.breath ??= Math.random() * TAU;           // 적마다 숨 쉬는 박자가 다릅니다
+  return Math.sin(performance.now() / 1000 * TAU / BREATH.period + o.breath);
+}
+function breathe(o, hands) {                  // 무기를 쥔 손은 무기와 함께 있어야 하므로 빈손만 움직입니다. 일본도와 총은 두 손으로 쥡니다
+  const k = breathOf(o);
+  if (!k || o.type === 'katana' || o.type === 'gun') return hands;
+  for (const side of [-1, 1]) if ((!o.def.tool || side !== o.hand) && !lameOn(o, side) && !(o.open && side === o.openHand)) hands[side] = beside(hands[side], o.angle, k * BREATH.hand, side * k * BREATH.hand * 0.6);
+  return hands;
+}
 function handsOf(o, chest) {
   const hands = placeHands(o, chest);
-  if (o !== fight.me) return o.act?.phase === 'pick' ? scoopHands(o, hands, chest) : hands;
+  if (o !== fight.me) return o.act?.phase === 'pick' ? scoopHands(o, hands, chest) : breathe(o, hands);
   if (o.lay && !(o.blow && o.hand === 1)) return layHands(o.lay, hands);
   return hands;
 }
@@ -232,10 +245,10 @@ function footOf(o, side) {                    // 발이 딛는 자리. 끌려가
 function drawTorso(o) {
   if (o.down) { drawDown(o); return; }
   const at = k => vec(o.x + o.lean.x * k, o.y + o.lean.y * k), hip = at(0.1), chest = chestOf(o), hands = handsOf(o, chest);
-  const limbs = new Path2D(), body = new Path2D(), across = o.angle + TAU / 4, arms = armsOf(o, chest, hands), { twist } = arms;
+  const limbs = new Path2D(), body = new Path2D(), across = o.angle + TAU / 4, arms = armsOf(o, chest, hands), { twist } = arms, wide = 22 + BREATH.chest * breathOf(o);   // 숨 쉬면 어깨가 살짝 벌어집니다
   for (const side of [-1, 1]) {
     const foot = o.kick ? polar(polar(o, across, side * 31), o.angle, 2) : footOf(o, side), root = polar(hip, across, side * 9);
-    const { shoulder, joint } = arms[side], end = polar(chest, across + twist, side * 22);
+    const { shoulder, joint } = arms[side], end = polar(chest, across + twist, side * wide);
     if (o.kick?.side !== side || o.kick.t >= KICK.end) {              // 차는 다리는 drawKick이 따로 그립니다. 디딤발은 골반 옆 바닥에 붙어 있습니다
       limbs.moveTo(root.x, root.y);
       limbs.lineTo(foot.x, foot.y);
