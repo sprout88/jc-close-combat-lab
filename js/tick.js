@@ -61,7 +61,7 @@ function runBodies(dt) {
 function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 무기마다 다릅니다. cut이면 칼에 베인 것이라, 하나는 피를 흘려 나중에 깎입니다(wound). 이미 피 흘리는 중이면 그 하나는 없습니다
   const me = fight.me;
   if (guarded() || fight.lost) return false;
-  if (cut) { hurt = Math.max(1, hurt - 1); wound(me); }   // 칼은 하나 덜 즉발로 깎고, 출혈은 겹치지 않습니다
+  if (cut) wound(me);                         // 칼은 즉발로 다 깎고, 피를 흘려 나중에 하나 더 깎입니다. 출혈은 겹치지 않습니다
   if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
   closeArms();   // 맞으면 기회도 사라집니다

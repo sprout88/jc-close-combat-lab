@@ -26,7 +26,7 @@ function stage(tool, foes = [], more = {}) {  // 나는 가운데에서 오른�
   for (const [type, far, way = 0, change] of foes) {
     placeFoe(type);
     const foe = fight.foes.at(-1);
-    Object.assign(foe, polar(me, way, far), { angle: way + Math.PI, lean: polar(vec(0, 0), way + Math.PI, type === 'gun' ? 6 : 10), level: 0, rest: 99, hp: 4, full: 4, ...change });
+    Object.assign(foe, polar(me, way, far), { angle: way + Math.PI, lean: polar(vec(0, 0), way + Math.PI, type === 'gun' ? 6 : 10), level: 0, rest: 99, hp: 8, full: 8, ...change });
     lab.stand.push({ foe, x: foe.x, y: foe.y });
   }
   return fight.foes;

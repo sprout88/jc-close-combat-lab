@@ -143,6 +143,17 @@ function loadTune() {
     if (base) remember(BASE_KEY, JSON.stringify(base));
     kept.moved = 15;
   }
+  if (!(kept.moved >= 16)) {                  // 체력을 두 배로 올리고 총을 넷 깎게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    const was = { fist: { hp: 4 }, knife: { hp: 4 }, bat: { hp: 5 }, katana: { hp: 4 }, gun: { hp: 4, hurt: 2 } };
+    for (const own of [kept, base]) if (own) {
+      for (const [id, old] of Object.entries(was)) for (const [key, value] of Object.entries(old)) if (own[id]?.[key] === value) own[id][key] = FOES[id][key];
+      if (own.me?.hp === 5) own.me.hp = ME.hp;
+    }
+    if (base) remember(BASE_KEY, JSON.stringify(base));
+    kept.moved = 16;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);

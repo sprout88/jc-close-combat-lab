@@ -423,8 +423,8 @@ function hitHeld(way = fight.me.angle) {
   const { me } = fight, s = me.shield, { foe } = s, tool = edged() && me.tool;
   s.jolt = { t: 0, way };
   foe.flash = 0.12;
-  if (tool) wound(foe);                       // 단검과 일본도는 즉발로 하나 깎고 피도 흘리게 합니다
-  foe.hp -= 1;
+  if (tool) wound(foe);                       // 단검과 일본도는 즉발로 둘 깎고 피도 흘리게 합니다
+  foe.hp -= tool ? BLADE_HURT : 1;
   if (tool) { foe.hp > 0 ? sound.stab() : sound.gut(); splashAt(foeHead(foe), way + (Math.random() - 0.5) * 0.5, foe.hp > 0 ? 10 : 18); }
   else { sparkAt(foeHead(foe), way, 6, COLOR.ink); me.tool === 'bat' ? sound.bonk() : foe.hp > 0 ? sound.land() : sound.counter(); }
   wear();

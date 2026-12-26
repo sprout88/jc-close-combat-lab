@@ -258,7 +258,7 @@ function cutOn(dt) {
   if (!w.done && w.t >= CUT.slash) {
     w.done = true;
     wound(foe);                               // 칼에 베인 것과 같이 즉발로 하나 깎고 피를 흘리게 합니다
-    if (--foe.hp <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); }
+    if ((foe.hp -= BLADE_HURT) <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); }
     else hurtArm(foe, side, turn, true);      // 손목을 찢고 놓아줍니다. 그 팔은 영영 못 씁니다
   }
   if (w.t < CUT.end) return;
@@ -322,7 +322,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     }
     const wound = headOf(foe);
     if (foe.type === 'gun') disarm(foe, true);
-    if (bladed(s.tool) && foe.hp > 1) { lodge(foe, s); return; }   // 누워 있어도 같습니다. 일어난 뒤에 뽑습니다   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다
+    if (bladed(s.tool) && foe.hp > BLADE_HURT) { lodge(foe, s); return; }   // 누워 있어도 같습니다. 일어난 뒤에 뽑습니다   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다
     land(foe, s.angle, 'thrown');
     if (s.rounds < 0) { Object.assign(fight.bodies.at(-1), { stuck: 'katana', rounds: 0 }); sound.stab(); splashAt(wound, s.angle, 12); return; }   // 부러진 일본도도 가슴에 꽂힌 채 남습니다
     const body = fight.bodies.at(-1), sword = s.tool === 'katana';
@@ -343,7 +343,7 @@ const drawnOut = ({ t }) => Ease.quadIn(span(t, LODGE.grip, LODGE.pull)) * LODGE
 const hiltAt = o => polar(lodgeSpot(o), o.lodged.angle + Math.PI, drawnOut(o.lodged));
 function lodge(foe, s) {
   wound(foe);
-  foe.hp -= 1;
+  foe.hp -= BLADE_HURT;
   jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), s.angle, 20) });
   foe.lodged = { tool: s.tool, rounds: s.rounds < 0 ? 0 : s.rounds, angle: s.angle, t: 0, strain: false };   // 부러진 일본도는 내구도 0으로 꽂힙니다
   if (foe.down) topple(foe, foe.down.angle);   // 누워 있던 적은 다시 처음부터 누워 있습니다

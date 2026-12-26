@@ -242,7 +242,7 @@ function dismember(w) {                       // rend는 팔 하나를 잘라 �
   if (whole) sound.rip();
   if (!whole) {                               // 손목을 벤 적은 단검처럼 즉발로 하나 깎이고 피를 흘리며, 놓아줍니다. 그 팔은 영영 못 씁니다
     wound(foe);
-    if (--foe.hp <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); } else hurtArm(foe, side, turn, true);
+    if ((foe.hp -= BLADE_HURT) <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); } else hurtArm(foe, side, turn, true);
     wear();
     return;
   }
@@ -286,7 +286,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
 function clout(foe, way, { hurt, stun, push, flee }) {   // flee면 넘어지는 대신 겁먹고 물러납니다. 휘두른 무기에 맞아 way 쪽으로 비스듬히 밀려납니다. 단검에 맞으면 피를 흘리고, 총이나 몽둥이에 맞으면 튕겨 나갑니다
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
   if (knife) wound(foe);                      // 칼은 즉발로 깎고 피도 흘리게 합니다
-  foe.hp -= hurt;
+  foe.hp -= knife ? BLADE_HURT : hurt;        // 날붙이는 둘, 몽둥이와 총으로 치면 하나
   jolt(foe, { stun: Math.max(stun, foe.def.daze), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   if (flee) foe.scared = fear();
   if (foe.hp > 0) foe.open = 0;               // 맞으면 팔을 거두어, 파란 팔이 꺼집니다

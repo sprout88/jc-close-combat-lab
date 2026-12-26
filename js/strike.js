@@ -44,7 +44,7 @@ function myFist(p) {
 function gash(foe, way, push) {               // 칼에 그인 적: 하던 것이 끊기고 비틀거리며 조금 밀려납니다. way는 칼이 지나간 쪽
   const from = aimAt(fight.me, foe);
   wound(foe);
-  foe.hp -= 1;                                // 즉발로 하나 깎고, 피를 흘려 나중에 하나 더 깎입니다
+  foe.hp -= BLADE_HURT;                       // 즉발로 둘 깎고, 피를 흘려 나중에 하나 더 깎입니다
   jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   splashAt(foeHead(foe), way, 12);
   sound.cut();
@@ -119,7 +119,7 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   if (cut === 'stab') { gash(foe, angle, SWING.slice.push); return; }   // 칼은 찌르지 않고 긋습니다
   if (cut === 'stab' && foe.down) { cut = 'shot'; splashAt(at, angle, 14); sound.stab(); }   // 누운 적은 그 자리에서 찔러 끝냅니다
   if (cut === 'stab') { gut(foe, angle); return; }
-  foe.hp = cut ? 0 : foe.hp - 1;
+  foe.hp = cut === 'shot' ? foe.hp - GUN_HURT : cut ? 0 : foe.hp - 1;   // 총은 넷 깎고, 던진 무기는 끝냅니다
   foe.flash = 0.12;
   if (foe.act?.phase !== 'out') {             // 주먹(잽)은 밀어내지 않고 그 자리에서 움찔하게 합니다
     if (cut) foe.push = polar(vec(0, 0), angle, 40);
