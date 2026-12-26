@@ -314,6 +314,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     foe.open = 0;
     if (s.tool === 'pistol' || s.tool === 'bat') {   // 한 대만큼 깎이고, 무기를 놓치며 밀려납니다
       disarm(foe, true);
+      if (s.tool === 'bat') foe.hp -= 1;        // 던진 몽둥이는 둘을 깎습니다
       land(foe, s.angle);
       if (foe.hp > 0) Object.assign(foe, { stun: Math.max(KICK.stun, foe.def.daze), push: polar(vec(0, 0), s.angle, s.tool === 'bat' ? SWING.bat.push : 130), flung: true });
       s.tool === 'bat' ? sound.bonk() : sound.whip();

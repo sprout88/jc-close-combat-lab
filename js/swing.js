@@ -47,7 +47,7 @@ const SWING = {                               // back 뒤로 다 빼는 때, hit
   pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 48, far: 80, twist: 0.6, hurt: 1, stun: 0.4, push: 170, scare: 240, one: true, flee: true },
   katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 1, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
   fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 1, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
-  bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, hurt: 1, stun: 0.6, push: 210 },
+  bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, hurt: 2, stun: 0.6, push: 210 },
   stir: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 1, stun: 0.5, push: 150, scare: 260 },
 };
 /* 내구도: 일본도와 몽둥이는 한 명을 맞힐 때마다, 그리고 던질 때마다 하나씩 닳고(wear), 다하면 맞히는 순간 부러져 끝이 튀어 날아갑니다(snapOff). 몽둥이로 한 번에 셋을 맞히면 셋이 닳습니다.
@@ -286,7 +286,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
 function clout(foe, way, { hurt, stun, push, flee }) {   // flee면 넘어지는 대신 겁먹고 물러납니다. 휘두른 무기에 맞아 way 쪽으로 비스듬히 밀려납니다. 단검에 맞으면 피를 흘리고, 총이나 몽둥이에 맞으면 튕겨 나갑니다
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
   if (knife) wound(foe);                      // 칼은 즉발로 깎고 피도 흘리게 합니다
-  foe.hp -= knife ? BLADE_HURT : hurt;        // 날붙이는 둘, 몽둥이와 총으로 치면 하나
+  foe.hp -= knife ? BLADE_HURT : hurt;        // 날붙이와 몽둥이는 둘, 총으로 치면 하나
   jolt(foe, { stun: Math.max(stun, foe.def.daze), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   if (flee) foe.scared = fear();
   if (foe.hp > 0) foe.open = 0;               // 맞으면 팔을 거두어, 파란 팔이 꺼집니다

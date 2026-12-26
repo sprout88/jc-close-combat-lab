@@ -161,6 +161,13 @@ function loadTune() {
     if (base) remember(BASE_KEY, JSON.stringify(base));
     kept.moved = 17;
   }
+  if (!(kept.moved >= 18)) {                  // 몽둥이가 깎는 수를 1 → 2로 올리면서, 손대지 않은 예전 처음 값만 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    for (const own of [kept.bat, base?.bat]) if (own?.hurt === 1) own.hurt = FOES.bat.hurt;
+    if (base) remember(BASE_KEY, JSON.stringify(base));
+    kept.moved = 18;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
