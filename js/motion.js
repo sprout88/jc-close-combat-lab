@@ -79,10 +79,9 @@ const MOTIONS = {
     ['쓰러지기', '', foeHits('bat', SPAN.bat, { hp: 1 })],
     ['일본도에 쓰러지기', '', foeHits('katana', SPAN.katana, { hp: 1 })],
   ],
+  '무술': MARTIAL.map(m => [`테스트: ${m.name}`, '', function* () { const [foe] = stage(null, [['fist', m.d]]); yield* rest(12); startArt(m, foe); yield* till(() => !fight.me.art, 400); yield* rest(24); }]),
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
-    ...HEAVY_FORMS.map((f, i) => [`테스트: 세게 치기 ${i + 1} ${f.name}${f.ref ? ` (${f.ref})` : ''}`, '클릭', function* () { lab.heavy = i; stage(null, [['fist', 108 + f.step]]); yield* rest(12); yield* push('tap', 60); yield* till(idle); }]),
-    ['테스트: 확확 연타 콤보 (DK_YOO 29~30초)', '클릭한 채 누르고 있기', function* () { stage(null, [['fist', 108]]); yield* rest(12); pointer.down = true; yield* push('tap', 150); pointer.down = false; yield* till(idle); }],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
     ['차서 쫓기', 'Q', act(null, [['fist', 125], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
     ['업어치기', '비켜선 뒤 F', answer(null, 'fist', 'pick'), MIRROR],
@@ -195,7 +194,7 @@ function labReset() {
   const { w, h } = HALL;
   callFoes();
   Object.assign(fight, { foes: [], on: true, rested: true, away: false, tuning: false, beat: 0 });
-  Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0 });
+  Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0, art: null });
   follow();
   release();
   Object.assign(lab, { n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, heavy: null, cast: [], missed: false, over: false });

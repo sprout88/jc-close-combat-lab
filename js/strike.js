@@ -42,6 +42,7 @@ function strike() {
   const me = fight.me;
   if (fight.lost) { if (fight.wait > 0.7 && play.mode !== 'endless') callFoes(); return; }
   fight.on = true;
+  if (me.art) return;
   if (me.shield) {                            // 붙잡은 채로: 칼과 몽둥이는 휘저어 겁을 주고, 총은 어깨 너머로 쏩니다. 팔을 꺾어 붙든 채로는 남은 손의 주먹이나 칼로 마우스 쪽을 때립니다. 끌어안은 맨손은 붙잡은 적의 옆머리를 때립니다
     const { t, wave, lock } = me.shield;
     if (handsFull(me.shield) || t < SHIELD.pull) return;

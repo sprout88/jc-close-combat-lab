@@ -5,6 +5,7 @@ const flat = document.createElement('canvas').getContext('2d');   // 한 덩이�
 // 두 손의 자리. o.hand가 때리는 손입니다
 const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, side * (o.stun ? 34 : 15));
 function handsOf(o, chest) {
+  if (o.art) return artHands(o);              // 무술 시험판
   const hands = placeHands(o, chest);
   if (o !== fight.me) return o.act?.phase === 'pick' ? scoopHands(o, hands, chest) : hands;
   if (o.lay && !(o.blow && o.hand === 1)) return layHands(o.lay, hands);

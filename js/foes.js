@@ -481,6 +481,7 @@ function foeLean(foe) {                        // 적이 보는 쪽으로 숙이
 const SPREAD = { far: 160, speed: 90 };       // 적끼리 이 거리 안이면 서로 멀어집니다. 가까울수록 빠르게
 const BACKOFF = { near: 10, speed: 160 };     // 무기 끝 사거리(def.near)보다 near만큼 안쪽까지만 다가와 있고, 더 가까우면 물러납니다. 깊이 들어올수록 빠르게
 function moveFoe(foe, dt) {
+  if (foe.art) return;                        // 무술 시험판에 걸린 적은 내 각본(artOn)이 움직입니다
   if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed || foe.wound) bleed(foe, dt); woundOn(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
   if (foe.fly) { flyOn(foe, dt); return; }
   const pace = paceOf(foe);
