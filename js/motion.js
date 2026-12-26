@@ -373,7 +373,7 @@ const ART_FX = { hit: '타격', swing: '휙', slip: '스침', slam: '쿵' };
 function artTune(m) {                         // 무술: 열쇠 사이가 한 구간입니다. 열쇠의 t는 시작부터의 때라, 한 구간을 늘이면 뒤의 열쇠가 모두 그만큼 밀립니다
   const { tech, ti, slow = 1, ease = null } = ART_LAB[labKey(m)], { keys, name } = tech, at = (i, k) => `art.${ti}.keys.${i}.${k}`, fixed = ti === undefined || slow !== 1 || !!ease;   // 느리게 하거나 곡선을 바꾼 것, 만들어 낸 각본은 보여 주기만 합니다
   return { title: `${name} · ${m.name}`, fixed, segs: keys.map((k, i) => ({
-    name: `${i + 1} ${ART_FX[k.fx] ?? (k.down ? '쓰러짐' : '이동')}`, time: at(i, 't'), ease: at(i, 'e'),
+    name: `${i + 1} ${k.n ?? ART_FX[k.fx] ?? (k.down ? '쓰러짐' : '이동')}`, time: at(i, 't'), ease: at(i, 'e'),
     rest: i ? [at(i - 1, 't')] : null, after: keys.slice(i + 1).map((_, j) => at(i + 1 + j, 't')),
     ...(fixed && { shown: { time: (k.t - (keys[i - 1]?.t ?? 0)) * slow, ease: ease ?? k.e } }),
   })) };
