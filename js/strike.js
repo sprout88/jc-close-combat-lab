@@ -21,13 +21,14 @@ const HEAVY_FORMS = [
   { name: '크게 휘두르는 헤이메이커', wind: 0.18, cock: 0.85, hit: 0.12, end: 0.62, back: [-14, 44], reach: 78, bow: 42, step: 12 },
   { name: '아래에서 올려 치기', wind: 0.13, cock: 1, hit: 0.08, end: 0.51, back: [-10, 8], reach: 74, bow: -12, step: 8 },
   { name: '등 뒤까지 젖혀 크게', wind: 0.23, cock: 0.75, hit: 0.08, end: 0.59, back: [-32, 20], reach: 86, bow: 6, step: 14 },
+  { name: '확확 연타', wind: 0.03, cock: 1, hit: 0.2, end: 0.38, back: [18, 16], reach: 82, bow: 0, step: 4, hitEase: 'expoOut', backEase: 'cubicOut' },   // 가슴께에서 거의 빼지 않고 초고속으로 튀어 나가, 얼굴 근처에서 느려지며 닿습니다. 콤보로 0.23초마다 번갈아 나갑니다
 ];
 for (const f of HEAVY_FORMS) Object.assign(f, { windEase: 'quadOut', hitEase: 'cubicOut', backEase: 'cubicInOut', ...f });   // 장전, 지르기, 거두기의 트윈. 동작 조절에서 고칩니다
-const HEAVY_PICK = 0;
+const HEAVY_PICK = 10;                        // 확확 연타
 /* 콤보: 클릭한 채 누르고 있으면 반대쪽 손이 번갈아 계속 나갑니다. 떼면 거기서 끝나고 평소처럼 다 거둡니다.
    처음 fast대는 빠릅니다. 주먹이 다 뻗자마자(맞았든 빗나갔든) gap만 쉬고 다음 주먹이 나가고, 이어 나가는 주먹은 장전이 wind배로 짧습니다.
    그 뒤로는 지칩니다. 주먹을 다 거둔 뒤에야 다음이 나가고, 장전은 tired배로 길고, 거두는 데 rest초가 더 걸립니다 */
-const COMBO = { fast: 3, wind: 0.35, gap: 0.04, tired: 1.4, rest: 0.25 };
+const COMBO = { fast: 3, wind: 0.35, gap: 0.03, tired: 1.4, rest: 0.25 };
 const heavyOf = b => b.quick ?? HEAVY_FORMS[b.style ?? HEAVY_PICK];
 const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : BLOW;
 function knockBack(foe, angle) {              // 세게 맞은 적: 잽에 맞은 것처럼 움찔하고(land), 머리가 뒤로 젖혀졌다가 천천히 돌아옵니다
