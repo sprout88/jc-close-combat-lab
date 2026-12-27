@@ -489,6 +489,8 @@ function moveFoe(foe, dt) {
     if (foe.freeze <= 0 && foe.act && foe.act.phase !== 'out') Object.assign(foe, { act: null, rest: 0.3, turn: false });
     return;
   }
+  if (foe.wrist && (foe.caught || foe.fly || foe.down || foe.dead)) foe.wrist = null;
+  if (foe.wrist) { soreOn(foe, dt); return; }  // 손목을 부여잡고 아파하는 동안은 움직이지도 싸우지도 않습니다(arms.js)
   if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed || foe.wound) bleed(foe, dt); woundOn(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
   if (foe.fly) { flyOn(foe, dt); return; }
   const pace = paceOf(foe);

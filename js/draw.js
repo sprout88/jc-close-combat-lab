@@ -13,6 +13,7 @@ function handsOf(o, chest) {
 }
 function handsBare(o, chest) {
   if (o.art) return artHands(o);              // 무술 시험판
+  if (o.wrist) return soreHands(o, chest);     // 붙잡혔다 놓여나 손목을 부여잡은 적
   const hands = placeHands(o, chest);
   if (o !== fight.me) return o.act?.phase === 'pick' ? scoopHands(o, hands, chest) : hands;
   if (o.lay && !(o.blow && o.hand === 1)) return layHands(o.lay, hands);

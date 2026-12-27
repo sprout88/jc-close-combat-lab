@@ -107,8 +107,28 @@ function pinGrab(foe) {
 function pinFree() {
   const { me } = fight, p = me.pin;
   if (!p) return;
+  const { foe } = p, from = pinAt(p), alive = fight.foes.includes(foe) && !foe.dead && !foe.down && !foe.fly && !foe.caught;
   me.pin = null;
-  if (fight.foes.includes(p.foe)) Object.assign(p.foe, { freeze: 0, pinned: false, act: null, after: null, open: 0, rest: 0.3, turn: false });
+  if (!fight.foes.includes(foe)) return;
+  Object.assign(foe, { freeze: 0, pinned: false, act: null, after: null, open: 0, rest: 0.3, turn: false });
+  if (alive) { foe.wrist = { t: 0, hand: p.hand, from }; sound.slip(); }   // 놓여난 적은 팔을 뿌리치고, 아픈 손목을 부여잡고 잠시 못 싸웁니다
+}
+/* 놓여난 뒤: yank초에 붙잡혔던 팔을 옆구리로 홱 뿌리치고, hug초에 걸쳐 그 손목을 가슴 앞으로 끌어와 다른 손으로 감싸 쥡니다.
+   end초까지 몸을 조금 숙인 채 손목을 쥐고 떨다가 다시 덤빕니다. moveFoe가 soreOn을, handsOf가 soreHands를 부릅니다 */
+const SORE = { yank: 0.12, hug: 0.3, end: 1.4, bow: 16, shake: 1.4 };
+function soreOn(foe, dt) {
+  const s = foe.wrist;
+  s.t += dt;
+  foe.flash = Math.max(0, (foe.flash ?? 0) - dt);
+  leanTo(foe, SORE.bow, dt, 10);
+  if (s.t >= SORE.end) Object.assign(foe, { wrist: null, act: null, after: null, rest: 0.2, turn: false });
+}
+function soreHands(o, chest = chestOf(o)) {
+  const { t, hand, from } = o.wrist, a = o.angle, k = Math.min(1, t / SORE.yank), m = Ease.cubicInOut(span(t, SORE.yank, SORE.yank + SORE.hug));
+  const flung = beside(chest, a, 6, hand * 44), held = beside(chest, a, 22, hand * 4);   // 뿌리친 자리, 가슴 앞에서 쥐고 있는 자리
+  const shake = m * SORE.shake, wob = vec(Math.sin(t * 53) * shake, Math.sin(t * 41) * shake);
+  const sore = lerp(lerp(from, flung, Ease.expoOut(k)), held, m), grip = lerp(guardAt(o, -hand, chest), beside(chest, a, 28, hand * 2), Ease.cubicInOut(span(t, 0.05, SORE.yank + SORE.hug)));
+  return { [hand]: vec(sore.x + wob.x, sore.y + wob.y), [-hand]: vec(grip.x + wob.x, grip.y + wob.y) };
 }
 function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p;
