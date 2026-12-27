@@ -40,7 +40,7 @@ function pickUp(plan) {
     letLoose();
     if (acting()) { me.queued = 'rob'; return; }
     if (armed(blue)) blue.openHand = blue.hand;
-    swayStrike(blue, true);
+    swayStrike(blue);
     return;
   }
   if (plan === 'rob' || !item && (plan === 'pick' || !me.tool)) return;
@@ -182,7 +182,7 @@ function swapWith(foe) {                      // 내 무기와 적의 무기를 
   if (tool) {
     const type = TYPE_OF[tool];
     Object.assign(foe, { type, def: spent(me) ? STUB : FOES[type], rounds: counted(tool) ? rounds : undefined, clip: gunTool(tool) ? Math.min(FOES[type].clip, rounds) : undefined, reload: 0, level: 0 });
-  } else Object.assign(foe, bared(foe));
+  } else Object.assign(foe, bared());
   foe.dud = gunTool(tool) && !loaded();
   Object.assign(me, { tool: def.tool ?? null, rounds: left, shot: null, raise: null });
   sound.wrest();

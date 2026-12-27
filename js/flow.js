@@ -190,7 +190,7 @@ function strip(w) {                           // 적의 무기가 내 손으로 
   const { foe } = w;
   w.done = true;
   Object.assign(fight.me, { tool: foe.def.tool, rounds: foe.rounds ?? 0 });
-  Object.assign(foe, { ...bared(foe), hand: 1, held: null, open: 0, stun: foe.def.daze, rest: 0.3 + Math.random() * 0.5, flung: true });
+  Object.assign(foe, { ...bared(), hand: 1, held: null, open: 0, stun: foe.def.daze, rest: 0.3 + Math.random() * 0.5, flung: true });
 }
 
 /* 뺏긴 뒤(bereave): 무기가 빠져나간 손이 jerk초에 제 가슴 쪽으로 움찔 딸려 오고, look초까지 두 손을 앞으로 모아 빈손을 내려다봅니다(고개를 숙입니다).
