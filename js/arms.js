@@ -96,7 +96,7 @@ function hugGrab() {
 }
 /* 파란 팔 붙잡기: 돌아서지 않고 보던 쪽을 그대로 보면서, 가까운 쪽 손으로 그 팔을 붙잡습니다.
    붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 시간이 지나도 풀리지 않고, 내가 걸으면 적이 질질 끌려옵니다(나는 느려짐). 스페이스를 다시 누르면 메치고, 내가 맞으면 놓습니다 */
-const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12, settle: 0.34, turn: 6, lock: false };   // lock: 앞쪽 적을 팔꺾기 모양으로 잡을지(꺼 둠)   // turn: 붙잡은 채 마우스 쪽으로 도는 빠르기(평소 30)
+const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12, settle: 0.34, turn: 6, lock: false, arm: 58 };   // arm: 붙잡힌 팔이 펼 수 있는 길이(어깨에서 손까지)   // lock: 앞쪽 적을 팔꺾기 모양으로 잡을지(꺼 둠)   // turn: 붙잡은 채 마우스 쪽으로 도는 빠르기(평소 30)
 /* 잡을 때 내가 적 쪽을 보고 있으면(정면) 팔꺾기 모양(lock): SHIELD.pull초에 적이 내 앞 옆자리(LOCKED)로 끌려와 나를 보고, 손목이 비틀려 제 가슴 앞 옆에 오고, 몸이 쏠렸다 숙인 채 멈춥니다(settle까지).
    적과 반대쪽을 보고 있으면 적은 팔을 뻗은 채 굳고, 그 손목째 reach까지 끌려옵니다.
    reach 붙잡은 손이 내 가슴에서 떨어질 수 있는 거리(더 멀어지면 끌려옴), slow 끄는 동안 내 걸음, shiver 붙잡힌 팔이 떠는 크기,
@@ -105,17 +105,19 @@ const pinShake = p => beside(vec(0, 0), p.foe.angle, Math.sin(p.t * 61) * PIN.sh
 const pinAt = p => armsOf(p.foe)[p.hand].hand;   // 붙잡은 적의 손(떠는 것까지)
 const pinMine = p => { const { me } = fight, s = me.art?.free && me.art; return s ? beside(vec(s.o.x + s.lean.x * 0.58, s.o.y + s.lean.y * 0.58), s.a, p.local[0], p.local[1]) : beside(chestOf(me), me.angle, p.local[0], p.local[1]); };   // 때리는 동안은 몸이 틀리고 쏠려도 때리기 전 자세를 기준으로 삼아, 붙잡힌 팔이 휘둘리지 않습니다   // 자리 잡은 뒤 내 손이 가려는 자리: 내 몸을 따라 돕니다. 실제 내 손은 붙잡힌 손에서 떨어지지 않습니다(pinHold)
 const pinShoulder = (p, o) => polar(chestOf(o), o.angle + TAU / 4, p.hand * 24 * o.size);
-function pinFollow(p, o) {                    // 붙잡힌 손이 내 손을 따라갑니다. 팔이 닿는 데까지만 가고, 더 멀면 끌려옵니다(pinOn)
-  const mine = pinMine(p), shoulder = pinShoulder(p, o), to = vec(shoulder.x + (mine.x - shoulder.x) * p.ratio, shoulder.y + (mine.y - shoulder.y) * p.ratio), far = p.span, d = dist(shoulder, to);   // 쥔 곳이 내 손에 오도록 손을 그만큼 더 멀리 둡니다
-  return d > far ? polar(shoulder, aimAt(shoulder, to), far) : to;
+const pinLong = p => { const o = p.foe, L = PIN.arm * o.size; return mix(Math.max(L, p.span), L, Ease.cubicInOut(span(p.t, p.capT, p.capT + 0.25))); };   // 붙잡힌 팔이 펼 수 있는 길이. 자리 잡을 때 더 길게 뻗어 있었으면 0.25초에 걸쳐 제 길이로 줄어듭니다
+function pinReachOf(p, o = p.foe) {           // 자리 잡은 뒤: 붙잡힌 손(hand)과 내가 쥔 곳(grip). 둘 다 어깨에서 내 손 쪽 한 줄 위에 있습니다
+  const mine = pinMine(p), sh = pinShoulder(p, o), d = dist(sh, mine), way = aimAt(sh, mine), L = pinLong(p);
+  return { hand: polar(sh, way, clamp(d * p.ratio, Math.min(d, L), L)), grip: polar(sh, way, Math.min(d, L)) };   // 팔은 L보다 길어지지 않습니다. 내 손이 멀어지면 쥔 곳이 손 쪽으로 미끄러지고, 다 펴지면 끌려옵니다(pinOn)
 }
+const pinFollow = (p, o) => pinReachOf(p, o).hand;
 const pinWrist = p => { const at = pinAt(p), s = pinShake(p); return vec(at.x - s.x, at.y - s.y); };   // 떨지 않는 셈 친 적의 손(무기 맞바꿀 때 뻗는 곳)
 const armLine = a => [a.shoulder, a.joint, a.hand];
 function nearOnArm(arm, to) {                 // 팔(어깨-팔꿈치-손)에서 to에 가장 가까운 곳: { seg 0 위팔 1 아래팔, u 그 마디의 어디쯤, at, d }
   const pts = armLine(arm);
   return [0, 1].map(seg => { const a = pts[seg], b = pts[seg + 1], l = dist(a, b) ** 2 || 1, u = clamp(((to.x - a.x) * (b.x - a.x) + (to.y - a.y) * (b.y - a.y)) / l, 0, 1), at = lerp(a, b, u); return { seg, u, at, d: dist(at, to) }; }).sort((x, y) => x.d - y.d)[0];
 }
-const pinHold = p => { const pts = armLine(armsOf(p.foe)[p.hand]), { seg, u } = p.on, at = lerp(pts[seg], pts[seg + 1], u), s = pinShake(p), k = (seg + u) / 2; return vec(at.x - s.x * k, at.y - s.y * k); };   // 내 손이 쥐는 자리: 붙잡을 때 내 손에 가장 가까웠던 팔의 한 곳. 떠는 것은 손 쪽일수록 크고, 내 손은 떨지 않습니다
+const pinHold = p => { if (p.local) return pinReachOf(p).grip; const pts = armLine(armsOf(p.foe)[p.hand]), { seg, u } = p.on, at = lerp(pts[seg], pts[seg + 1], u), s = pinShake(p), k = (seg + u) / 2; return vec(at.x - s.x * k, at.y - s.y * k); };   // 내 손이 쥐는 자리: 붙잡을 때 내 손에 가장 가까웠던 팔의 한 곳. 떠는 것은 손 쪽일수록 크고, 내 손은 떨지 않습니다
 function pinGrab(foe) {
   const { me } = fight, hand = armSide(foe), arm = armsOf(foe)[hand], mine = handsOf(me, chestOf(me)), near = [1, -1].map(side => ({ side, ...nearOnArm(arm, mine[side]) })).sort((x, y) => x.d - y.d)[0], at = near.at;   // 내 두 손 가운데 그 팔에 더 가까운 손이, 그 팔에서 가장 가까운 곳을 잡습니다. 잡을 때마다 달라집니다
   const a = aimAt(me, foe), lock = PIN.lock && Math.abs(bend(me.angle, a)) < TAU / 4;   // PIN.lock이면 적이 내 앞쪽에 있을 때 팔꺾기 모양입니다. 지금은 언제나 팔을 편 모양입니다
@@ -213,7 +215,8 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   if (!p.local && p.t >= (p.lock ? PIN.settle : PIN.grab + PIN.tug)) {   // 자리 잡은 뒤로는 내 손이 내 몸을 따라 돌고, 붙잡힌 손이 내 손을 따라가 팔 모양이 바뀝니다. 적의 몸은 돌지 않습니다
     const c = chestOf(me), h = pinHold(p), dx = h.x - c.x, dy = h.y - c.y, ca = Math.cos(me.angle), sa = Math.sin(me.angle);
     const sh = pinShoulder(p, foe), hand = pinWrist(p);
-    p.span = Math.max(54 * foe.size, dist(sh, hand));
+    p.span = dist(sh, hand);
+    p.capT = p.t;
     p.ratio = clamp(dist(sh, hand) / Math.max(1, dist(sh, h)), 1, 4);   // 어깨에서 손까지가 어깨에서 쥔 곳까지의 몇 배인지   // 붙잡힌 팔이 닿는 거리. 자리 잡을 때 뻗어 있던 만큼은 늘 닿아서, 그때 손이 튀지 않습니다
     p.local = [dx * ca + dy * sa, -dx * sa + dy * ca];
   }
