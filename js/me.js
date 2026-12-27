@@ -188,7 +188,7 @@ function openUp(foe) {
   sound.ready();
 }
 /* 저절로 열리는 팔: 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), RULES.gape가 지날 때까지 반격할 수 있습니다. 어느 적이든, 피 흘려 느려진 적도 같습니다. 팔을 거두는 시간(def.back)과는 따로입니다. 그동안 그 주먹에 손이 닿으면(reachR) 팔이 파래져서, 시간이 다 될 때까지 파랗습니다.
-   공격 하나에 한 번이고, 그 공격에 내가 맞았으면 열리지 않습니다. 열린 뒤에 거리 밖으로 나가면 기회가 끝나서, 다시 들어와도 열리지 않습니다(foe.left). 이미 손을 뻗었으면 끝까지 갑니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
+   공격 하나에 한 번이고, 그 공격에 내가 맞았어도 열립니다. 열린 뒤에 거리 밖으로 나가면 기회가 끝나서, 다시 들어와도 열리지 않습니다(foe.left). 이미 손을 뻗었으면 끝까지 갑니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
    ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
 const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
 const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   // 방금 다 뻗은 공격. hand는 때린 손
@@ -206,7 +206,6 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
   if (foe.left) return [false, '원 밖으로 나가서 끝남'];
   if (!loading) {
     if (!after) return [false, '공격 전'];
-    if (after.struck) return [false, '내가 맞아서 반격 불가'];
     if (after.opened !== undefined || after.t >= RULES.gape) return [false, '반격 시간 지남'];
   }
   if (fight.lost || me.shield || me.pin || holding()) return [false, '내 손이 바쁨'];

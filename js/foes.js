@@ -112,7 +112,7 @@ const wayOf = foe => foe.angle - (foe.type === 'knife' ? foe.hand * (foe.slant ?
 const stepOf = (foe, p) => polar(foe.act.from ?? foe, wayOf(foe), (foe.act.step ?? strideOf(foe)) * p);
 /* 팔을 뻗고 있으면 반격할 수 있고, 굽히면 반격할 수 없습니다. 빗나간 팔은 반격할 수 있는 동안(RULES.gape, 파란 동안) 다 뻗은 채 멈춰 있다가, 그게 끝나야 거둡니다.
    그 공격에 내가 맞았거나, 내가 원 밖으로 나가 기회가 끝났으면 바로 거둡니다. */
-const reaching = foe => { const { after } = foe; return !!after && !after.struck && !foe.left && (after.t < RULES.gape || foe.open > 0); };
+const reaching = foe => { const { after } = foe; return !!after && !foe.left && (after.t < RULES.gape || foe.open > 0); };
 function runAct(foe, dt) {
   const { act, def } = foe;
   act.t += dt;
