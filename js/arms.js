@@ -103,7 +103,7 @@ const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12
    grab 내 손이 그 손목까지 뻗는 시간(expoOut), tug 붙잡은 뒤 적을 reach까지 홱 끌어당기는 시간, jerk 끌려올 때 적의 고개가 앞으로 쏠리는 정도 */
 const pinShake = p => beside(vec(0, 0), p.foe.angle, Math.sin(p.t * 61) * PIN.shiver, Math.sin(p.t * 49) * PIN.shiver);   // 붙잡힌 팔이 떠는 만큼(handsOf)
 const pinAt = p => armsOf(p.foe)[p.hand].hand;   // 붙잡은 적의 손(떠는 것까지)
-const pinMine = p => beside(chestOf(fight.me), fight.me.angle, p.local[0], p.local[1]);   // 자리 잡은 뒤 내 손이 가려는 자리: 내 몸을 따라 돕니다. 실제 내 손은 붙잡힌 손에서 떨어지지 않습니다(pinHold)
+const pinMine = p => { const { me } = fight, s = me.art?.free && me.art; return s ? beside(vec(s.o.x + s.lean.x * 0.58, s.o.y + s.lean.y * 0.58), s.a, p.local[0], p.local[1]) : beside(chestOf(me), me.angle, p.local[0], p.local[1]); };   // 때리는 동안은 몸이 틀리고 쏠려도 때리기 전 자세를 기준으로 삼아, 붙잡힌 팔이 휘둘리지 않습니다   // 자리 잡은 뒤 내 손이 가려는 자리: 내 몸을 따라 돕니다. 실제 내 손은 붙잡힌 손에서 떨어지지 않습니다(pinHold)
 const pinShoulder = (p, o) => polar(chestOf(o), o.angle + TAU / 4, p.hand * 24 * o.size);
 function pinFollow(p, o) {                    // 붙잡힌 손이 내 손을 따라갑니다. 팔이 닿는 데까지만 가고, 더 멀면 끌려옵니다(pinOn)
   const mine = pinMine(p), shoulder = pinShoulder(p, o), to = vec(shoulder.x + (mine.x - shoulder.x) * p.ratio, shoulder.y + (mine.y - shoulder.y) * p.ratio), far = p.span, d = dist(shoulder, to);   // 쥔 곳이 내 손에 오도록 손을 그만큼 더 멀리 둡니다
