@@ -103,9 +103,10 @@ const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12
    grab 내 손이 그 손목까지 뻗는 시간(expoOut), tug 붙잡은 뒤 적을 reach까지 홱 끌어당기는 시간, jerk 끌려올 때 적의 고개가 앞으로 쏠리는 정도 */
 const pinShake = p => beside(vec(0, 0), p.foe.angle, Math.sin(p.t * 61) * PIN.shiver, Math.sin(p.t * 49) * PIN.shiver);   // 붙잡힌 팔이 떠는 만큼(handsOf)
 const pinAt = p => armsOf(p.foe)[p.hand].hand;   // 붙잡은 적의 손(떠는 것까지)
-const pinMine = p => beside(chestOf(fight.me), fight.me.angle, p.local[0], p.local[1]);   // 자리 잡은 뒤 내 손: 내 몸을 따라 돕니다
+const pinMine = p => beside(chestOf(fight.me), fight.me.angle, p.local[0], p.local[1]);   // 자리 잡은 뒤 내 손이 가려는 자리: 내 몸을 따라 돕니다. 실제 내 손은 붙잡힌 손에서 떨어지지 않습니다(pinHold)
+const pinShoulder = (p, o) => polar(chestOf(o), o.angle + TAU / 4, p.hand * 24 * o.size);
 function pinFollow(p, o) {                    // 붙잡힌 손이 내 손을 따라갑니다. 팔이 닿는 데까지만 가고, 더 멀면 끌려옵니다(pinOn)
-  const to = pinMine(p), shoulder = polar(chestOf(o), o.angle + TAU / 4, p.hand * 24 * o.size), far = 54 * o.size, d = dist(shoulder, to);
+  const to = pinMine(p), shoulder = pinShoulder(p, o), far = p.span, d = dist(shoulder, to);
   return d > far ? polar(shoulder, aimAt(shoulder, to), far) : to;
 }
 const pinHold = p => { const at = pinAt(p), s = pinShake(p); return vec(at.x - s.x, at.y - s.y); };   // 내 손이 쥐는 자리. 적의 팔만 떨고 내 손은 떨지 않습니다
@@ -205,6 +206,7 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   if (!p.lock && p.t >= PIN.grab) p.leash = mix(p.far, Math.min(p.far, PIN.reach), Ease.cubicOut(span(p.t, PIN.grab, PIN.grab + PIN.tug)));
   if (!p.local && p.t >= (p.lock ? PIN.settle : PIN.grab + PIN.tug)) {   // 자리 잡은 뒤로는 내 손이 내 몸을 따라 돌고, 붙잡힌 손이 내 손을 따라가 팔 모양이 바뀝니다. 적의 몸은 돌지 않습니다
     const c = chestOf(me), h = pinHold(p), dx = h.x - c.x, dy = h.y - c.y, ca = Math.cos(me.angle), sa = Math.sin(me.angle);
+    p.span = Math.max(54 * foe.size, dist(pinShoulder(p, foe), h));   // 붙잡힌 팔이 닿는 거리. 자리 잡을 때 뻗어 있던 만큼은 늘 닿아서, 그때 손이 튀지 않습니다
     p.local = [dx * ca + dy * sa, -dx * sa + dy * ca];
   }
   const chest = chestOf(me), at = pinAt(p), far = dist(chest, at) - p.leash;
