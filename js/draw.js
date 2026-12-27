@@ -7,7 +7,7 @@ const guardAt = (o, side, chest) => { const dazed = o.stun && !o.pinned; return 
 function handsOf(o, chest) {
   const hands = handsBare(o, chest);
   const pin = fight.me.pin;
-  if (pin && o === pin.foe) { const { hand } = pin, at = hands[hand], s = pinShake(pin); hands[hand] = vec(at.x + s.x, at.y + s.y); }   // 붙잡힌 팔만 팔꺾기 때처럼 부들부들 떱니다. 몸은 그대로입니다
+  if (pin && o === pin.foe) { const { hand, grip, t, lock } = pin, s = pinShake(pin), at = lock ? lerp(grip, beside(chestOf(o), o.angle, 40, hand * 28), Ease.cubicOut(Math.min(1, t / SHIELD.pull))) : hands[hand]; hands[hand] = vec(at.x + s.x, at.y + s.y); }   // 팔꺾기 모양이면 손목이 비틀려 제 가슴 앞 옆에 옵니다. 그 팔만 떱니다   // 붙잡힌 팔만 팔꺾기 때처럼 부들부들 떱니다. 몸은 그대로입니다
   if (o === fight.me && o.pin) { const { side, t } = o.pin; hands[side] = lerp(hands[side], pinHold(o.pin), Ease.expoOut(Math.min(1, t / PIN.grab))); if (o.pin.trade) pinReach(o.pin, hands); }   // 붙잡는 손은 확 뻗어 적의 손에 붙고, 그 뒤로는 붙어 있습니다
   return hands;
 }
@@ -192,11 +192,11 @@ function slideOf(o) {
 const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 9.5 : FIST_R;   // 무기를 쥔 손은 주먹보다 조금 작습니다
 function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔의 어깨, 팔꿈치, 손. 그림과 판정이 함께 씁니다
-  const stance = gunStance(o), twist = lockOf(o) ? 0 : stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
+  const stance = gunStance(o), twist = lockOf(o) || fight.me.pin?.foe === o && fight.me.pin.lock ? 0 : stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
   for (const side of [-1, 1]) {
     const shoulder = polar(chest, o.angle + TAU / 4 + twist, side * 24);
     const lock = lockOf(o), bent = elbow(shoulder, hands[side], side), crack = fight.me.flow?.kind === 'crack' && fight.me.flow.foe === o && side === o.openHand && fight.me.flow.broke;   // 주먹에 맞아 꺾여 들어간 팔꿈치
-    arms[side] = { shoulder, joint: crack ? crack : o.up ? raisedElbow(o, chest, side, bent) : lock?.lock.side === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, lock.t / SHIELD.pull)) : bent, hand: hands[side] };   // 비틀린 팔은 팔꿈치가 안으로 돕니다
+    arms[side] = { shoulder, joint: crack ? crack : o.up ? raisedElbow(o, chest, side, bent) : lock?.lock.side === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, lock.t / SHIELD.pull)) : fight.me.pin?.foe === o && fight.me.pin.lock && fight.me.pin.hand === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, fight.me.pin.t / SHIELD.pull)) : bent, hand: hands[side] };   // 비틀린 팔은 팔꿈치가 안으로 돕니다
   }
   return arms;
 }
