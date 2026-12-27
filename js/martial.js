@@ -153,6 +153,7 @@ function artLand(s, k) {                      // free에서 꽂는 순간: 내 �
   sound.land();
   if (foe.hp <= 0) { drop(foe, null, way); return; }
   foe.freeze = Math.max(foe.freeze ?? 0, ART_GAME.freeze);   // 붙잡혀 굳은 적은 그대로 굳어 있습니다
+  if (foe.pinned) return;                     // 붙잡힌 적은 맞아도 자세가 바뀌지 않습니다
   artSnap(foe, 0);                            // 앞 반응이 남아 있으면 거두고 새로 젖힙니다
   const [ahead, aside] = k.foe?.h ?? [-6, 0], { scale } = ART_GAME.snap;
   foe.jolt = { ...beside(vec(0, 0), way + PI, (ahead - 10) * scale, aside * scale), t: 0, off: 0 };   // 나를 보는 쪽 기준으로 뒤(-)와 옆으로

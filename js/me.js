@@ -233,6 +233,8 @@ function keepOpen() {                         // 때리려고 누를 때 파랬�
 function slantOf(foe) {                       // 적이 쥔 무기의 그려진 방향
   const s = lockOf(foe);
   if (s) return s.trade?.mine?.tool ? tradePose(s).given.angle : heldSlant(s);
+  const p = fight.me.pin;
+  if (p?.foe === foe && p.slant !== undefined && foe.hand === p.hand) return turnTo(p.slant, foe.angle + p.hand * 1.9, Ease.cubicOut(Math.min(1, p.t / SHIELD.pull)));   // 붙잡힌 손에 쥔 무기는 팔꺾기처럼 바깥쪽을 봅니다
   if (fight.me.duel?.foe === foe) return fight.me.duel.slant;
   const w = fight.me.flow;
   if (w?.foe === foe && !w.done && (w.kind === 'wrench' || w.kind === 'snatch' || w.kind === 'crack')) return flowPose(w).angle;

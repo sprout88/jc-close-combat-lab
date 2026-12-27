@@ -3,7 +3,7 @@
 const flat = document.createElement('canvas').getContext('2d');   // 한 덩이로 그린 뒤 옅게 얹을 때 쓰는 밑종이
 
 // 두 손의 자리. o.hand가 때리는 손입니다
-const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, side * (o.stun ? 34 : 15));
+const guardAt = (o, side, chest) => { const dazed = o.stun && !o.pinned; return beside(chest, o.angle, dazed ? 24 : 32, side * (dazed ? 34 : 15)); };   // 붙잡힌 적은 맞아도 자세가 바뀌지 않습니다
 function handsOf(o, chest) {
   const hands = handsBare(o, chest);
   const pin = fight.me.pin;
@@ -124,9 +124,10 @@ function freeHand(o, chest) {                 // 팔을 꺾어 붙드는 동안 
   return jab ? jabFist(jab, jabOut(jab)) : polar(chest, o.angle + TAU / 4, lock.side * 36);
 }
 function theirHands(o, chest, hands) {
-  if (!o.stun && (o.act || o.def.tool)) hands[o.hand] = weaponOf(o).a;
+  const dazed = o.stun && !o.pinned;
+  if (!dazed && (o.act || o.def.tool)) hands[o.hand] = weaponOf(o).a;
   if (o.type === 'katana' && fight.me.duel?.foe === o) hands[-o.hand] = polar(o.held, fight.me.duel.slant, -11);
-  else if (o.type === 'katana' && !o.stun) { const { a, angle } = weaponOf(o); hands[-o.hand] = polar(a, angle, -11); }   // 두 손으로 쥡니다
+  else if (o.type === 'katana' && !dazed) { const { a, angle } = weaponOf(o); hands[-o.hand] = polar(a, angle, -11); }   // 두 손으로 쥡니다
   if (o.held) hands[o.openHand] = o.held;     // 칼이 지나가는 순간까지 팔은 뻗은 그대로입니다
   if (o.type === 'gun' && !o.stun && !o.held) {   // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 뻗은 팔이 반격할 수 있는 팔입니다
     hands[-o.hand] = lerp(hands[-o.hand], cupAt(hands[o.hand], weaponOf(o).angle, o.hand), Math.max(o.level, o.act?.phase === 'out' ? 1 : 0));
@@ -191,11 +192,11 @@ function slideOf(o) {
 const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 9.5 : FIST_R;   // 무기를 쥔 손은 주먹보다 조금 작습니다
 function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔의 어깨, 팔꿈치, 손. 그림과 판정이 함께 씁니다
-  const stance = gunStance(o), twist = lockOf(o) ? 0 : stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
+  const stance = gunStance(o), twist = lockOf(o) || o.pinned ? 0 : stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
   for (const side of [-1, 1]) {
     const shoulder = polar(chest, o.angle + TAU / 4 + twist, side * 24);
     const lock = lockOf(o), bent = elbow(shoulder, hands[side], side), crack = fight.me.flow?.kind === 'crack' && fight.me.flow.foe === o && side === o.openHand && fight.me.flow.broke;   // 주먹에 맞아 꺾여 들어간 팔꿈치
-    arms[side] = { shoulder, joint: crack ? crack : o.up ? raisedElbow(o, chest, side, bent) : lock?.lock.side === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, lock.t / SHIELD.pull)) : bent, hand: hands[side] };   // 비틀린 팔은 팔꿈치가 안으로 돕니다
+    arms[side] = { shoulder, joint: crack ? crack : o.up ? raisedElbow(o, chest, side, bent) : lock?.lock.side === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, lock.t / SHIELD.pull)) : o.pinned && fight.me.pin?.foe === o && fight.me.pin.hand === side ? blend(bent, elbow(shoulder, hands[side], -side), Math.min(1, fight.me.pin.t / SHIELD.pull)) : bent, hand: hands[side] };   // 비틀린 팔은 팔꿈치가 안으로 돕니다
   }
   return arms;
 }

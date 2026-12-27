@@ -106,7 +106,8 @@ const pinHold = p => { const at = pinAt(p), s = pinShake(p); return vec(at.x - s
 function pinGrab(foe) {
   const { me } = fight, hand = armSide(foe), at = armsOf(foe)[hand].hand, mine = handsOf(me, chestOf(me));
   me.pin = { foe, hand, side: dist(mine[1], at) < dist(mine[-1], at) ? 1 : -1, t: 0, a: aimAt(me, foe), from: vec(foe.x, foe.y), look: foe.angle, grip: at, leash: null };   // a 붙잡을 때 적이 있던 쪽(이 쪽 기준으로 끌려옵니다), grip 붙잡을 때의 적의 손, leash 다 끌려온 뒤 붙잡은 손과 내 가슴 사이(더 멀어지면 끌려옵니다)
-  Object.assign(foe, { freeze: 1e9, pinned: true });   // 굳어 있는 동안은 공격 예고도 가려집니다
+  me.pin.slant = slantOf(foe);
+  Object.assign(foe, { freeze: 1e9, pinned: true, act: null, after: null, stun: 0, jolt: null });   // 팔꺾기처럼 하던 공격은 끊기고 막는 자세가 됩니다. 굳어 있는 동안은 공격 예고도 가려집니다
   for (const f of fight.foes) if (f !== foe && f.open) f.open = 0;   // 붙잡고 있는 동안은 다른 팔이 파래지지 않습니다(ripeness)
   sound.slip();
 }
