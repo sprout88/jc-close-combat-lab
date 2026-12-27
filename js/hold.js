@@ -612,20 +612,20 @@ function flyOn(foe, dt) {
   foe.fly = null;
   if (foe.dead) drop(foe);                    // 던진 시체는 다시 일어나지 않습니다
 }
-const coverFoe = (gun = false) => fight.me.shield?.foe ?? (gun && fight.me.pin && !fight.me.pin.foe.dead ? fight.me.pin.foe : null);   // 막아 주는 적. 스페이스로 팔을 붙잡은 적은 총알만 막고, 칼과 몽둥이와 주먹은 그냥 지나갑니다
-function coverOf(gun = false) {               // 앞에 세운 적의 막아 주는 자리: 머리와 두 어깨
-  const foe = coverFoe(gun);
+const coverFoe = () => fight.me.shield?.foe ?? (fight.me.pin && !fight.me.pin.foe.dead ? fight.me.pin.foe : null);   // 막아 주는 적. 스페이스로 팔을 붙잡은 적도 방패처럼 대신 맞습니다: 총알과 주먹은 거기서 막히고, 칼과 몽둥이와 일본도는 그 적을 깎고 꿰뚫어 나에게도 닿습니다
+function coverOf() {                          // 앞에 세운 적의 막아 주는 자리: 머리와 두 어깨
+  const foe = coverFoe();
   if (!foe) return [];
   const chest = chestOf(foe);
   return [{ at: foeHead(foe), r: HEAD_R * foe.size }, ...[-1, 1].map(side => ({ at: polar(chest, foe.angle + TAU / 4, side * 24), r: 13.5 }))];
 }
 function coverHit(angle, hurt = 1) {           // 붙든 적이 나 대신 맞습니다. hurt는 깎이는 수
-  const { me } = fight, foe = coverFoe(true);
+  const { me } = fight, foe = coverFoe();
   foe.flash = 0.12;
   sparkAt(foeHead(foe), angle, 6, COLOR.ink);
   sound.land();
   if (!me.shield) {                           // 팔을 붙잡힌 적이 총알을 대신 맞았습니다. 죽으면 손을 놓고 쓰러집니다
-    if (!foe.dead && (foe.hp -= hurt) <= 0) { me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); drop(foe, 'shot', angle); }
+    if (!foe.dead && (foe.hp -= hurt) <= 0) { me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); drop(foe, 'shot', angle); }   // 다 깎이면 손을 놓고 쓰러집니다
     return;
   }
   if (!foe.dead && (foe.hp -= hurt) <= 0 && me.shield.snap === undefined) killHeld();
