@@ -92,7 +92,7 @@ const hipOf = me => ({ at: polar(polar(chestOf(me), me.angle, 20), me.angle - TA
 const NOTO = { wait: 0.35, flick: 0.43, hold: 0.75, meet: 1.1, slide: 1.2, end: 1.75, out: 66 };   // out은 칼끝을 맞췄을 때 자루가 나와 있는 거리
 function runSheath(dt) {
   const { me } = fight, free = me.tool === 'katana' && !me.swing && !me.pitch, was = me.noto ?? 0;
-  const calmed = free && fight.on && !fight.foes.length && !fight.lost && !me.shield && !me.blow && !me.kick && !me.hurl && !holding();
+  const calmed = free && fight.on && !fight.foes.length && !fight.lost && !me.shield && !me.blow && !me.hurl && !holding();
   if (!calmed || me.sheath > 0.99) {
     me.noto = 0;
     me.sheath = calmed ? 1 : mix(me.sheath ?? 0, free && me.sheath > 0.5 && fight.on && !fight.foes.length ? 1 : 0, easeTo(dt, 24));   // 적이 없으면 넣은 채로 있습니다
@@ -224,49 +224,4 @@ function cutWrist({ foe, side, mark }) {      // 손목을 벤 적은 단검처�
   wound(foe);
   if ((foe.hp -= BLADE_HURT) <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); } else hurtArm(foe, side, turn, true);
   wear();
-}
-// 팔을 잘라 내던 올려 베기(rend)는 없어졌습니다. 시체의 잘린 팔(body.maim)을 그리는 draw.js와 tick.js만 아래 둘을 씁니다
-const FOREARM = 36;                           // 떨어진 팔의 길이. 시체에 위팔이 남아 있어서 팔뚝만큼입니다
-const maimed = (o, pose) => ({ ...pose, arms: pose.arms.map(([joint, hand], i) => !i ? [joint, hand] : [joint]) });   // 잘린 팔은 짧게 남습니다
-
-/* 발차기: 지금은 차는 동작을 시작하는 곳이 없습니다(me.kick). KICK.stun만 던진 무기와 메친 몸에 맞은 적이 쓰고, 나머지는 그림(draw.js)과 판정(kickHit)에 남아 있습니다.
-   다 뻗는 때, 다리를 다 거두는 때, 몸을 다시 세워 풀려나는 때, 골반을 내미는 거리, 발이 나가는 거리, 미는 거리, 닿은 적이 물러나기 전에 움찔하는 시간, 겁먹는 거리, 던진 무기나 메친 몸에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값) */
-const KICK = { hit: 0.06, end: 0.28, free: 0.6, hip: 30, reach: 99, push: 90, flinch: 0.25, scare: 240, stun: 0.6 };
-const kickFoot = p => polar(fight.me, fight.me.kick.angle, mix(12, KICK.reach, p));
-const LEG_R = 9;                              // 차는 다리 굵기의 절반. 그려진 다리에 머리가 닿으면 맞습니다
-const kickOut = k => k.t < KICK.hit && !k.done ? k.p : k.far * (1 - Ease.quadOut(span(k.t, KICK.hit, KICK.end)));   // 닿자마자 튕기듯 거둡니다
-// 골반을 내민 정도. 가까운 적에게 막혀 다리를 덜 뻗어도 끝까지 내밀고, 다리를 거둔 뒤에도 천천히 돌아옵니다. 다 서야 다음 동작을 할 수 있습니다
-const kickBack = k => k.t < KICK.hit && !k.done ? k.p : 1 - Ease.cubicInOut(span(k.t, KICK.hit, KICK.free));
-function kickOn(dt) {
-  const me = fight.me, k = me.kick;
-  k.was = k.p;
-  k.t += dt;
-  if (!k.done) k.p = Ease.cubicOut(Math.min(1, k.t / KICK.hit));
-  if (!k.done || k.t < KICK.free) return;
-  me.kick = null;
-  next();
-}
-function kickHit() {
-  const k = fight.me.kick, n = 12;
-  if (!k || k.done || !k.t) return;
-  const now = kickFoot(k.p);
-  for (let i = 1; i <= n; i++) {
-    const at = lerp(k.at, now, i / n), foe = fight.foes.find(f => offLine(foeHead(f), fight.me, at) < LEG_R + HEAD_R * f.size);
-    if (!foe) continue;
-    Object.assign(k, { far: mix(k.was, k.p, i / n) });
-    kicked(foe, at);
-    return;
-  }
-  k.at = now;
-  if (k.p >= 1) k.done = true;
-}
-function kicked(foe, at) {                    // 발에 맞은 적
-  const k = fight.me.kick;
-  k.done = true;
-  foe.hp--;
-  jolt(foe, { open: 0, stun: KICK.flinch, scared: fear(), push: polar(vec(0, 0), k.angle, KICK.push) });
-  sparkAt(at, k.angle, 10, COLOR.ink);
-  sound.counter();
-  if (foe.hp <= 0) drop(foe);
-  else if (foe.down) topple(foe, k.angle);   // 누워 있던 적은 다시 눕습니다
 }

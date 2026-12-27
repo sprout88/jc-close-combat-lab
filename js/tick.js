@@ -12,13 +12,7 @@ function poseOf({ t, pose, flip, grip, how, impale }) {
   if (t < DROP.knee) return blend(how === 'sever' ? CLUTCH : STAND, KNEEL, Ease.quadIn(t / DROP.knee));
   return blend(KNEEL, how === 'stab' ? CURLED : how === 'sever' ? BLED : SLUMPS[pose], Ease.cubicIn(clamp((t - DROP.knee - DROP.hang) / DROP.fall, 0, 1)));
 }
-const LOP = { roll: 0.6, gush: 0.9 };         // 잘린 팔이 구르는 시간과 피가 솟는 시간
 function sink(o, at, dt) {
-  if (o.maim) {                               // 잘린 팔에서 몇 번 솟습니다
-    const beat = Math.floor(o.maim.t / 0.14);
-    o.maim.t += dt;
-    if (o.maim.t < LOP.gush && Math.floor(o.maim.t / 0.14) > beat) { const way = o.angle + o.side * TAU / 4, [x, y] = maimed(o, poseOf(o)).arms[1].at(-1); splashAt(polar(polar(at, o.angle, x * BODY_K), way, y * BODY_K), way + (Math.random() - 0.5) * 0.9, 5); }
-  }
   if (o.t >= DROP_TIME) return;
   const beats = Math.floor(o.t / 0.13);
   o.t += dt;
@@ -78,7 +72,7 @@ function fallDown() {                         // 내가 쓰러집니다
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
   for (const w of [me.duel, me.flow, me.cut, me.whip]) if (w && !w.done) Object.assign(w.foe, { open: 0, held: null, stun: 0.4 });   // 베거나 붙든 도중에 내가 쓰러졌습니다
   loseGrip();
-  Object.assign(me, { blow: null, kick: null, swing: null, hurl: null, pitch: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, queued: false });
+  Object.assign(me, { blow: null, swing: null, hurl: null, pitch: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, queued: false });
   Object.assign(fight, { lost: true, wait: 0 });
   me.down = slumpOf(me.angle);
 }
@@ -122,7 +116,6 @@ function tickFight(dt) {
   for (const foe of [...fight.foes]) { moveFoe(foe, dt); dragArms(foe); }
   punchHit();
   jabHit();
-  kickHit();
   swingHit();
   runShots(dt);
   runDecor(dt);

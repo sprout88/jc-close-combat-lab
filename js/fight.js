@@ -105,8 +105,8 @@ function callFoes() {                         // 고른 적과 처음부터 다�
   fight.me = {
     ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, full: ME.hp, size: 1,
     tool, rounds: kept ? kept.rounds : FOES[TYPE_OF[tool]]?.ammo ?? 0,   // 쥔 무기('dagger', 'katana', 'bat', 'pistol', 'rifle')와 거기 남은 총탄이나 내구도
-    hand: 1, leg: 1, sweep: 1, queued: false,   // 다음에 내지를 손과 발과 휘두를 쪽, 하던 것이 끝나면 나갈 것
-    blow: null, kick: null, swing: null, pitch: null, hurl: null,   // 손발을 뻗거나 거두는 동작
+    hand: 1, sweep: 1, queued: false,   // 다음에 내지를 손과 휘두를 쪽, 하던 것이 끝나면 나갈 것
+    blow: null, swing: null, pitch: null, hurl: null,   // 손발을 뻗거나 거두는 동작
     grab: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null,   // 발이 묶이는 동작(holding)
     shield: null, lay: null, wound: null,
     shot: null, raise: null, steady: 0, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도

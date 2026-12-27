@@ -97,7 +97,6 @@ function moveMe(dt) {
     if (me.queued === true && !acting() && !holding()) next();
   }
   if (me.dump) dumpOn(dt);
-  if (me.kick) kickOn(dt);
   const side = me.shield?.lock?.side ?? 1;
   me.wield = Math.abs(side - (me.wield ?? 1)) < 0.03 ? side : mix(me.wield ?? 1, side, easeTo(dt, 22));   // 칼이 있는 손(1 오른손, -1 왼손). 옮겨 쥐는 동안에는 두 손 사이에 있습니다
   me.splay = mix(me.splay ?? 0, (me.tool === 'katana' || me.tool === 'bat') && me.shield?.lock ? me.shield.lock.side * 0.85 : 0, easeTo(dt, 20));   // 일본도나 몽둥이를 한 손에 쥐고 적을 붙드는 동안에는, 긴 끝이 적에게 걸리지 않게 바깥으로 벌려 둡니다
@@ -111,7 +110,7 @@ function moveMe(dt) {
   if (me.stagger) staggerOn(dt);
   if (me.pitch) pitchOn(dt);
   if (me.hurl && (me.hurl.t += dt) >= HURL.end) { me.hurl = null; next(); }
-  if (!holding() && !me.shield?.lock && ![me.kick, me.swing, me.pitch, !me.blow?.done && me.blow].some(Boolean)) {   // 지르는 동안은 방향이 정해져 있고, 거둘 때부터 다시 마우스를 봅니다
+  if (!holding() && !me.shield?.lock && ![me.swing, me.pitch, !me.blow?.done && me.blow].some(Boolean)) {   // 지르는 동안은 방향이 정해져 있고, 거둘 때부터 다시 마우스를 봅니다
     if (pointer.touch) { const foe = nearest(); if (foe) me.angle = turnTo(me.angle, aimAt(me, foe), easeTo(dt, 16)); }
     else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.shield ? 10 : me.pin ? PIN.turn : me.hurl?.from ? 6 : 30));   // 팔을 붙잡고는 적을 끌고 도느라 더 천천히, 적을 붙잡고는, 또 마무리하고 손을 거둘 때는 천천히 돕니다
   }
@@ -133,7 +132,7 @@ function moveMe(dt) {
   if (!me.grab && !me.duel && !me.flow) runSheath(dt);
   stride(me, was, dt);
 }
-const acting = () => { const { me } = fight; return !!(me.blow || me.hurl || me.pitch || me.kick || me.swing); };   // 손발을 뻗거나 거두는 동안
+const acting = () => { const { me } = fight; return !!(me.blow || me.hurl || me.pitch || me.swing); };   // 손발을 뻗거나 거두는 동안
 /* 카운터: 빗나간 공격을 거두는 적의 팔이 잠깐 파래집니다(ripen). 그때 누르면 반격이 나갑니다.
    파란 팔이 있으면 Q와 F는 늘 내 머리에서 가장 가까운 파란 손을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 적이 끌려오고, 나는 제자리에 있습니다(haul). */
 /* 내 팔이 닿는 곳(reachR): 가슴을 중심으로, 다 뻗은 주먹의 바깥 끝이 그리는 원입니다. 잽과 반격이 같은 팔을 뻗으므로 거리도 하나입니다.
@@ -153,7 +152,6 @@ function blueNear(fits = () => true) {
 function letLoose() {                         // 반격은 다 뻗은 손발을 거두는 것을 기다리지 않습니다
   const { me } = fight;
   if (me.blow?.done) me.blow = null;
-  if (me.kick?.done) me.kick = null;
   if (me.swing?.p >= 1) me.swing = null;
   me.hurl = null;
 }
