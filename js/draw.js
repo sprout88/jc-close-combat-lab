@@ -73,7 +73,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   if (gunTool(o.tool)) {                // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
     const { at, angle, up } = gripOf(o, chest), rifle = o.tool === 'rifle', to = rifle ? beside(at, angle, emptySide(o) ? RIFLE.outFore : RIFLE.fore, -RIFLE.foreSide) : cupAt(at, angle, 1), p = rifle ? 1 : Math.min(1, up);   // 소총은 빈손이 늘 총열 덮개를 받칩니다
     hands[1] = lift(1, at);
-    hands[-1] = lift(-1, lerp(hands[-1], to, p * (rifle && o.dump?.t > DUMP.coil ? 0.2 + 0.8 * span(o.dump.t, DUMP_SWAP, DUMP_END) : 1)));   // 소총을 휙 돌릴 때는 앞손을 잠깐 놓았다가 다시 쥡니다
+    hands[-1] = lift(-1, lerp(hands[-1], to, p * (rifle && emptySide(o) ? 1 - Ease.cubicOut(o.dump ? span(o.dump.t, DUMP_SWAP, DUMP_END) : 1) : rifle && o.dump?.t > DUMP.coil ? 0.2 : 1)));   // 바깥으로 멀리 비켜 든 빈 소총은 앞손이 닿지 않아 한 손으로 듭니다   // 소총을 휙 돌릴 때는 앞손을 잠깐 놓았다가 다시 쥡니다
   }
   if (o.shield) holdHands(o, chest, hands);
   if (o.hurl?.from) { const p = Ease.cubicInOut(span(o.hurl.t, 0.1, HURL.end)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], side === o.hurl.loose ? Ease.cubicOut(Math.min(1, o.hurl.t / 0.09)) : p); }   // 쥐었던 자리에서 거둡니다
