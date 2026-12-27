@@ -5,6 +5,10 @@ const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
 };
 const held = new Set();                       // 누르고 있는 이동 키
+const KEY_ROWS = ['Click', 'KeyQ', 'KeyE', 'KeyF', 'Space'];   // 아래 띠의 조작 칸 차례(MOVES)
+const pressed = { on: new Set(), until: {} };   // 누르고 있는 조작 키와, 톡 눌러도 잠깐은 켜 두는 때(ms). 아래 띠에서 파랗게 켜집니다
+const press = code => { pressed.on.add(code); pressed.until[code] = performance.now() + 150; };
+const pressing = code => code === 'Click' && pointer.down || pressed.on.has(code) || performance.now() < (pressed.until[code] ?? 0);
 const trigger = { tap: false, kick: false, hand: false, pick: false, hug: false };   // 이번 장면에 누른 키: 클릭 때리기, Q 파란 팔 꺾기, E 던지기, F 뺏기와 줍기와 맞바꾸기, 스페이스 붙잡기와 메치기
 const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false, down: false };   // 마우스의 자리(확대하지 않은 게임 단위)와, 왼쪽 단추를 누르고 있는지(누르고 있으면 주먹이 이어서 나갑니다)
 const aiming = () => !pointer.touch && pointer.seen;   // 마우스로 겨누는 중인지. 손가락으로 할 때는 가까운 적을 봅니다
@@ -20,6 +24,7 @@ function walking() {                          // 지금 걷는 방향. 길이는
 }
 function release() {
   held.clear();
+  pressed.on.clear();
   pointer.down = false;
   trigger.tap = trigger.kick = trigger.hand = trigger.pick = trigger.hug = false;
   stick.x = stick.y = 0;
@@ -31,6 +36,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code.startsWith('Arrow') && e.target.type === 'range') return;   // 슬라이더에 있을 때의 화살표는 슬라이더의 것입니다
   if (e.code in MOVE_KEYS) { held.add(e.code); e.preventDefault(); return; }
+  if (KEY_ROWS.includes(e.code)) press(e.code);
   if (e.repeat) return;
   if (e.code === 'KeyQ') trigger.kick = true;
   else if (e.code === 'KeyE') trigger.hand = true;
@@ -46,6 +52,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   if (e.key === 'Meta') held.clear();         // 맥에서는 Cmd를 누른 동안 뗀 키의 소식이 오지 않습니다
   held.delete(e.code);
+  pressed.on.delete(e.code);
 });
 
 /* ───────── 마우스 ───────── */
@@ -59,6 +66,7 @@ canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') { touchDown(e); return; }
   if (e.button) return;
   Object.assign(pointer, { at: spot(e), seen: true, inside: true, touch: false, down: true });
+  press('Click');
   trigger.tap = true;
 });
 addEventListener('pointermove', e => {        // 싸움터 밖에서도 그쪽을 봅니다
