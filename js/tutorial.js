@@ -100,11 +100,11 @@ function layFloor() {                         // 바닥에 놓인 무기로 시�
   });
 }
 function refill(foes, dt) {                   // 단계에 필요한 적이 모자라면 채웁니다. 무기를 뺏겨 할 일이 없는 적은 하나만 남깁니다
-  const count = type => fight.foes.filter(f => f.type === type && !f.dead).length, short = Object.entries(foes).filter(([type, n]) => count(type) < n);
+  const count = type => fight.foes.filter(f => f.type === type).length, short = Object.entries(foes).filter(([type, n]) => count(type) < n);
   play.calm = short.length ? play.calm + dt : 0;
   if (play.calm < LESSON.again || holding()) return;
   play.calm = 0;
-  const idle = fight.foes.filter(f => !(f.type in foes) && !f.caught && !f.fly && !f.down).slice(0, -LESSON.idle);
+  const idle = fight.foes.filter(f => !(f.type in foes) && !f.down).slice(0, -LESSON.idle);
   fight.foes = fight.foes.filter(f => !idle.includes(f));
   for (const [type, n] of short) for (let i = count(type); i < n; i++) placeFoe(type);
   play.seen = [...fight.foes];

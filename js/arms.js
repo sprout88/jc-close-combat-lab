@@ -5,7 +5,8 @@
    E는 쥔 무기를 마우스 쪽으로 던집니다(useHand). 던진 칼은 벤 것만큼 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다(lodge). 던진 총은 한 대, 던진 몽둥이는 둘을 깎고 무기를 놓치게 합니다.
    쓰러진 적에게 꽂힌 칼, 빗나간 무기, 쓰러진 적이 놓친 무기는 가까이서 F로 집어 다시 씁니다(pickUp). 집을 것이 없으면 쥔 무기를 옆에 내려놓습니다(layDown). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
-const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel || fight.me.stagger);   // 업어치거나 반격으로 끝내거나, 뿌리쳐져 굳은 동안. 걷거나 때리지 못합니다
+const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 걷거나 때리지 못합니다
+const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 지금 두 손이 있는 자리(몸에서 본 자리). 다음 동작이 거기서 이어집니다
 const guarded = () => false;                  // 맞지 않는 동작은 이제 없습니다. 업어치기도, 뺏기도, 파란 팔에 Q도 다른 적에게 그대로 드러납니다
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const edged = () => bladed(fight.me.tool);
@@ -17,7 +18,7 @@ const worth = (tool, rounds = 0) => tool !== fight.me.tool || !cheating('endless
 // 지금 F로 집을 수 있는 무기. 쓰러진 적에게 꽂혔거나 바닥에 떨어진 것입니다. 파랗게 보입니다. 빈 총은 맨 나중이고, 무기를 쥐고 있으면 바꿀 것 없는 같은 무기는 빼고 봅니다
 function stuckKnife() {
   const me = fight.me;
-  if (me.shield || me.pin || fight.lost || holding()) return null;   // 붙잡고 있는 동안은 주울 수 없어서 파랗게 켜지지도 않습니다
+  if (me.pin || fight.lost || holding()) return null;   // 붙잡고 있는 동안은 주울 수 없어서 파랗게 켜지지도 않습니다
   return looseArms().filter(o => dist(me, o) < STEEL.pull && (!me.tool || worth(kindOf(o), o.rounds))).sort((a, b) => (a.rounds === 0) - (b.rounds === 0) || dist(me, a) - dist(me, b))[0] ?? null;
 }
 function pull(body) {
@@ -33,7 +34,6 @@ function pull(body) {
    때리는 도중에 누르면, 누를 때 하려던 것(plan)을 끝나고 나서 합니다. 바꿔 들려다 멀어졌다고 쥔 것을 내려놓지는 않습니다. */
 function pickUp(plan) {
   const { me } = fight, item = plan === 'lay' ? null : stuckKnife();
-  if (me.shield && !fight.lost) { trade(); return; }   // 팔을 꺾어 붙들었으면 그 손의 무기와 맞바꿉니다
   if (me.pin && !fight.lost) { pinTrade(); return; }   // 팔을 붙잡았어도 그 손의 무기와 맞바꿉니다
   if (fight.lost || holding()) return;
   const blue = (!plan || plan === 'rob') && blueNear(armed);   // 맨손인 적의 파란 팔에는 F가 듣지 않습니다. 메치기는 스페이스로 붙잡은 뒤 스페이스입니다
@@ -53,7 +53,7 @@ function pickUp(plan) {
   sound.slip();
   me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'pick', body: item, at: myFist(0) };
 }
-const restSlant = () => { const { me } = fight; return gunTool(me.tool) ? gripOf(me).angle : (me.tool === 'katana' ? swordRest().angle : steelAngle(0)) + (me.splay ?? 0) + 1.2 * me.up; };   // 쥐고만 있는 무기의 그려진 방향
+const restSlant = () => { const { me } = fight; return gunTool(me.tool) ? gripOf(me).angle : (me.tool === 'katana' ? swordRest().angle : steelAngle(0)) + 1.2 * me.up; };   // 쥐고만 있는 무기의 그려진 방향
 function putDown(angle = restSlant()) {       // 쥔 무기를 옆에 내려놓습니다. 남은 총탄과 내구도는 그대로이고, 다시 주울 수 있습니다
   const { me } = fight, { tool, rounds } = me, from = handsOf(me, chestOf(me))[1], to = beside(me, me.angle, 14, 50);
   fence(to);
@@ -81,7 +81,6 @@ function hugGrab() {
   if (fight.lost || holding()) return;
   fight.on = true;
   if (me.pin) { pinToss(); return; }          // 붙잡은 채 스페이스를 다시 누르면 메칩니다(업어치기)
-  if (me.shield) { const s = me.shield; if (s.lock && !s.foe.dead && !handsFull(s) && s.t >= SHIELD.pull) toShield(); return; }
   if (acting()) { me.queued = 'hug'; return; }
   const foe = blueNear();                     // 팔이 파란 적만 붙잡을 수 있습니다
   letLoose();
@@ -140,7 +139,7 @@ function pinFree() {                          // 붙잡은 팔을 놓습니다. 
   me.pin = null;
   if (!fight.foes.includes(foe)) return;
   Object.assign(foe, { freeze: 0, pinned: false, act: null, after: null, open: 0, rest: 0.3, turn: false });
-  if (foe.dead || foe.down || foe.fly || foe.caught) return;
+  if (foe.down) return;
   foe.wrist = { t: 0, hand: p.hand, from };
   shed(foe);                                  // 맞바꾸며 떠맡은 빈 총은 버립니다
   sound.slip();
@@ -166,14 +165,16 @@ function pinToss() {
   const { foe, hand } = fight.me.pin;
   unpin(foe);
   foe.openHand = hand;                        // 붙잡았던 팔을 어깨에 걸쳐 메칩니다
-  if (!fight.foes.includes(foe) || foe.dead || foe.down) return;
+  if (!fight.foes.includes(foe) || foe.down) return;
   toss(foe);
 }
 /* 무기 맞바꾸기(붙잡은 채 F): 빈손을 뻗어 붙잡힌 손의 무기를 가져오고 내 무기를 쥐여 줍니다. 맨손이면 뺏기만 하고, 맨손인 적에게는 쥐여 주기만 합니다. 같은 무기끼리도 맞바꿉니다.
-   산 채로 놓아주면 쥐고 있는 무기로 다시 덤비고, 빈 총을 떠맡은 적은 풀려나자마자 버립니다(dud, shed). 때는 TRADE(hold.js)를 따릅니다. */
+   산 채로 놓아주면 쥐고 있는 무기로 다시 덤비고, 빈 총을 떠맡은 적은 풀려나자마자 버립니다(dud, shed). */
+const TRADE = { take: 0.12, end: 0.3 };       // 손이 닿아 무기가 바뀌는 때, 다시 겨누는 때
+const shed = foe => { if (foe.dud && gunTool(foe.def.tool)) disarm(foe); foe.dud = false; };
 function pinTrade() {
   const { me } = fight, p = me.pin, { foe } = p;
-  if (p.trade || foe.dead || !(armed(foe) || me.tool)) return;
+  if (p.trade || !(armed(foe) || me.tool)) return;
   p.trade = { t: 0, done: false, from: p.side };   // from: 맞바꾸기 전에 붙잡고 있던 손
   sound.slip();
 }
@@ -213,8 +214,8 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   p.t += dt;
   if (p.trade) pinTradeOn(p, dt);
   if ([me.flow, me.duel, me.cut, me.whip, me.gut].some(w => w?.foe === foe)) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는(무기를 들었으면 베거나 치는) 중입니다
-  if (p.broke && fight.foes.includes(foe) && !foe.dead) { unpin(foe); shed(foe); return; }   // 다 꺾고 나면 그 팔을 놓습니다
-  if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger) { pinFree(); return; }
+  if (p.broke && fight.foes.includes(foe)) { unpin(foe); shed(foe); return; }   // 다 꺾고 나면 그 팔을 놓습니다
+  if (!fight.foes.includes(foe) || foe.down) { pinFree(); return; }
   if (before < PIN.grab && p.t >= PIN.grab) { foe.jolt = { ...polar(vec(0, 0), aimAt(foe, me), PIN.jerk), t: 0, off: 0 }; sound.wrest(); }   // 손목이 잡히는 순간 고개가 내 쪽으로 쏠렸다 돌아옵니다(artSnap)
   if (p.t >= PIN.grab) p.leash = mix(p.far, Math.min(p.far, PIN.reach), Ease.cubicOut(span(p.t, PIN.grab, PIN.grab + PIN.tug)));
   if (!p.local && p.t >= PIN.grab + PIN.tug) {   // 자리 잡은 뒤로는 내 손이 내 몸을 따라 돌고, 붙잡힌 손이 내 손을 따라가 팔 모양이 바뀝니다. 적의 몸은 돌지 않습니다
@@ -232,11 +233,27 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   fence(foe);
   stride(foe, was, dt);
 }
+/* 막아 주는 적: 스페이스로 팔을 붙잡은 적은 나 대신 맞습니다(foes.js가 coverOf로 보고 coverHit을 부릅니다).
+   총알과 주먹은 거기서 막히고, 칼과 몽둥이와 일본도는 그 적을 깎고 꿰뚫어 나에게도 닿습니다. */
+function coverOf() {                          // 막아 주는 자리: 머리와 두 어깨
+  const foe = fight.me.pin?.foe;
+  if (!foe) return [];
+  const chest = chestOf(foe);
+  return [{ at: foeHead(foe), r: HEAD_R * foe.size }, ...[-1, 1].map(side => ({ at: polar(chest, foe.angle + TAU / 4, side * 24), r: 13.5 }))];
+}
+function coverHit(angle, hurt = 1) {          // hurt는 깎이는 수. 다 깎이면 내가 손을 놓아 쓰러집니다
+  const { foe } = fight.me.pin;
+  foe.flash = 0.12;
+  sparkAt(foeHead(foe), angle, 6, COLOR.ink);
+  sound.land();
+  if ((foe.hp -= hurt) > 0) return;
+  unpin(foe);
+  drop(foe, 'shot', angle);
+}
 function useHand() {
   const me = fight.me;
   if (fight.lost || holding()) return;
   fight.on = true;
-  if (me.shield) { const s = me.shield; if (!handsFull(s) && s.t >= SHIELD.pull) whirl(); return; }   // E는 언제나 던지기입니다. 붙든 적(꺾었든 방패든 시체든)은 휘돌려 던집니다. 잡기는 스페이스로만 합니다
   if (!me.tool) return;                       // 쥔 무기를 던집니다. 맨손이면 아무것도 하지 않습니다
   if (acting()) { me.queued = 'hand'; return; }
   if (aiming()) me.angle = mouseAngle();
@@ -293,7 +310,7 @@ function askTool(tool) {
 }
 function takeTool() {
   const { me } = fight, { want } = play;
-  if (!want || fight.lost || holding() || me.shield || acting()) return;
+  if (!want || fight.lost || holding() || acting()) return;
   play.want = null;
   if (me.tool === want.tool) return;
   me.tool = want.tool;

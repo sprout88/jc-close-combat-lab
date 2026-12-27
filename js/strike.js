@@ -55,15 +55,6 @@ function strike() {
   if (fight.lost) { if (fight.wait > 0.7 && play.mode !== 'endless') callFoes(); return; }
   fight.on = true;
   if (me.art) { if (me.art.free) me.art.queued = true; return; }   // 맨손 타격 중에 누르면 꽂은 뒤 다음 타격이 나갑니다
-  if (me.shield) {                            // 붙잡은 채로: 칼과 몽둥이는 휘저어 겁을 주고, 총은 어깨 너머로 쏩니다. 팔을 꺾어 붙든 채로는 남은 손의 주먹이나 칼로 마우스 쪽을 때립니다. 끌어안은 맨손은 붙잡은 적의 옆머리를 때립니다
-    const { t, wave, lock } = me.shield;
-    if (handsFull(me.shield) || t < SHIELD.pull) return;
-    if (lock) { gunTool(me.tool) && loaded() ? shootLocked() : jab(); return; }
-    if (melee()) { if (!wave || wave.t > WAVE.again) me.shield.wave = { t: 0, dir: wave ? -wave.dir : 1 }; }
-    else if (gunTool(me.tool)) { if (me.shot) me.queued = true; else shoot(); }
-    else if (!me.shield.sock && !me.shield.foe.dead) me.shield.sock = { t: 0 };
-    return;
-  }
   if (me.flow?.kind === 'snatch') { me.queued = true; return; }   // 총을 뺏는 동안 누르면 겨누자마자 쏩니다
   if (holding()) return;                      // 업어치거나 칼을 뺏는 동안 누른 것은 쌓아 두지 않습니다
   if (acting()) { me.queued = true; return; }   // 파란 팔이 있어도 클릭은 그냥 때리기입니다. 파란 팔에는 Q(팔을 못 쓰게 만들기)와 F(뺏기)를 씁니다

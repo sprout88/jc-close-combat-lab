@@ -61,7 +61,6 @@ function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 �
   closeArms();   // 맞으면 기회도 사라집니다
   me.flash = 0.15;                            // 맞은 뒤에 봐주는 시간은 없습니다. 여럿이 한꺼번에 때리면 맞은 만큼 모두 답니다
   sparkAt(headOf(me), angle, 6 + Math.min(hurt, 4) * 3, COLOR.red);
-  if (me.shield) letGo();                     // 한 대라도 맞으면 붙잡은 적을 놓칩니다
   if (me.hp > 0) { sound.hurt(); return true; }
   fallDown();
   return true;
@@ -72,7 +71,7 @@ function fallDown() {                         // 내가 쓰러집니다
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
   for (const w of [me.duel, me.flow, me.cut, me.whip]) if (w && !w.done) Object.assign(w.foe, { open: 0, held: null, stun: 0.4 });   // 베거나 붙든 도중에 내가 쓰러졌습니다
   loseGrip();
-  Object.assign(me, { blow: null, swing: null, hurl: null, pitch: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, queued: false });
+  Object.assign(me, { blow: null, swing: null, pitch: null, flow: null, gut: null, cut: null, whip: null, duel: null, queued: false });
   Object.assign(fight, { lost: true, wait: 0 });
   me.down = slumpOf(me.angle);
 }
@@ -115,7 +114,6 @@ function tickFight(dt) {
   if (!fight.lost) direct(dt);
   for (const foe of [...fight.foes]) { moveFoe(foe, dt); dragArms(foe); }
   punchHit();
-  jabHit();
   swingHit();
   runShots(dt);
   runDecor(dt);

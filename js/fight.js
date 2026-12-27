@@ -39,9 +39,6 @@ const RULES = {
   gape: 0.6,                                  // 빗나간 적에게 반격할 수 있는 시간(초). 다 뻗은 때부터 잽니다. 외울 수 있게 모든 적이 같고, 거두는 시간(back)과는 따로입니다
   slow: 0.6,                                  // 베여서 피 흘리는 적의 빠르기(배)
   lie: 0.9,                                   // 넘어져 누워 있는 시간(초)
-  shield: 3,                                  // 끌어안아 방패로 삼은 적이 나를 뿌리치고 빠져나가는 시간(초)
-  hold: 30,                                   // 팔을 꺾어 붙든 적이 빠져나가는 시간(초)
-  shaken: 0.5,                                // 잡으려다 뿌리쳐진 내가 굳는 시간(초)
   guide: true,                                // 공격 예고: 적의 공격이 지나갈 붉은 자리
   debug: false,                               // 반격 판정 보기
   spacing: true,                              // 적끼리 퍼지는 거리와 무기 끝 사거리 보기(개발자 모드)
@@ -106,9 +103,9 @@ function callFoes() {                         // 고른 적과 처음부터 다�
     ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, full: ME.hp, size: 1,
     tool, rounds: kept ? kept.rounds : FOES[TYPE_OF[tool]]?.ammo ?? 0,   // 쥔 무기('dagger', 'katana', 'bat', 'pistol', 'rifle')와 거기 남은 총탄이나 내구도
     hand: 1, sweep: 1, queued: false,   // 다음에 내지를 손과 휘두를 쪽, 하던 것이 끝나면 나갈 것
-    blow: null, swing: null, pitch: null, hurl: null,   // 손발을 뻗거나 거두는 동작
-    grab: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null,   // 발이 묶이는 동작(holding)
-    shield: null, lay: null, wound: null,
+    blow: null, swing: null, pitch: null,       // 손발을 뻗거나 거두는 동작
+    grab: null, flow: null, gut: null, cut: null, whip: null, duel: null,   // 발이 묶이는 동작(holding)
+    lay: null, wound: null,
     shot: null, raise: null, steady: 0, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
   };
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });
@@ -135,7 +132,7 @@ function placeFoe(type) {                     // 처음부터 다 보이도록, 
     if (room > best) { at = p; best = room; }
   }
   const foe = { ...stander(at.x, at.y, aimAt(at, fight.me)), type, def, hp: def.hp, full: def.hp, size, level: 1, goal: null,
-    turn: false, rest: 0.1 + Math.random() * 0.3, still: false, act: null, swept: null, round: 0, stuck: 0, stun: 0, hand: 1, open: 0, openHand: 1, rounds: def.ammo, clip: def.clip, reload: 0, bleed: 0, shrug: 0 };   // open은 업어칠 수 있는 남은 시간, openHand는 그때 내지른 팔, level은 대치하며 총을 겨눈 정도, full은 처음 버티던 수, goal은 주우러 가는 무기
+    turn: false, rest: 0.1 + Math.random() * 0.3, still: false, act: null, swept: null, round: 0, stuck: 0, stun: 0, hand: 1, open: 0, openHand: 1, rounds: def.ammo, clip: def.clip, reload: 0, bleed: 0 };   // open은 업어칠 수 있는 남은 시간, openHand는 그때 내지른 팔, level은 대치하며 총을 겨눈 정도, full은 처음 버티던 수, goal은 주우러 가는 무기
   foe.lean = polar(vec(0, 0), foe.angle, shooter(foe) ? 6 : 10);
   fight.foes.push(foe);
 }

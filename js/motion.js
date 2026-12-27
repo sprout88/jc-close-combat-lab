@@ -240,7 +240,7 @@ function labTick() {                          // 한 장면(1/60초)
     tickFight(1 / 60);
     for (const s of lab.stand) {              // 차례가 아닌 적은 어슬렁거리지 않고 서 있습니다
       const { foe } = s;
-      if (foe.turn || foe.act || foe.stun || foe.caught || foe.fly || foe.down || foe.open || foe.scared > 0 || foe.shrug || !fight.foes.includes(foe)) Object.assign(s, { x: foe.x, y: foe.y });
+      if (foe.turn || foe.act || foe.stun || foe.down || foe.open || !fight.foes.includes(foe)) Object.assign(s, { x: foe.x, y: foe.y });
       else Object.assign(foe, { x: s.x, y: s.y, vx: 0, vy: 0 });
     }
   } finally { Math.random = random; }

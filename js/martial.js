@@ -126,7 +126,7 @@ const artGap = foe => foe ? dist(fight.me, foeHead(foe)) : Infinity;   // 내 �
 const artRange = foe => { const d = artGap(foe); return d < ART_GAME.close ? '팔꿈치' : d < 100 ? '크로스' : '잽'; };   // 거리 시험: 붙으면 팔꿈치, 중간은 크로스, 멀면 잽
 function artPrey() {
   const { me } = fight, way = aiming() ? mouseAngle() : me.angle;
-  return fight.foes.filter(f => !f.dead && !f.down && !f.caught && !f.fly && !f.art && dist(me, f) <= ART_GAME.reach && Math.abs(bend(way, aimAt(me, f))) < ART_GAME.cone)
+  return fight.foes.filter(f => !f.down && !f.art && dist(me, f) <= ART_GAME.reach && Math.abs(bend(way, aimAt(me, f))) < ART_GAME.cone)
     .sort((a, b) => dist(me, a) - dist(me, b))[0];
 }
 function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 타격. strike가 부르고, 이어 누른 것은 artOn이 부릅니다
@@ -142,7 +142,7 @@ function artLand(s, k) {                      // free에서 꽂는 순간: 내 �
   const { me } = fight, hands = artHands(me), chest = chestOf(me), points = [1, -1].flatMap(side => [hands[side], elbow(polar(chest, me.angle + TAU / 4, side * 24), hands[side], side)]);   // 주먹과 팔꿈치가 닿는 곳
   const judge = ART_GAME.judge[s.tech.kind], spots = judge ? judge.map(([x, y]) => beside(s.o, s.a, x, y)) : points;   // kind가 있으면 정해 둔 자리로 판정합니다. 체중이 실려 나간 만큼은 치지 않고 처음 선 자리에서 잽니다
   const reach = f => Math.min(...spots.map(p => dist(p, artBase(f))));
-  const foe = fight.foes.filter(f => !f.dead && !f.caught && !f.fly && reach(f) < FIST_R + HEAD_R * f.size + ART_GAME.slack).sort((a, b) => reach(a) - reach(b))[0];
+  const foe = fight.foes.filter(f => reach(f) < FIST_R + HEAD_R * f.size + ART_GAME.slack).sort((a, b) => reach(a) - reach(b))[0];
   if (!foe) return;
   const way = aimAt(me, foe);
   fumble(foe);

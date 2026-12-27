@@ -1,10 +1,9 @@
-// Q(파란 팔과 붙든 적), 무기의 클릭(칼 찌르기, 일본도 내려치기, 몽둥이 쓸기)과 내구도, 일본도 손목 베기
+// Q(파란 팔), 무기의 클릭(칼 찌르기, 일본도 내려치기, 몽둥이 쓸기)과 내구도, 일본도 손목 베기
 
-/* Q: 붙든 적은 끝내고(finishHeld), 붙든 시체는 옆으로 치우고(castAway), 파란 팔은 쥔 것에 따라 못 쓰게 만듭니다(maimArm). 그 밖에는 아무것도 하지 않습니다.
+/* Q: 파란 팔은 쥔 것에 따라 못 쓰게 만듭니다(maimArm). 그 밖에는 아무것도 하지 않습니다.
    파란 팔에 Q: 그 팔을 못 쓰게 만들고 놓아줍니다(hurtArm). 쥐고 있던 무기는 멀리 튕겨 나갑니다.
      맨손 팔을 우드득 꺾어 부러뜨림(crack)  몽둥이 손목을 내리침(kali)  총 손목을 내리침(whip)
      칼 손목을 쭉 그음(sever)  일본도 손목을 촵 벰(duel): 그 팔을 영영 못 쓰고, 피를 흘리며 영영 느립니다. 두 팔을 다 다치면 제자리에 서 있습니다 */
-const finishHeld = s => Object.assign(s, { snap: 0, wave: null, sock: null, long: fight.me.tool === 'katana' && !broken(), fist: s.lock && reachOf(fight.me), edge: s.lock && edgeNow(), how: finisher(s.lock) });   // 붙든 적을 끝내기 시작합니다. 다 끌어당긴 뒤에 나갑니다
 function maimArm(foe) {
   const { tool } = fight.me;
   if (tool === 'katana') duel(foe);
@@ -17,8 +16,6 @@ function kick() {
   const me = fight.me;
   if (fight.lost) return;
   fight.on = true;
-  if (me.shield?.foe.dead) { if (!me.shield.spin && !me.shield.cast && !me.shield.trade) castAway(); return; }   // 시체는 옆으로 휙 치웁니다
-  if (me.shield) { if (!handsFull(me.shield)) finishHeld(me.shield); return; }   // 붙잡은 적을 처형합니다
   if (holding()) return;                      // 업어치거나 뺏거나 끝내는 동안 누른 것은 쌓아 두지 않습니다
   const target = blueNear();
   if (target) letLoose();
@@ -92,7 +89,7 @@ const hipOf = me => ({ at: polar(polar(chestOf(me), me.angle, 20), me.angle - TA
 const NOTO = { wait: 0.35, flick: 0.43, hold: 0.75, meet: 1.1, slide: 1.2, end: 1.75, out: 66 };   // out은 칼끝을 맞췄을 때 자루가 나와 있는 거리
 function runSheath(dt) {
   const { me } = fight, free = me.tool === 'katana' && !me.swing && !me.pitch, was = me.noto ?? 0;
-  const calmed = free && fight.on && !fight.foes.length && !fight.lost && !me.shield && !me.blow && !me.hurl && !holding();
+  const calmed = free && fight.on && !fight.foes.length && !fight.lost && !me.blow && !holding();
   if (!calmed || me.sheath > 0.99) {
     me.noto = 0;
     me.sheath = calmed ? 1 : mix(me.sheath ?? 0, free && me.sheath > 0.5 && fight.on && !fight.foes.length ? 1 : 0, easeTo(dt, 24));   // 적이 없으면 넣은 채로 있습니다
