@@ -30,19 +30,19 @@ const HEAVY_PICK = 10;                        // 확확 연타
    그 뒤로는 지칩니다. 주먹을 다 거둔 뒤에야 다음이 나가고, 준비는 tired배로 길고, 거두는 데 rest초가 더 걸립니다 */
 const COMBO = { fast: 3, wind: 0.35, gap: 0.03, tired: 1.4, rest: 0.25 };
 const heavyOf = b => b.quick ?? HEAVY_FORMS[b.style ?? HEAVY_PICK];
-const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : b?.mode === 'hug' ? { hit: MIME.reach, end: MIME_END } : BLOW;
-/* 허공 잡기(스페이스를 눌렀는데 파란 팔이 없을 때): 붙잡을 때처럼 손을 앞으로 확 뻗어(reach, expoOut) 움켜쥐고(hold),
-   팔을 끌어오듯 가슴 쪽으로 홱 당겼다가(tug, expoOut), 천천히 막던 자리로 돌아갑니다(back). ahead, aside는 움켜쥐는 자리, pull은 당겨 온 자리(앞, 옆) */
-const MIME = { reach: 0.07, hold: 0.06, tug: 0.16, back: 0.28, ahead: 60, aside: 6, pull: [30, 12] };
-const MIME_END = MIME.reach + MIME.hold + MIME.tug + MIME.back;
-function mimeFist({ t }) {
-  const { me } = fight, chest = chestOf(me), at = (a, s) => beside(chest, me.angle, a, me.hand * s);
-  const guard = at(32, 15), grab = at(MIME.ahead, MIME.aside), pulled = at(...MIME.pull), held = MIME.reach + MIME.hold;
-  if (t < MIME.reach) return lerp(guard, grab, Ease.expoOut(t / MIME.reach));
-  if (t < held) return grab;
-  if (t < held + MIME.tug) return lerp(grab, pulled, Ease.expoOut((t - held) / MIME.tug));
-  return lerp(pulled, guard, Ease.cubicInOut(span(t, held + MIME.tug, MIME_END)));
+const blowTimes = b => b?.big ? { hit: heavyOf(b).wind + heavyOf(b).hit, end: heavyOf(b).end } : b?.mode === 'hug' ? { hit: MIME_HIT, end: MIME_END } : BLOW;
+/* 허공 잡기(스페이스를 눌렀는데 파란 팔이 없을 때): 노를 젓듯, 철권의 잡기처럼 두 손을 앞으로 내밀며 몸을 앞으로 기울여 잡으려 했다가 제자리로 돌아옵니다.
+   wind 두 손을 가슴 앞으로 살짝 모으는 때, reach 확 내미는 때(expoOut), hold 허공을 움켜쥔 채 멈춘 때, back 몸을 세우며 돌아오는 때(cubicInOut).
+   far 먼 손(이번 손)과 near 가까운 손(반대 손)의 자리(앞, 제 쪽으로 옆), coil 모은 자리, lean 앞으로 기우는 정도 */
+const MIME = { wind: 0.08, reach: 0.09, hold: 0.1, back: 0.32, far: [70, 2], near: [46, 12], coil: [26, 8], lean: 16 };
+const MIME_HIT = MIME.wind + MIME.reach, MIME_END = MIME_HIT + MIME.hold + MIME.back;
+const mimeK = t => t < MIME.wind ? -0.3 * Ease.cubicInOut(t / MIME.wind) : t < MIME_HIT ? mix(-0.3, 1, Ease.expoOut((t - MIME.wind) / MIME.reach)) : 1 - Ease.cubicInOut(span(t, MIME_HIT + MIME.hold, MIME_END));   // 0 막는 자리, 1 다 내민 자리, 음수는 모은 자리
+function mimeHands({ t }) {                   // 먼 손(me.hand)과 가까운 손의 자리
+  const { me } = fight, chest = chestOf(me), at = (side, [a, s]) => beside(chest, me.angle, a, side * s), k = mimeK(t), hand = me.hand;
+  const place = (side, to) => { const guard = at(side, [32, 15]); return k < 0 ? lerp(guard, at(side, MIME.coil), -k / 0.3) : lerp(guard, at(side, to), k); };
+  return { [hand]: place(hand, MIME.far), [-hand]: place(-hand, MIME.near) };
 }
+const mimeLean = b => Math.max(0, mimeK(b.t)) * MIME.lean;   // 내밀 때 몸이 앞으로 기웁니다(myLean)
 function knockBack(foe, angle) {              // 세게 맞은 적: 잽에 맞은 것처럼 움찔하고(land), 머리가 뒤로 젖혀졌다가 천천히 돌아옵니다
   land(foe, angle);
   if (foe.hp <= 0) return;
@@ -99,7 +99,7 @@ function heavyFree(blow) {                    // 세게 칠 때의 빈손: 준�
   return blow.t < wind ? lerp(blow.freeFrom ?? guard, out, Ease[heavyOf(blow).windEase](Math.min(1, blow.t / (wind * cock)))) : lerp(out, tucked, blow.p);
 }
 function myFist(p) {
-  if (fight.me.blow?.mode === 'hug') return mimeFist(fight.me.blow);
+  if (fight.me.blow?.mode === 'hug') return mimeHands(fight.me.blow)[fight.me.hand];
   const { me } = fight, { blow } = me, chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15), jab = blow && !blow.mode && !blow.body;
   if (jab && blow.big) return heavyFist(p);
   const chamber = beside(chest, me.angle, CHAMBER[0], me.hand * CHAMBER[1]);
@@ -172,7 +172,7 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
   const { me } = fight, b = me.blow, n = 12;
   if (!b || b.done || b.was === undefined) return;
   if (b.mode === 'sway' || b.mode === 'snatch') { swayHit(b); return; }
-  if (b.mode === 'hug') { b.at = myFist(b.p); if (b.p >= 1) b.done = b.back = true; return; }   // 허공 잡기(mimeFist). 닿을 데가 없으니 판정은 없습니다
+  if (b.mode === 'hug') { b.at = myFist(b.p); if (b.p >= 1) b.done = b.back = true; return; }   // 허공 잡기(mimeHands). 닿을 데가 없으니 판정은 없습니다
   const now = myFist(b.p);
   for (let i = 1; i <= n; i++) {
     const at = lerp(b.at, now, i / n), cuts = f => me.tool === 'dagger' && touchesTool(foeHead(f), 'blade', at, bladeAngle(mix(b.was, b.p, i / n)), HELD_SCALE);

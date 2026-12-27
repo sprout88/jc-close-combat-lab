@@ -64,7 +64,7 @@ function paceNow() {
 }
 /* 내가 보는 쪽으로 숙이는 거리. 머리가 곧 맞는 자리라, 무엇을 하든 늘 같습니다. 때리고 차고 던지고 붙드는 동안에는 팔다리와 무기와 어깨만 움직입니다. 붙들던 적이 뿌리쳐 떠밀린 때만 뒤로 젖혀집니다. */
 const BOW = 8;
-const myLean = () => { const { stagger, shot } = fight.me; return stagger && stagger.t < RULES.shaken - 0.15 ? -24 : BOW + (shot ? RECOIL.back * kickOf(shot.t) : 0); };   // 쏘면 몸이 반동에 밀리는 만큼 더 숙여서, 머리는 그대로 두고 어깨와 몸만 뒤로 갑니다
+const myLean = () => { const { stagger, shot, blow } = fight.me; return stagger && stagger.t < RULES.shaken - 0.15 ? -24 : BOW + (shot ? RECOIL.back * kickOf(shot.t) : 0) + (blow?.mode === 'hug' ? mimeLean(blow) : 0); };   // 쏘면 몸이 반동에 밀리는 만큼 더 숙여서, 머리는 그대로 두고 어깨와 몸만 뒤로 갑니다
 const pivoting = () => { const { me } = fight; return !me.stagger && (acting() || holding() || !!me.shield?.spin || me.steady > 0 || !!me.shot); };   // 동작이 몸을 돌리는 동안. 몸이 머리를 축으로 돌아, 머리는 제자리에 있습니다
 function moveMe(dt) {
   const me = fight.me, was = vec(me.x, me.y);
@@ -123,8 +123,8 @@ function moveMe(dt) {
   if (me.shield) carry(dt);
   me.moved = me.stagger ? vec(0, 0) : vec((me.x - was.x) / dt, (me.y - was.y) / dt);   // 실제로 나아간 빠르기. 벽이나 적에 막히면 걷는 키를 눌러도 0입니다. 떠밀리는 것은 걸음으로 치지 않습니다
   const bow = vec(me.lean.x, me.lean.y);
-  if (!me.grab) leanTo(me, myLean(), dt, me.shot ? 70 : 18);   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
-  if (pivoting()) { me.x -= me.lean.x - bow.x; me.y -= me.lean.y - bow.y; fence(me); }   // 자세가 바뀌는 만큼 몸이 물러나, 머리는 제자리에 있습니다
+  if (!me.grab) leanTo(me, myLean(), dt, me.shot || me.blow?.mode === 'hug' ? 70 : 18);   // 메치는 동안 몸은 돌아도 머리는 움직이지 않습니다
+  if (pivoting() && me.blow?.mode !== 'hug') { me.x -= me.lean.x - bow.x; me.y -= me.lean.y - bow.y; fence(me); }   // 자세가 바뀌는 만큼 몸이 물러나, 머리는 제자리에 있습니다. 허공 잡기만은 머리가 앞으로 나갑니다
   if (!acting() && !holding() && !me.shield) dropStub();
   if (!me.grab && !me.duel && !me.flow) runSheath(dt);
   stride(me, was, dt);

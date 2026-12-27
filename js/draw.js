@@ -93,6 +93,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   else if (o.hurl) { const p = 1 - Ease.cubicInOut(o.hurl.t / HURL.end); for (const side of [-1, 1]) hands[side] = beside(chest, o.angle, mix(32, 68, p), side * mix(15, 19, p)); }   // 두 손으로 밀어 던집니다
   if (o.blow) hands[o.hand] = myFist(outOf(o.blow));
   if (o.blow?.big && !o.blow.mode) hands[-o.hand] = heavyFree(o.blow);   // 세게 칠 때는 빈손도 움직입니다
+  if (o.blow?.mode === 'hug') Object.assign(hands, mimeHands(o.blow));   // 허공 잡기는 두 손을 다 내밉니다
   if (o.blow?.form) {                       // 칼을 쓸 때 빈손도 꼴마다 다르게 막고, 젖히고, 당깁니다
     const p = outOf(o.blow), [far, aside] = o.blow.form.free, to = beside(chest, o.angle, far, aside);
     hands[-1] = lerp(hands[-1], to, p);
