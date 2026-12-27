@@ -6,6 +6,8 @@ const flat = document.createElement('canvas').getContext('2d');   // 한 덩이�
 const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, side * (o.stun ? 34 : 15));
 function handsOf(o, chest) {
   const hands = handsBare(o, chest);
+  const pin = fight.me.pin;
+  if (pin && o === pin.foe) { const { t, hand } = pin, at = hands[hand], s = PIN.shiver; hands[hand] = beside(at, o.angle, Math.sin(t * 61) * s, Math.sin(t * 49) * s); }   // 붙잡힌 팔만 팔꺾기 때처럼 부들부들 떱니다. 몸은 그대로입니다
   if (o === fight.me && o.pin) hands[o.pin.side] = pinAt(o.pin);   // 붙잡은 손은 적의 손에 붙어 있습니다
   return hands;
 }
@@ -843,8 +845,6 @@ function drawFight() {
   if (me.down) drawBody({ ...me, ...me.down }, COLOR.orange);
   // 아래에서부터: 몸, 적의 주먹과 무기, 인디케이터, 날아다니는 것, 내 주먹, 적의 머리, 내 머리
   const up = !me.down;
-  const shook = foes.filter(f => f.shiver);   // 붙잡혀 떠는 적은 그리는 동안만 흔들어 둡니다
-  for (const f of shook) { f.x += f.shiver.x; f.y += f.shiver.y; }
   for (const foe of foes) drawTorso(foe);
   if (up && me.kick?.t < KICK.end) drawKick(me);          // 적의 몸 위, 내 몸 아래. 내 골반에서 이어져 나옵니다
   if (up) drawTorso(me);
@@ -870,7 +870,6 @@ function drawFight() {
   drawWalls();
   if (RULES.debug && play.dev) drawJudge();
   ctx.restore();
-  for (const f of shook) { f.x -= f.shiver.x; f.y -= f.shiver.y; }
   foes.forEach(drawAway);
   if (pointer.inside && !pointer.touch) drawSight(pointer.at);
   drawThumbs();

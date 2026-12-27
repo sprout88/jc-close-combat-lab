@@ -94,8 +94,8 @@ function hugGrab() {
   pinGrab(foe);
 }
 /* 파란 팔 붙잡기: 돌아서지 않고 보던 쪽을 그대로 보면서, 가까운 쪽 손으로 그 팔을 붙잡습니다.
-   붙잡힌 적은 하던 자세 그대로 부들부들 떨며 굳습니다. 스페이스를 다시 누르거나, hold초가 지나거나, 손이 닿지 않게 멀어지거나, 내가 맞으면 놓습니다 */
-const PIN = { reach: 110, hold: 3, shiver: 1.6 };
+   붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 스페이스를 다시 누르거나, hold초가 지나거나, 손이 닿지 않게 멀어지거나, 내가 맞으면 놓습니다 */
+const PIN = { reach: 110, hold: 3, shiver: 2.4 };   // shiver는 붙잡힌 팔이 떠는 크기
 const pinAt = p => armsOf(p.foe)[p.hand].hand;   // 붙잡은 적의 손
 function pinGrab(foe) {
   const { me } = fight, hand = armSide(foe), at = armsOf(foe)[hand].hand, mine = handsOf(me, chestOf(me));
@@ -107,14 +107,12 @@ function pinFree() {
   const { me } = fight, p = me.pin;
   if (!p) return;
   me.pin = null;
-  if (fight.foes.includes(p.foe)) Object.assign(p.foe, { freeze: 0, pinned: false, shiver: null, act: null, after: null, open: 0, rest: 0.3, turn: false });
+  if (fight.foes.includes(p.foe)) Object.assign(p.foe, { freeze: 0, pinned: false, act: null, after: null, open: 0, rest: 0.3, turn: false });
 }
 function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p;
   p.t += dt;
-  if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger || p.t >= PIN.hold || dist(chestOf(me), pinAt(p)) > PIN.reach) { pinFree(); return; }
-  const r = PIN.shiver;
-  foe.shiver = vec((Math.random() * 2 - 1) * r, (Math.random() * 2 - 1) * r);   // 부들부들. 그릴 때만 몸을 흔듭니다
+  if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger || p.t >= PIN.hold || dist(chestOf(me), pinAt(p)) > PIN.reach) pinFree();
 }
 function useHand() {
   const me = fight.me;
