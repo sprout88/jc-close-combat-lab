@@ -1,7 +1,7 @@
 // 효과: 불꽃과 먹물. 화면을 흔들거나 시간을 늦추지 않습니다
 
-const fx = { sparks: [], drops: [], stains: [], trails: [], shells: [] };   // shells는 재장전하며 떨어진 빈 탄피, trails는 총알이 지나간 자국, drops는 튀는 먹물, stains는 바닥에 떨어진 자국
-function clearFx() { Object.assign(fx, { sparks: [], drops: [], stains: [], trails: [], shells: [] }); }
+const fx = { sparks: [], drops: [], stains: [], trails: [], shells: [], smoke: [] };   // shells는 재장전하며 떨어진 빈 탄피, trails는 총알이 지나간 자국, drops는 튀는 먹물, stains는 바닥에 떨어진 자국
+function clearFx() { Object.assign(fx, { sparks: [], drops: [], stains: [], trails: [], shells: [], smoke: [] }); }
 const TRAIL = 0.13;                           // 자국이 남는 시간
 function trailAt(a, b, color) { fx.trails.push({ a, b, color, age: 0 }); breakAlong(a, b); }   // 총알이 지나간 길의 배경 소품은 부서집니다
 
@@ -25,6 +25,26 @@ function shellAt(at, angle) {                 // 빈 탄피 하나가 튕겨 나
   fx.shells.push({ a: at, b: polar(at, angle + (Math.random() - 0.5) * 1.6, 22 + Math.random() * 34), turn: Math.random() * TAU, spin: (Math.random() - 0.5) * 22, age: 0, life: 0.4 + Math.random() * 0.25, rang: false });
   if (fx.shells.length > 120) fx.shells.shift();
 }
+/* 총구 가스(가스건처럼 치익): 뿜어진 쪽으로 빠르게 밀려 나갔다가 느려지며 부풀고 옅어집니다. size는 세기(1이 소총의 총구) */
+function smokeAt(at, angle, n, size = 1) {
+  if (calm.matches) n = Math.ceil(n / 2);
+  for (let i = 0; i < n; i++) {
+    const far = (14 + Math.random() * 40) * size, wide = (Math.random() - 0.5) * 0.7;
+    fx.smoke.push({ a: at, b: polar(at, angle + wide, far), r0: (3 + Math.random() * 2) * size, r1: (10 + Math.random() * 9) * size, age: 0, life: 0.45 + Math.random() * 0.4 + 0.1 * i });
+  }
+  if (fx.smoke.length > 160) fx.smoke.splice(0, fx.smoke.length - 160);
+}
+function drawSmoke() {
+  ctx.fillStyle = COLOR.grey;
+  for (const { a, b, r0, r1, age, life } of fx.smoke) {
+    const t = age / life, p = Ease.expoOut(t);
+    ctx.globalAlpha = 0.32 * (1 - Ease.quadIn(t));
+    ctx.beginPath();
+    ctx.arc(mix(a.x, b.x, p), mix(a.y, b.y, p), mix(r0, r1, Ease.cubicOut(t)), 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 const SHELL = { long: 9, wide: 4.2 };
 function drawShells() {                       // 떨어지며 한 번 튀어 오릅니다. 떠 있을 때는 조금 크게 보입니다
   for (const { a, b, turn, spin, age, life } of fx.shells) {
@@ -47,6 +67,8 @@ function runFx(dt) {
   fx.drops = fx.drops.filter(o => o.age < o.life);
   if (fx.stains.length > 300) fx.stains.splice(0, fx.stains.length - 300);
   for (const o of fx.sparks) o.age += dt;
+  for (const o of fx.smoke) o.age += dt;
+  fx.smoke = fx.smoke.filter(o => o.age < o.life);
   fx.sparks = fx.sparks.filter(o => o.age < o.life);
 }
 function drawStains() {                       // 바닥의 자국은 튄 방향으로 조금 길쭉합니다
@@ -80,4 +102,5 @@ function drawFx() {
     ctx.fillStyle = color;
     ctx.fillRect(mix(a.x, b.x, p) - s, mix(a.y, b.y, p) - s, s * 2, s * 2);
   }
+  drawSmoke();
 }

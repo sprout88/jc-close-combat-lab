@@ -151,7 +151,14 @@ function runAct(foe, dt) {
 const MUZZLE = 30;                            // 쥔 손에서 총구까지의 거리
 /* 소총(특수부대의 짧은 M4 계열 카빈): 두 손으로 쥡니다. muzzle 쥔 손에서 총구까지, hold 가슴에서 손잡이를 쥔 손까지, aside 그 손이 옆으로 비켜난 거리, fore 손잡이에서 총열 덮개를 받치는 빈손까지,
    gap 다음 발까지의 시간(누르고 있으면 이어서 쏩니다), kick 반동에 뒤로 밀리는 거리 */
-const RIFLE = { muzzle: 55, hold: 20, aside: 4, fore: 30, gap: 0.1, kick: 9 };
+const RIFLE = { muzzle: 58, hold: 20, aside: 4, fore: 27, gap: 0.1, kick: 9, port: 17, crank: -4.4, pull: 6.2 };   // port 쥔 손에서 탄피 구멍까지, crank 장전 손잡이 날개까지, pull 손잡이를 당기는 거리(모두 그림을 쥔 크기로 잰 것)
+// 소총의 노리쇠: 쏘는 순간 확 물러났다가 다음 발(RIFLE.gap) 전에 닫힙니다
+const boltAt = t => t < 0.015 ? t / 0.015 : 1 - Ease.quadIn(clamp((t - 0.025) / 0.045, 0, 1));
+function rifleBlast(grip, angle) {            // 소총 한 발: 오른쪽 탄피 구멍에서 탄피가 튀고, 소음기에서 가스가 치익 뿜어 나오고, 탄피 구멍에서도 연기가 조금 샙니다
+  shellAt(beside(grip, angle, RIFLE.port, 4), angle + TAU / 4 + 0.35);
+  smokeAt(polar(grip, angle, RIFLE.muzzle), angle, 5, 1);
+  smokeAt(beside(grip, angle, RIFLE.port, 5), angle + TAU / 4, 2, 0.45);
+}
 const gunTool = tool => tool === 'pistol' || tool === 'rifle';   // 쏘는 무기
 const shooter = o => o.type === 'gun' || o.type === 'rifle';     // 쏘는 적
 const muzzleOf = tool => tool === 'rifle' ? RIFLE.muzzle : MUZZLE;
@@ -170,6 +177,7 @@ function fire(foe) {
   foe.clip--;
   foe.act.tilt = tiltNow();
   sparkAt(b, angle, 5, COLOR.red);
+  if (foe.def.tool === 'rifle') rifleBlast(aimed(foe).a, angle);
   sound.shot();
   shove(foe, angle, 16);
   const hit = guarded() ? null : ray(headOf(fight.me));
@@ -200,6 +208,7 @@ const loaded = () => cheating('endless') || fight.me.rounds > 0;
 function spendShot() {                         // 한 발을 쓰고, 총이 튀기 시작합니다
   if (!cheating('endless')) fight.me.rounds--;
   Object.assign(fight.me, { shot: { t: 0, tilt: tiltNow() }, raise: null });
+  if (fight.me.tool === 'rifle') { const { at, angle } = gripOf(fight.me); rifleBlast(at, angle); }
 }
 function shoot() {
   const me = fight.me;

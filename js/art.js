@@ -123,26 +123,53 @@ const TOOLS = {
     port: 'M62 16H82V24H62z',
   },
 };
-TOOLS.rifle = {                               // 손에 쥔 소총. 미군 특수부대의 짧은 M4 계열 카빈처럼, 위에서 내려다본 모습입니다. 접이식 개머리판, 평평한 윗몸통에 작은 통 모양 도트사이트, 레일 총열 덮개의 양옆에 레이저 조준기와 전술 조명, 짧은 총열과 소염기
-  k: 0.25, x: 45, y: 32,
-  body: 'M5 26.500L28 28V36L5 37.500ZM28 30H36V34H28ZM36 26.500H40V37.500H36ZM36 28H74V36H36ZM56 36H62V38.500H56ZM47 27.500H59V36.500H47ZM45 27H48V37H45ZM58 27H61V37H58ZM51 36.500H55V38.500H51ZM74 26H108V38H74ZM84 38H98V42H84ZM90 22.500H106V26H90ZM106 22H109V26.500H106ZM108 30.300H124V33.700H108ZM124 29.600H130V34.400H124Z',
-  slit: 'M48 29.200h10v0.800H48zM48 34h10v0.800H48zM77 26h2v1.600h-2zM77 36.4h2v1.600h-2zM81 26h2v1.600h-2zM81 36.4h2v1.600h-2zM85 26h2v1.600h-2zM85 36.4h2v1.600h-2zM89 26h2v1.600h-2zM89 36.4h2v1.600h-2zM93 26h2v1.600h-2zM93 36.4h2v1.600h-2zM97 26h2v1.600h-2zM97 36.4h2v1.600h-2zM101 26h2v1.600h-2zM101 36.4h2v1.600h-2zM105 26h2v1.600h-2zM105 36.4h2v1.600h-2zM125.500 30.600h3v0.900h-3zM125.500 32.500h3v0.900h-3z',
+TOOLS.rifle = {                               // 손에 쥔 소총. 부착물을 가득 단 AR을 권총만큼 단순하게 줄였습니다(위에서 본 모습). 뭉툭한 개머리판, 배율경과 홀로그래픽 조준경, 긴 레일에 레이저 조준기와 전술 조명, 굵은 소음기
+                                              // 움직이는 곳: handle(장전 손잡이)은 당기면 뒤로 빠지고, 오른쪽 탄피 구멍(port) 안의 노리쇠(bolt)는 쏠 때마다 뒤로 튕겼다 닫힙니다
+  k: 0.2, x: 48, y: 32,
+  body: 'M3 22H9L28 27V37L9 42H3ZM28 28.500H38V35.500H28ZM38 25H88V39H38ZM45 26.500H55V37.500H45ZM43.500 25.500H46.500V38.500H43.500ZM53.500 25.500H56.500V38.500H53.500ZM58 21H74V43H58ZM64 43H68V45H64ZM88 24H130V40H88ZM112 22H126V42H112ZM114 40H127V44.500H114ZM127 39.500H130V45H127ZM130 29.500H136V34.500H130ZM136 26H160V38H136Z',
+  slit: 'M12 30.500h12v3H12zM61 28.500h10v7H61zM91 25.500h5v2h-5zM98 25.500h5v2h-5zM105 25.500h5v2h-5zM91 36.500h5v2h-5zM98 36.500h5v2h-5zM105 36.500h5v2h-5zM123 25h2v3h-2zM123 36h2v3h-2zM150 26h1.400v12H150z',
+  handle: 'M37 21.500H42V42.500H37ZM40 30H50V34H40Z',
+  port: 'M74 34.500H86V39H74Z',
+  bolt: 'M56 34.500H86V39H56Z',
 };
-TOOLS.rifleSide = {                           // 바닥에 눕거나 던져져 도는 소총의 옆모습. 받침 위의 통 모양 도트사이트, 탄창, 권총 손잡이, 수직 손잡이, 윗 레일의 레이저 조준기가 보입니다
-  k: 0.25, x: 50, y: 32,
-  body: 'M5 25L28 27V35L22 37L8 42H5ZM28 27H36V32H28ZM36 26H74V36H36ZM47 23H59V26H47ZM46 15H60V23H46ZM44 14H47V24H44ZM59 14H62V24H59ZM50 12H55V15H50ZM42 36H49L46 50H38ZM53 36H63L66 51H56ZM74 25.500H108V37.500H74ZM88 37.500H95V50H88ZM96 20H107V25.500H96ZM108 29.500H124V33H108ZM124 28.500H130V34H124Z',
-  slit: 'M47 22.600h12v0.800H47zM50 37h2.500v4h-2.500zM77 25.5h2v1.600h-2zM81 25.5h2v1.600h-2zM85 25.5h2v1.600h-2zM89 25.5h2v1.600h-2zM93 25.5h2v1.600h-2zM97 25.5h2v1.600h-2zM101 25.5h2v1.600h-2zM105 25.5h2v1.600h-2z',
+TOOLS.rifleSide = {                           // 바닥에 눕거나 던져져 도는 소총의 옆모습. 배율경과 조준경, 레이저 조준기, 탄창, 권총 손잡이와 수직 손잡이, 소음기
+  k: 0.2, x: 50, y: 32,
+  body: 'M3 20H9L30 25V33L14 40L9 44H3ZM30 26H40V31H30ZM40 24H88V36H40ZM48 36H57L53 52H44ZM63 36H76L80 56H68ZM45 16H56V24H45ZM44 15H47V24H44ZM54 15H57V24H54ZM60 12H76V24H60ZM88 23H130V37H88ZM110 16H126V23H110ZM98 37H105V52H98ZM130 28.500H136V32.500H130ZM136 26H160V35H136Z',
+  slit: 'M63 14.500h10v6H63zM58 37h3v5h-3zM66 27h12v4H66zM91 29h6v3h-6zM99 29h6v3h-6zM107 29h6v3h-6zM150 26h1.400v9H150z',
 };
 TOOLS.empty = { ...TOOLS.laid, x: 32, y: 48 };   // 손에 쥔 빈 총. 한눈에 알아보도록 옆으로 눕혀 쥡니다
-for (const t of Object.values(TOOLS)) { t.body = shapeOf(t.body); t.slit = shapeOf(t.slit); for (const key of ['base', 'port', 'hole']) if (t[key]) t[key] = shapeOf(t[key]); }
+for (const t of Object.values(TOOLS)) { t.body = shapeOf(t.body); t.slit = shapeOf(t.slit); for (const key of ['base', 'port', 'hole', 'handle', 'bolt']) if (t[key]) t[key] = shapeOf(t[key]); }
 
 const THIN = 2.4;                               // 총 안쪽의 얇은 선(그림 칸 안에서)
 const SLIDE = 22;                             // 권총의 슬라이드가 밀리는 거리(그림 칸 안에서)
-function inHand(g, id, back = 0) {            // (0, 0)이 손입니다. back은 슬라이드가 뒤로 밀린 정도(0~1)
+const BOLT = 10, HANDLE = 12;                 // 소총의 노리쇠와 장전 손잡이가 뒤로 빠지는 거리(그림 칸 안에서)
+function inHand(g, id, back = 0, rack = 0) {  // (0, 0)이 손입니다. back은 슬라이드나 노리쇠가 뒤로 밀린 정도(0~1), rack은 소총의 장전 손잡이를 당긴 정도(0~1)
   const t = TOOLS[id];
   g.save();
   g.scale(t.k, t.k);
   g.translate(-t.x, -t.y);
+  if (t.bolt) {                               // 소총: 장전 손잡이는 몸통 아래에 깔려 양 날개만 보이고, 당기면 뒤로 빠져나옵니다
+    g.save();
+    g.translate(-HANDLE * rack, 0);
+    paint(g, t.handle, pen.ink, 2.4 / t.k);
+    g.restore();
+    paint(g, t.body, pen.ink, 2.4 / t.k);
+    paint(g, t.slit, pen.paper, 0);
+    const open = Math.max(back, rack);        // 장전 손잡이를 당겨도 노리쇠가 함께 뒤로 옵니다
+    if (open > 0.01) {                        // 탄피 구멍이 열리고, 뒤로 물러난 노리쇠 앞으로 빈 약실이 보입니다
+      g.save();
+      g.clip(t.port);
+      paint(g, t.port, pen.paper, 0);
+      g.translate(-BOLT * open, 0);
+      paint(g, t.bolt, pen.ink, 0);
+      g.restore();
+    }
+    g.lineWidth = THIN;
+    g.strokeStyle = pen.paper;
+    g.stroke(t.port);
+    g.restore();
+    return;
+  }
   if (t.base) {                               // 흰 테는 총 전체의 바깥에만 두르고, 총열과 슬라이드 사이는 얇은 선으로 가릅니다
     g.save();
     g.translate(-SLIDE * back, 0);

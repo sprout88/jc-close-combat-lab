@@ -135,7 +135,7 @@ function theirHands(o, chest, hands) {
     hands[-o.hand] = lerp(hands[-o.hand], rifle ? polar(hands[o.hand], aim, RIFLE.fore * short) : cupAt(hands[o.hand], aim, o.hand), rifle ? 1 : Math.max(o.level, o.act?.phase === 'out' ? 1 : 0));   // 소총은 빈손이 늘 총열 덮개를 받칩니다
     if (o.reload > 0) {                       // 빈손이 허리로 내려가 탄창을 꺼내고, 총에 끼우고, 슬라이드를 당깁니다
       const t = o.reload / o.def.reload, k = (from, till) => Ease.cubicInOut(span(t, from, till)), { a, angle } = weaponOf(o), on = far => polar(polar(a, angle, far), angle - o.hand * TAU / 4, 9), waist = beside(chest, o.angle, -8, -o.hand * 32);
-      const path = [[hands[-o.hand], 0], [waist, LOAD.waist], [on(-4), LOAD.seat], [on(16), LOAD.rack - 0.06], [on(-10), LOAD.home - 0.01], [hands[-o.hand], 1]], i = Math.max(0, path.findLastIndex(([, when]) => t >= when)), [from, when] = path[i], [next, till] = path[Math.min(i + 1, path.length - 1)], q = i === path.length - 1 ? 1 : k(when, till);
+      const path = [[hands[-o.hand], 0], [waist, LOAD.waist], [on(-4), LOAD.seat], [on(rifle ? RIFLE.crank : 16), LOAD.rack - 0.06], [on(rifle ? RIFLE.crank - RIFLE.pull : -10), LOAD.home - 0.01], [hands[-o.hand], 1]], i = Math.max(0, path.findLastIndex(([, when]) => t >= when)), [from, when] = path[i], [next, till] = path[Math.min(i + 1, path.length - 1)], q = i === path.length - 1 ? 1 : k(when, till);
       hands[-o.hand] = lerp(from, next, q);
     }
   }
@@ -187,10 +187,16 @@ function gripOf(o, chest = chestOf(o)) {
 const slideAt = t => t < 0.03 ? t / 0.03 : 1 - Ease.quadIn(clamp((t - 0.13) / 0.15, 0, 1));
 function slideOf(o) {
   if (o === fight.me && o.flow?.kind === 'snatch') return snatchPose(o.flow).slide;
-  if (o === fight.me) return !loaded() ? (o.shot ? Math.min(1, o.shot.t / 0.03) : 1) : o.shot ? slideAt(o.shot.t) : 0;
+  if (o === fight.me) return !loaded() ? (o.shot ? Math.min(1, o.shot.t / 0.03) : 1) : o.shot ? (o.tool === 'rifle' ? boltAt : slideAt)(o.shot.t) : 0;   // 소총도 다 쏘면 노리쇠가 뒤로 물린 채 멈춥니다
   const { act, def } = o, t = act?.phase === 'out' ? act.t : act?.phase === 'back' ? def.out[0] + act.t : null;
   if (o.clip <= 0) { const k = o.reload / def.reload; return k > LOAD.home ? 1 - clamp((k - LOAD.home) / 0.02, 0, 1) : t !== null ? Math.min(1, t / 0.03) : 1; }   // 다 쏘면 밀린 채로 멈췄다가, 재장전이 끝날 때 닫힙니다
-  return t === null ? 0 : slideAt(t);
+  return t === null ? 0 : (def.tool === 'rifle' ? boltAt : slideAt)(t);
+}
+function rackOf(o) {                          // 소총의 장전 손잡이를 당긴 정도. 뺏은 뒤 당겼다 놓고, 적은 재장전할 때 탄창을 끼운 뒤 당겼다 놓습니다
+  if (o === fight.me) { const w = o.flow; return w?.kind === 'snatch' && w.done ? snatchRack(w) : 0; }
+  if (!(o.reload > 0)) return 0;
+  const k = o.reload / o.def.reload;
+  return k < LOAD.home - 0.01 ? Ease.quadOut(span(k, LOAD.rack - 0.06, LOAD.home - 0.01)) : 1 - span(k, LOAD.home - 0.01, LOAD.home + 0.01);
 }
 const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot ? 'empty' : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 9.5 : FIST_R;   // 무기를 쥔 손은 주먹보다 조금 작습니다
@@ -355,7 +361,7 @@ function drawTheirs(o, hands, hot) {          // 적이 쥔 무기
   ctx.rotate(slantOf(o));
   ctx.scale(HELD_SCALE * (o.stun ? 1 : mix(1, weaponOf(o).short ?? 1, o.act?.got ? scoopK(o.act) : 1)), HELD_SCALE);
   const blue = o.open && (lock || o.openHand === o.hand);   // 파란 팔이 쥔 무기는 팔과 같은 색입니다. F로 뺏을 수 있는 무기입니다
-  withPen(hot && !bite ? { ink: COLOR.red } : blue ? { ink: openInk(o) } : {}, () => inHand(ctx, heldAs(o), gunTool(tool) ? slideOf(o) : 0));
+  withPen(hot && !bite ? { ink: COLOR.red } : blue ? { ink: openInk(o) } : {}, () => inHand(ctx, heldAs(o), gunTool(tool) ? slideOf(o) : 0, tool === 'rifle' ? rackOf(o) : 0));
   if (hot && bite) { const { k, x, y, body } = TOOLS[bite]; ctx.scale(k, k); ctx.translate(-x, -y); paint(ctx, body, COLOR.red, 0); }   // 맞는 부분만 빨갛습니다
   ctx.restore();
   if (shooter(o) && o.act?.phase === 'out') { const { b, angle } = weaponOf(o); drawFlash(b, angle, COLOR.red, o.act.t / 0.08); }
@@ -462,7 +468,7 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   ctx.rotate(mySlant(o));
   ctx.scale(up * tip, up);
   if (stuck) ctx.translate(6, 0);             // 박힌 동안은 자루만 보입니다
-  withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0, o.tool === 'rifle' ? rackOf(o) : 0));
   ctx.restore();
   if (o.tool === 'katana' && !o.swing && !o.pitch && encased(o) > 0) drawSheath(o);
   if (o.shot?.t < 0.08 && !o.kick) { const { angle } = gripOf(o); drawFlash(polar(grip, angle, muzzleOf(o.tool)), angle, COLOR.orange, o.shot.t / 0.08); }
