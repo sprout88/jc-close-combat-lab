@@ -318,9 +318,9 @@ function takeTool() {
   sound.ready();
 }
 /* 손목 찢기: 칼을 쥐고 파란 팔에 우클릭를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당기며 칼을 손목 앞에 대고(pull),
-   샥(one) 그었다가 되돌아오며 샥(two) 한 번 더 긋고 놓아줍니다. 두 번 다 아주 빠르게(expoOut) 딜레이 없이 긋습니다. 칼에 베인 것과 같이 깎이고 피를 흘리며(wound), 그 팔은 영영 못 씁니다(hurtArm).
+   샥(one) 그었다가 되돌아오며 샥(two) 한 번 더 긋고, 마지막에 바깥으로 확 찢어(rip) 놓아줍니다. 두 번 다 아주 빠르게(expoOut) 딜레이 없이 긋습니다. 칼에 베인 것과 같이 깎이고 피를 흘리며(wound), 그 팔은 영영 못 씁니다(hurtArm).
    업어치기와 달리 다른 적의 파란 팔은 꺼지지 않아 이어서 그을 수 있습니다. */
-const CUT = { pull: 0.12, go: 0.22, one: 0.62, turn: 0.65, two: 1.05, end: 1.21, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 첫 번째 긋기가 시작되는 때와 끝나는 때, 되돌아 긋기 시작하는 때, 두 번째 긋기가 끝나는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
+const CUT = { pull: 0.12, go: 0.22, one: 0.62, turn: 0.65, two: 1.05, tear: 1.08, rip: 1.14, end: 1.3, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 첫 번째 긋기가 시작되는 때와 끝나는 때, 되돌아 긋기 시작하는 때, 두 번째 긋기가 끝나는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
 function bladeOnArm(at, angle, foe) {
   const { shoulder, joint, hand } = armsOf(foe)[foe.openHand];
   return [18, 36, 54].some(far => { const p = polar(at, angle, far); return Math.min(offLine(p, shoulder, joint), offLine(p, joint, hand)) < ARM_R + 4; });
@@ -330,25 +330,25 @@ function sever(foe) {
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   Object.assign(me, { blow: null, swing: null, queued: false, hand: 1, vx: 0, vy: 0, cut: {
-    t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), CUT.near)), me: vec(me.x, me.y), turn, look: foe.angle, side, once: false, done: false } });
+    t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), CUT.near)), me: vec(me.x, me.y), turn, look: foe.angle, side, once: false, twice: false, done: false } });
   sound.land();
 }
 // 잡아당긴 손목(hold), 끊을 자리(spot), 칼을 쥔 손(at)과 칼의 방향. 팔은 두 사람의 머리 바깥쪽으로 당겨져 다 드러납니다
 function cutPose({ t, foe, from, turn, side }) {
   const { me } = fight, chest = chestOf(me), out = turn - side * TAU / 4, q = Ease.cubicOut(Math.min(1, t / CUT.pull));
-  const p = Ease.cubicInOut(span(t, CUT.go, CUT.one)) - Ease.cubicInOut(span(t, CUT.turn, CUT.two)), back = Ease.cubicInOut(span(t, CUT.two, CUT.end));   // p: 칼을 내 쪽으로 다 당긴 정도. 당겼다가 밀어 냅니다
+  const p = Ease.cubicInOut(span(t, CUT.go, CUT.one)) - Ease.cubicInOut(span(t, CUT.turn, CUT.two)), r = Ease.expoOut(span(t, CUT.tear, CUT.rip)), back = Ease.cubicInOut(span(t, CUT.rip, CUT.end));   // p: 칼을 내 쪽으로 다 당긴 정도. 당겼다가 밀어 냅니다. r: 바깥으로 찢어 낸 정도
   const wrist = polar(polar(chest, turn, 22), out, 80),
     hold = lerp(from, wrist, q), shoulder = polar(chestOf(foe), out, 24), arm = aimAt(wrist, shoulder), spot = polar(wrist, arm, 27);   // 잡은 손 바로 옆의 손목
   const rest = beside(chest, me.angle, 32, 15), ready = 1 - Math.min(q, 1 - back);   // ready가 1이면 평소의 자리
   /* 날을 팔에 가로로 걸쳐 놓고(across: 팔과 직각, 바깥쪽), 날의 밑동(22)에서 끝(52)까지가 손목 위를 지나가도록 당겼다가 밀어 냅니다. 칼은 내내 손목 위에 있습니다 */
-  const across = arm - side * TAU / 4, angle = across + side * mix(0.2, -0.2, p), at = polar(spot, angle, -mix(22, 52, p));
-  return { at: lerp(at, rest, ready), angle: turnTo(angle, steelAngle(0), ready), hold, spot, out, back };
+  const across = arm - side * TAU / 4, angle = across + side * mix(0.2, -0.2, p) - side * 0.9 * r, at = polar(polar(spot, angle, -mix(22, 52, p)), across, 45 * r);   // 찢을 때는 날을 바깥으로 확 뽑아내며 칼끝을 틉니다
+  return { at: lerp(at, rest, ready), angle: turnTo(angle, steelAngle(0), ready), hold, spot, out, across, back };
 }
 function cutOn(dt) {
   const me = fight.me, w = me.cut, { foe, turn, side } = w;
   w.t += dt;
   me.angle = turn;
-  const { hold, spot, out } = cutPose(w);
+  const { hold, spot, out, across } = cutPose(w);
   if (!w.done) {
     Object.assign(foe, blend(w.start, trail(w, w.to), Ease.cubicOut(Math.min(1, w.t / CUT.pull))), { held: hold });   // 당긴 팔에 몸도 딸려 옵니다
     foe.open = 1;                             // 끊기 전까지 팔은 파랗습니다
@@ -360,9 +360,16 @@ function cutOn(dt) {
     sound.cut();
     foe.lean = polar(foe.lean, out, 5);
   }
-  if (!w.done && w.t >= CUT.two) {            // 샥, 되돌아오며 두 번째 긋기
-    w.done = true;
+  if (!w.twice && w.t >= CUT.two) {           // 샥, 되돌아오며 두 번째 긋기
+    w.twice = true;
     splashAt(spot, out + Math.PI, 18);
+    sound.cut();
+    foe.lean = polar(foe.lean, out + Math.PI, 5);
+  }
+  if (!w.done && w.t >= CUT.rip) {            // 바깥으로 확 찢어 냅니다
+    w.done = true;
+    splashAt(spot, across, 32);               // 찢은 쪽으로 뿌려집니다
+    sound.rip();
     sound.cut();
     wound(foe);                               // 칼에 베인 것과 같이 즉발로 하나 깎고 피를 흘리게 합니다
     if ((foe.hp -= BLADE_HURT) <= 0) drop(foe, 'sever', foe.angle);
