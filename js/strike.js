@@ -66,15 +66,15 @@ function strike() {
   }
   if (me.flow?.kind === 'snatch') { me.queued = true; return; }   // 총을 뺏는 동안 누르면 겨누자마자 쏩니다
   if (holding()) return;                      // 업어치거나 칼을 뺏는 동안 누른 것은 쌓아 두지 않습니다
-  if (acting()) { me.queued = true; return; }   // 파란 팔이 있어도 클릭은 그냥 때리기입니다. 파란 팔에는 Q(강한 반격), E(팔 꺾기), F(업어치기와 뺏기)를 씁니다
+  if (acting()) { me.queued = true; return; }   // 파란 팔이 있어도 클릭은 그냥 때리기입니다. 파란 팔에는 Q(팔을 못 쓰게 만들기)와 F(뺏기)를 씁니다
   if (aiming()) me.angle = mouseAngle();
   if (me.shot) { me.queued = true; return; }
   if (gunTool(me.tool)) { shoot(); return; }
-  if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 하나 깎고 피를 흘리게 합니다
+  if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 깎고 피를 흘리게 합니다
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }
-  if (artStrike()) return;                    // 맨손 클릭은 한 번에 한 타격: 잽, 크로스, 팔꿈치 차례(martial.js)
-  throwHeavy(0);                              // 맨손의 클릭은 세게 치기입니다. 주먹을 뺐다가 빡 지르고, 맞은 적은 머리가 젖혀집니다(knockBack)
+  if (artStrike()) return;                    // 맨손 클릭은 한 번에 한 타격: 잽, 크로스, 팔꿈치(martial.js)
+  throwHeavy(0);                              // 세게 치기(아래). artStrike가 늘 맡아서 지금은 닿지 않습니다
 }
 function throwHeavy(chain) {                  // chain은 콤보에서 몇 번째 주먹인지(0이 첫 주먹). 이어 나가는 주먹은 두 손이 있던 자리에서 출발합니다
   const { me } = fight, last = chain ? me.blow : null, from = last && heavyFree(last), freeFrom = last && myFist(last.p);
@@ -104,11 +104,11 @@ function myFist(p) {
   if (jab && blow.big) return heavyFist(p);
   const chamber = beside(chest, me.angle, CHAMBER[0], me.hand * CHAMBER[1]);
   const rest = !jab ? guard : blow.done ? lerp(chamber, guard, Ease.cubicInOut(span(blow.t, BLOW.hit * 0.5, BLOW.end))) : chamber;   // 주먹은 뒤로 뺀 자리에서 나가고, 거둘 때는 막던 자리로 돌아옵니다
-  const goal = blow?.body ?? (['sway', 'snatch'].includes(blow?.mode) ? armsOf(blow.foe)[blow.foe.openHand].hand : null);   // 집으려는 무기나 노리는 파란 팔
+  const goal = blow?.body ?? (blow?.mode === 'sway' ? armsOf(blow.foe)[blow.foe.openHand].hand : null);   // 집으려는 무기나 노리는 파란 팔
   const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
   return polar(lerp(rest, to, p), me.angle + TAU / 4, curve('bow', 'carry', p));
 }
-/* 칼의 클릭: 언제나 정면으로 찌릅니다(SWING.slice). 그인 적은 한 번에 깎이지 않고 피를 흘리며 하나씩 깎이고, 그동안 느립니다(wound). */
+/* 칼의 클릭: 언제나 정면으로 찌릅니다(SWING.slice). 그인 적은 즉발로 깎이고 피를 흘리며, 그동안 느립니다(wound). */
 function gash(foe, way, push) {               // 칼에 그인 적: 하던 것이 끊기고 비틀거리며 조금 밀려납니다. way는 칼이 지나간 쪽
   const from = aimAt(fight.me, foe);
   wound(foe);
@@ -171,15 +171,14 @@ function touchesArm(at, foe) {                // 파래진 팔에만 판정이 �
 function punchHit() {                         // 나와 적이 다 움직인 뒤에, 주먹이 지나온 길을 잘게 나누어 봅니다
   const { me } = fight, b = me.blow, n = 12;
   if (!b || b.done || b.was === undefined) return;
-  if (b.mode === 'sway' || b.mode === 'snatch') { swayHit(b); return; }
+  if (b.mode === 'sway') { swayHit(b); return; }
   if (b.mode === 'hug') { b.at = myFist(b.p); if (b.p >= 1) b.done = b.back = true; return; }   // 허공 잡기(mimeHands). 닿을 데가 없으니 판정은 없습니다
   const now = myFist(b.p);
   for (let i = 1; i <= n; i++) {
-    const at = lerp(b.at, now, i / n), cuts = f => me.tool === 'dagger' && touchesTool(foeHead(f), 'blade', at, bladeAngle(mix(b.was, b.p, i / n)), HELD_SCALE);
-    const foe = b.mode === 'throw' || b.body ? null : fight.foes.find(f => f.open && (touchesArm(at, f) || me.tool === 'dagger' && bladeOnArm(at, bladeAngle(mix(b.was, b.p, i / n)), f))) ?? fight.foes.find(f => cuts(f) || dist(at, foeHead(f)) < FIST_R + HEAD_R * f.size);
+    const at = lerp(b.at, now, i / n), foe = b.mode === 'throw' || b.body ? null : fight.foes.find(f => f.open && touchesArm(at, f)) ?? fight.foes.find(f => dist(at, foeHead(f)) < FIST_R + HEAD_R * f.size);   // 던지거나 집는 손은 아무도 때리지 않습니다
     if (!foe) continue;
     Object.assign(b, { done: true, far: mix(b.was, b.p, i / n) });
-    b.big ? knockBack(foe, me.angle) : land(foe, me.angle, me.tool === 'dagger' && 'stab');
+    b.big ? knockBack(foe, me.angle) : land(foe, me.angle);
     return;
   }
   b.at = now;
@@ -187,12 +186,9 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
 }
 /* 맞은 적은 걷거나 쉬거나 당기거나 거두던 중이거나 모두 비틀거리고, 그동안 또 맞으면 더 비틀거립니다. 이미 뻗은 공격만 끊기지 않습니다.
    한 명을 계속 때려 묶어 둘 수 있지만, 그동안 다른 적은 막지 못합니다. */
-function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 것('stab', 'thrown', 'shot'). 던진 칼과 총은 버티는 수와 상관없이 끝내고, 찌르기는 이번에 죽을 적만 끝냅니다
-  const me = fight.me, at = headOf(foe);
+function land(foe, angle, cut = null) {       // cut은 던진 무기나 총에 맞은 것('thrown', 'shot')
+  const at = headOf(foe);
   fumble(foe);                                // 줍던 무기는 놓칩니다
-  if (cut === 'stab') { gash(foe, angle, SWING.slice.push); return; }   // 칼은 찌르지 않고 긋습니다
-  if (cut === 'stab' && foe.down) { cut = 'shot'; splashAt(at, angle, 14); sound.stab(); }   // 누운 적은 그 자리에서 찔러 끝냅니다
-  if (cut === 'stab') { gut(foe, angle); return; }
   foe.hp = cut === 'shot' ? foe.hp - GUN_HURT : cut ? 0 : foe.hp - 1;   // 총은 둘 깎고(두 발에 쓰러짐), 던진 무기는 끝냅니다
   foe.flash = 0.12;
   if (foe.act?.phase !== 'out' && !foe.pinned) {   // 주먹(잽)은 밀어내지 않고 그 자리에서 움찔하게 합니다. 붙잡힌 적은 뻗은 팔 그대로입니다
@@ -204,14 +200,14 @@ function land(foe, angle, cut = null) {       // cut은 칼이나 총에 맞은 
   if (foe.hp > 0) { foe.open = 0; return; }   // 맞으면 팔을 거두어, 파란 팔이 꺼집니다
   drop(foe, cut, angle);
 }
-/* 파란 팔에 F: 상대가 든 것으로 정해집니다. 맨손인 적은 업어치고(toss, 즉사), 무기 든 적은 무엇을 들었든 같은 동작으로 뺏습니다(snatch). 뺏기는 적을 깎지도 넘어뜨리지도 않습니다.
-   클릭 반격(밀어내며 치기, 손목 찢기, 칼리 막대기, 손목 베기, 깡깡 때리기)은 뺐습니다. 그 동작들(brush, sever, kali, duel의 kote, whip)은 아직 코드에 남아 있지만 부르는 곳이 없습니다. */
+/* 무기 든 적의 파란 팔에 F(swayHit가 부릅니다): 무엇을 들었든 같은 동작으로 뺏고, 소총만 개머리판으로 쳐내며 뺏습니다(flow.js). 뺏기는 적을 깎지도 넘어뜨리지도 않습니다.
+   맨손인 적의 파란 팔에는 F가 듣지 않습니다. 메치기(toss)는 스페이스로 붙잡은 뒤 스페이스입니다(pinToss). */
 function counter(foe) {
-  if (armed(foe)) flowInto(foe, foe.def.tool === 'rifle' ? 'wrest' : 'snatch');   // 칼이든 총이든 같은 뺏기입니다. 넘어뜨리지 않고, 뺏긴 적은 잠깐 허탈해합니다   // 맨손인 적의 메치기(toss)는 이제 스페이스로 붙잡은 뒤 스페이스입니다(pinToss)
+  if (armed(foe)) flowInto(foe, foe.def.tool === 'rifle' ? 'wrest' : 'snatch');
 }
-/* 업어치기(맨손인 적에게 F): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
-   버티는 수와 상관없이 끝납니다. 쥐던 무기는 옆에 내려놓고 맨손으로 메칩니다. F는 언제나 적이 든 것으로 바꾸는 것이라, 맨손인 적에게 쓰면 나도 맨손이 됩니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
-   무적이 아닙니다. 그동안 발이 묶이는데 다른 적은 평소처럼 덤벼서, 여유가 있을 때 쓰는 기술입니다. 급할 때는 붙들어 끝내는 QQ가 낫습니다. 맞아도 끝까지 메치고, 쓰러지면 놓칩니다(loseGrip). */
+/* 업어치기(붙잡은 맨손인 적에게 스페이스, pinToss): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
+   버티는 수와 상관없이 끝납니다. 쥐던 무기는 옆에 내려놓고 맨손으로 메칩니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
+   무적이 아닙니다. 그동안 발이 묶이는데 다른 적은 평소처럼 덤빕니다. 맞아도 끝까지 메치고, 쓰러지면 놓칩니다(loseGrip). */
 const TOSS = { pull: 0.13, flip: 0.27, hold: 0.14, near: 30, far: 116 };   // 세 토막의 시간, 끌어당긴 거리, 떨어지는 거리
 function toss(foe) {
   const me = fight.me, turn = aimAt(me, foe);
@@ -270,7 +266,7 @@ function flipped(turn, grip) {
   const long = Math.sin(turn * TAU), lie = Math.min(1, turn / 0.2), { torso, head, arms, legs } = blend(STAND, LAID, lie), held = [[10, grip * 11], [25, grip * 8]], k = mix(1, long, lie), shrink = ([x, y]) => [x * k, y];
   return { torso: torso.map(x => x * k), head: shrink(head), arms: arms.map((a, i) => (i === (grip > 0 ? 1 : 0) ? held : a).map(shrink)), legs: legs.map(a => a.map(shrink)) };
 }
-// 때리는 도중에 누른 것은 끝나자마자 나갑니다. queued는 주먹이면 true, 발이면 'kick', E면 'hand', F면 'rob'(뺏기)이나 'pick'(줍기)이나 'lay'(내려놓기)
+// 때리는 도중에 누른 것은 끝나자마자 나갑니다. queued는 클릭이면 true, Q면 'kick', E면 'hand', 스페이스면 'hug', F면 'rob'(뺏기)이나 'pick'(줍기)이나 'lay'(내려놓기)
 function next() {
   const { me } = fight, { queued } = me;
   me.queued = false;

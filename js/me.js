@@ -91,7 +91,11 @@ function moveMe(dt) {
   if (woundOn(me, dt)) return;
   if (me.blow) strikeOn(dt);
   if (me.raise && (me.raise.t += dt) >= RAISE) me.raise = null;
-  if (me.shot && (me.shot.t += dt) >= shotGap()) { me.shot = null; if (me.tool === 'rifle' && pointer.down && !me.queued) me.queued = true; if (me.queued === true && !acting() && !holding()) next(); }
+  if (me.shot && (me.shot.t += dt) >= shotGap()) {   // 다음 발을 쏠 수 있습니다
+    me.shot = null;
+    if (me.tool === 'rifle' && pointer.down && !me.queued) me.queued = true;   // 소총은 누르고 있으면 이어서 쏩니다
+    if (me.queued === true && !acting() && !holding()) next();
+  }
   if (me.dump) dumpOn(dt);
   if (me.kick) kickOn(dt);
   const side = me.shield?.lock?.side ?? 1;
@@ -131,7 +135,7 @@ function moveMe(dt) {
 }
 const acting = () => { const { me } = fight; return !!(me.blow || me.hurl || me.pitch || me.kick || me.swing); };   // 손발을 뻗거나 거두는 동안
 /* 카운터: 빗나간 공격을 거두는 적의 팔이 잠깐 파래집니다(ripen). 그때 누르면 반격이 나갑니다.
-   파란 팔이 있으면 Q와 E와 F는 늘 내 머리에서 가장 가까운 파란 손을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 적이 끌려오고, 나는 제자리에 있습니다(haul). */
+   파란 팔이 있으면 Q와 F는 늘 내 머리에서 가장 가까운 파란 손을 노리고, 빗나가지 않습니다(blueNear, swayStrike). 팔이 닿지 않으면 그만큼 적이 끌려오고, 나는 제자리에 있습니다(haul). */
 /* 내 팔이 닿는 곳(reachR): 가슴을 중심으로, 다 뻗은 주먹의 바깥 끝이 그리는 원입니다. 잽과 반격이 같은 팔을 뻗으므로 거리도 하나입니다.
    그 원에 적의 머리가 닿으면 잽이 맞고, 나를 때린 주먹(무기를 쥔 손)이 닿으면 반격할 수 있습니다. gapTo는 내 가슴에서 그 주먹의 가까운 끝까지입니다.
    옆으로 비키면 주먹이 곁에 남아 있지만, 뒤로 물러나면 거두는 주먹이 곧 멀어집니다. */
@@ -153,13 +157,12 @@ function letLoose() {                         // 반격은 다 뻗은 손발을 
   if (me.swing?.p >= 1) me.swing = null;
   me.hurl = null;
 }
-function swayStrike(foe, take = false) {      // 파란 팔에 손을 뻗습니다. 닿으면 counter가 이어질 동작을 고릅니다. take면 F입니다
+function swayStrike(foe) {                    // F: 무기 든 적의 파란 팔에 손을 뻗습니다. 닿으면 뺏습니다(swayHit, counter)
   const { me } = fight;
   keepOpen();
   me.angle = aimAt(me, foe);
-  if (me.tool === 'katana' && !take) { duel(foe); return; }
   me.hand = me.tool ? -1 : -me.hand;        // 무기를 쥐었으면 빈손을 뻗습니다
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', take, foe, at: myFist(0) };
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', foe, at: myFist(0) };
   sound.slip();
 }
 function haul(foe, gap) {                     // 반격할 때 나는 제자리에 서 있고, 닿지 않는 만큼 적이 끌려옵니다. 둘이 함께 움직이면 누가 무엇을 하는지 흐려집니다
@@ -168,20 +171,19 @@ function haul(foe, gap) {                     // 반격할 때 나는 제자리�
   stopAt(foe, was, me, gapOf(foe));
   fence(foe);
 }
-function swayHit(b) {                         // 노린 팔을 쫓아갑니다(sway, snatch). 팔이 닿을 거리면 반드시 닿습니다
+function swayHit(b) {                         // 노린 팔을 쫓아갑니다. 팔이 닿을 거리면 반드시 닿습니다
   const { me } = fight, { foe } = b, { hand } = armsOf(foe)[foe.openHand], n = 12;
   if (!fight.foes.includes(foe) || foe.down || !foe.open) { b.done = b.back = true; return; }   // 그사이 맞았거나 그 적이 쓰러졌으면 헛손질입니다
   foe.open = Math.max(foe.open, 0.1);
   me.angle = aimAt(me, foe);
   const chest = chestOf(me), gap = dist(chest, hand) - handR(foe) - reachR() + 2;
-  if (gap > 0 && (b.mode === 'sway' || b.hug)) {   // 스페이스로 잡을 때도 끌어당깁니다        // 팔이 닿을 때까지 끌어당깁니다. 누군가에 막혀도 잠깐 뒤에는 닿은 것으로 칩니다. 팔 꺾기(snatch)는 끌어당기지 않아 적의 머리가 그 자리에 있습니다
+  if (gap > 0) {                              // 팔이 닿을 때까지 끌어당깁니다. 누군가에 막혀도 잠깐 뒤에는 닿은 것으로 칩니다
     haul(foe, gap);
     if (gap > 15 && (b.steps = (b.steps ?? 0) + 1) < 14) return;
   }
   if (b.p < 1 && !Array.from({ length: n + 1 }, (_, i) => myFist(mix(b.was, b.p, i / n))).some(at => touchesArm(at, foe))) return;
   Object.assign(b, { done: true, far: b.p });
-  if (b.mode === 'sway') { counter(foe); return; }
-  seize(foe, true);
+  counter(foe);
 }
 const COUNTER = { time: 0.6 };                // 재장전하는 적의 팔이 파란 가장 짧은 시간
 function openUp(foe) {
@@ -194,9 +196,9 @@ function openUp(foe) {
 const reloading = foe => !foe.act && shooter(foe) && foe.clip <= 0;
 const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   // 방금 다 뻗은 공격. hand는 때린 손
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
-  const { me } = fight, { act, after } = foe, far = gapTo(foe), loading = false;   // 재장전하는 팔은 굽어 있어 열리지 않습니다
+  const { me } = fight, { act, after } = foe, far = gapTo(foe);
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug || foe.wrist || foe.bereft) return [false, '비틀거리거나 붙들림'];
-  if (shooter(foe)) {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
+  if (shooter(foe)) {                         // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
     if (act?.phase === 'out') return [false, '쏘는 중'];
     if (fight.lost || me.shield || me.pin || holding()) return [false, '내 손이 바쁨'];
     if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
@@ -205,10 +207,8 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
   if (act?.phase === 'wind') return [false, '당기는 중'];
   if (act?.phase === 'out') return [false, '뻗는 중'];
   if (foe.left) return [false, '원 밖으로 나가서 끝남'];
-  if (!loading) {
-    if (!after) return [false, '공격 전'];
-    if (after.opened !== undefined || after.t >= RULES.gape) return [false, '반격 시간 지남'];
-  }
+  if (!after) return [false, '공격 전'];
+  if (after.opened !== undefined || after.t >= RULES.gape) return [false, '반격 시간 지남'];
   if (fight.lost || me.shield || me.pin || holding()) return [false, '내 손이 바쁨'];
   if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
   return [true, '반격 가능'];
@@ -223,7 +223,7 @@ function ripen(foe, dt) {
   if (foe.left && foe.left !== now) foe.left = null;   // 다음 공격이나 재장전에서는 다시 열립니다
   if (foe.open && now && gapTo(foe) >= 0 && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
   if (!ripeness(foe)[0]) return;
-  if (load || shooter(foe)) { if (!foe.open) openUp(foe); Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }   // 총 든 적은 닿아 있는 동안 계속 파랗고, 벗어나면 곧 꺼집니다
+  if (shooter(foe)) { if (!foe.open) openUp(foe); Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }   // 총 든 적은 닿아 있는 동안 계속 파랗고, 벗어나면 곧 꺼집니다
   openUp(foe);
   Object.assign(foe, { open: Math.max(0.02, RULES.gape - after.t), openHand: after.hand });
   after.opened = after.shut = after.t;        // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
@@ -238,7 +238,7 @@ function slantOf(foe) {                       // 적이 쥔 무기의 그려진 
   if (p?.foe === foe && p.lock && p.slant !== undefined && foe.hand === p.hand) return turnTo(p.slant, foe.angle + p.hand * 1.9, Ease.cubicOut(Math.min(1, p.t / SHIELD.pull)));   // 팔꺾기 모양으로 붙잡힌 손의 무기는 바깥쪽을 봅니다
   if (fight.me.duel?.foe === foe) return fight.me.duel.slant;
   const w = fight.me.flow;
-  if (w?.foe === foe && !w.done && (w.kind === 'snatch' || w.kind === 'wrest' || w.kind === 'crack')) return flowPose(w).angle;
+  if (w?.foe === foe && !w.done && w.kind !== 'kali') return flowPose(w).angle;   // 칼리는 첫 대에 무기를 쳐 떨어뜨립니다
   if (foe.act?.got) return turnTo(foe.act.item.angle, weaponOf(foe).angle, scoopK(foe.act));   // 막 집은 무기
   return foe.stun ? foe.angle + 0.8 : weaponOf(foe).angle;
 }
