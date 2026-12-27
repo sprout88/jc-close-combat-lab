@@ -71,7 +71,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   if (o.tool === 'katana') { const { at, angle } = swordRest(), k = Math.max(o.sheath ?? 0, encased(o)), grip = polar(at, angle, -11), mouth = polar(hipOf(o).at, hipOf(o).angle, 16); hands[1] = lift(1, at); hands[-1] = lift(-1, lerp(grip, mouth, k)); }
   if (o.tool === 'bat') { const { at, left } = restOf('bat'); hands[1] = lift(1, at); hands[-1] = lift(-1, left); }
   if (gunTool(o.tool)) {                // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
-    const { at, angle, up } = gripOf(o, chest), rifle = o.tool === 'rifle', to = rifle ? beside(at, angle, RIFLE.fore, -RIFLE.foreSide) : cupAt(at, angle, 1), p = rifle ? 1 : Math.min(1, up);   // 소총은 빈손이 늘 총열 덮개를 받칩니다
+    const { at, angle, up } = gripOf(o, chest), rifle = o.tool === 'rifle', to = rifle ? beside(at, angle, emptySide(o) ? RIFLE.outFore : RIFLE.fore, -RIFLE.foreSide) : cupAt(at, angle, 1), p = rifle ? 1 : Math.min(1, up);   // 소총은 빈손이 늘 총열 덮개를 받칩니다
     hands[1] = lift(1, at);
     hands[-1] = lift(-1, lerp(hands[-1], to, p * (rifle && o.dump?.t > DUMP.coil ? 0.2 + 0.8 * span(o.dump.t, DUMP_SWAP, DUMP_END) : 1)));   // 소총을 휙 돌릴 때는 앞손을 잠깐 놓았다가 다시 쥡니다
   }
@@ -181,7 +181,8 @@ function gripOf(o, chest = chestOf(o)) {
   if (o.shield?.how === pummel) { const { at, angle } = pummelPose(o.shield.snap), from = shieldGun(), k = Math.min(1, o.shield.snap / PUMMEL.start); return { up: 1, at: lerp(from.at, at, k), angle: turnTo(from.angle, angle, k) }; }
   if (o.shield) { const { at, angle } = o.shield.lock ? lockGun() : shieldGun(), jolt = o.shot ? kickOf(o.shot.t) : 0; return { up: 1, at: polar(at, angle, (o.shield.lock ? -14 : -20) * jolt), angle: angle + (o.shot?.tilt ?? 0) * jolt }; }      // 내가 총을 쥔 손의 자리와 총의 방향. up은 허리(0)에서 겨눈 자리(1)까지 들어 올린 정도
   const up = o.raise ? Ease.backOut(o.raise.t / RAISE) : 1, jolt = o.shot ? kickOf(o.shot.t) : 0, sway = Math.sin(o.step) * o.gait * 2.5;
-  if (o.tool === 'rifle') return { up, at: beside(chest, o.angle, mix(4, RIFLE.hold, up) - RIFLE.kick * jolt, mix(20, RIFLE.aside, up) + sway), angle: o.angle + 0.9 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * 0.5 * jolt };   // 소총은 개머리를 어깨에 붙여 덜 튑니다
+  const out = o.tool === 'rifle' && emptySide(o) ? RIFLE.out * (o.dump ? Ease.cubicOut(span(o.dump.t, DUMP_SWAP, DUMP_END)) : 1) : 0;   // 눕혀 든 빈 소총은 몸에 파고들지 않게 바깥으로 비켜 듭니다
+  if (o.tool === 'rifle') return { up, at: beside(chest, o.angle, mix(4, RIFLE.hold, up) - RIFLE.kick * jolt, mix(20, RIFLE.aside, up) + sway + out), angle: o.angle + 0.9 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * 0.5 * jolt };   // 소총은 개머리를 어깨에 붙여 덜 튑니다
   return { up, at: beside(chest, o.angle, mix(8, GUN.hold, up) - 20 * jolt, mix(26, 0, up) + sway), angle: o.angle + 1.5 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * jolt };
 }
 // 권총의 슬라이드: 쏘는 순간 확 밀리고, 눈에 보이도록 실제보다 늦게 돌아옵니다. 다음 발(GUN.gap) 전에는 다 닫힙니다. 마지막 총탄을 쏘면 밀린 채로 멈춥니다
