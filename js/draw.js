@@ -7,7 +7,7 @@ const guardAt = (o, side, chest) => beside(chest, o.angle, o.stun ? 24 : 32, sid
 function handsOf(o, chest) {
   const hands = handsBare(o, chest);
   const pin = fight.me.pin;
-  if (pin && o === pin.foe) { const { hand } = pin, at = hands[hand], s = pinShake(pin); hands[hand] = vec(at.x + s.x, at.y + s.y); }   // 붙잡힌 팔만 팔꺾기 때처럼 부들부들 떱니다. 몸은 그대로입니다
+  if (pin && o === pin.foe) { const { hand, grip, t } = pin, s = pinShake(pin), at = lerp(grip, beside(chestOf(o), o.angle, 40, hand * 28), Ease.cubicOut(Math.min(1, t / SHIELD.pull))); hands[hand] = vec(at.x + s.x, at.y + s.y); }   // 붙잡힌 손목은 팔꺾기처럼 비틀려 제 가슴 앞 옆에 오고, 그 팔만 떱니다   // 붙잡힌 팔만 팔꺾기 때처럼 부들부들 떱니다. 몸은 그대로입니다
   if (o === fight.me && o.pin) { const { side, t } = o.pin; hands[side] = lerp(hands[side], pinHold(o.pin), Ease.expoOut(Math.min(1, t / PIN.grab))); if (o.pin.trade) pinReach(o.pin, hands); }   // 붙잡는 손은 확 뻗어 적의 손에 붙고, 그 뒤로는 붙어 있습니다
   return hands;
 }
