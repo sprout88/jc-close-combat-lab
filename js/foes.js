@@ -207,10 +207,33 @@ function reloadOn(foe, dt, to) {
   if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
 }
 const loaded = () => cheating('endless') || fight.me.rounds > 0;
+/* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 빈손 쪽으로 살짝 눕히고, 빈손이 탄창 쪽으로 가서(reach) 탄창을 옆으로 탁 쳐 날립니다(flick).
+   새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다 */
+const DUMP = { wait: 0.12, flick: 0.16, end: 0.5, cant: 0.4 };
+const magWell = tool => tool === 'rifle' ? 11 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
+function dumpOn(dt) {
+  const { me } = fight, d = me.dump;
+  if (!gunTool(me.tool) || loaded()) { me.dump = null; return; }
+  d.t += dt;
+  if (!d.out && d.t >= DUMP.flick) {
+    d.out = true;
+    const { at, angle } = gripOf(me);
+    magAt(beside(at, angle, magWell(me.tool), -3), angle - TAU / 4 - 0.25, me.tool);   // 빈손 쪽으로, 조금 뒤로
+    sound.shed();
+  }
+  if (d.t >= DUMP.end) me.dump = null;
+}
+const dumpCant = o => o.dump?.t > 0 ? Math.sin(Math.PI * span(o.dump.t, 0, DUMP.end)) : 0;   // 탄창을 털어 내느라 총을 눕힌 정도
+function dumpHand(o, at, angle, rest) {       // 탄창을 쳐 날리는 빈손: 탄창으로 갔다가, 옆으로 쳐 내고, 제자리로 돌아옵니다
+  const { t } = o.dump, well = beside(at, angle, magWell(o.tool), -2), out = beside(at, angle, magWell(o.tool) - 6, -36);
+  const p = Ease.cubicOut(span(t, 0, DUMP.flick)), q = Ease.expoOut(span(t, DUMP.flick - 0.02, DUMP.flick + 0.06)), back = Ease.cubicInOut(span(t, DUMP.flick + 0.1, DUMP.end));
+  return lerp(lerp(lerp(rest, well, p), out, q), rest, back);
+}
 function spendShot() {                         // 한 발을 쓰고, 총이 튀기 시작합니다
   if (!cheating('endless')) fight.me.rounds--;
   Object.assign(fight.me, { shot: { t: 0, tilt: tiltNow() }, raise: null });
   if (fight.me.tool === 'rifle') { const { at, angle } = gripOf(fight.me); rifleBlast(at, angle); }
+  if (!loaded()) fight.me.dump = { t: -DUMP.wait, out: false };   // 마지막 발을 쏘면 빈 탄창을 옆으로 튕겨 버립니다
 }
 function shoot() {
   const me = fight.me;

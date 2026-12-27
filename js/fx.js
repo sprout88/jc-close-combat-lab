@@ -1,7 +1,7 @@
 // 효과: 불꽃과 먹물. 화면을 흔들거나 시간을 늦추지 않습니다
 
-const fx = { sparks: [], drops: [], stains: [], trails: [], shells: [], smoke: [] };   // shells는 재장전하며 떨어진 빈 탄피, trails는 총알이 지나간 자국, drops는 튀는 먹물, stains는 바닥에 떨어진 자국
-function clearFx() { Object.assign(fx, { sparks: [], drops: [], stains: [], trails: [], shells: [], smoke: [] }); }
+const fx = { sparks: [], drops: [], stains: [], trails: [], shells: [], smoke: [], mags: [] };   // shells는 재장전하며 떨어진 빈 탄피, trails는 총알이 지나간 자국, drops는 튀는 먹물, stains는 바닥에 떨어진 자국
+function clearFx() { Object.assign(fx, { sparks: [], drops: [], stains: [], trails: [], shells: [], smoke: [], mags: [] }); }
 const TRAIL = 0.13;                           // 자국이 남는 시간
 function trailAt(a, b, color) { fx.trails.push({ a, b, color, age: 0 }); breakAlong(a, b); }   // 총알이 지나간 길의 배경 소품은 부서집니다
 
@@ -45,6 +45,27 @@ function drawSmoke() {
   }
   ctx.globalAlpha = 1;
 }
+/* 빈 탄창: 옆으로 튕겨 나가 빙글 돌며 한 번 튀고 바닥에 남습니다. 보이기만 합니다. 소총의 탄창은 더 크고 살짝 휘었습니다 */
+const MAG = { pistol: [11, 4.5], rifle: [17, 6.5] };
+function magAt(at, angle, tool) {
+  fx.mags.push({ a: at, b: polar(at, angle + (Math.random() - 0.5) * 0.5, 46 + Math.random() * 20), turn: angle + TAU / 4, spin: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 5), age: 0, life: 0.55, tool, rang: false });
+  if (fx.mags.length > 30) fx.mags.shift();
+}
+function drawMags() {
+  for (const { a, b, turn, spin, age, life, tool } of fx.mags) {
+    const t = Math.min(1, age / life), p = Ease.quadOut(t), up = 1 + (t < 0.6 ? 0.6 * (1 - (t / 0.6) ** 2) : 0.18 * Math.sin(Math.PI * (t - 0.6) / 0.4)), [long, wide] = MAG[tool] ?? MAG.pistol, mag = new Path2D();
+    ctx.save();
+    ctx.translate(mix(a.x, b.x, p), mix(a.y, b.y, p));
+    ctx.rotate(turn + spin * p);
+    ctx.scale(up, up);
+    if (tool === 'rifle') { mag.moveTo(-long / 2, -wide / 2); mag.quadraticCurveTo(0, -wide / 2 - 2, long / 2, -wide / 2 - 0.5); mag.lineTo(long / 2, wide / 2 + 0.5); mag.quadraticCurveTo(0, wide / 2 - 2, -long / 2, wide / 2); mag.closePath(); }
+    else mag.rect(-long / 2, -wide / 2, long, wide);
+    paint(ctx, mag, COLOR.ink, 2);
+    ctx.fillStyle = pen.paper;
+    ctx.fillRect(long / 2 - 3, -wide / 2 + 1.2, 1.4, wide - 2.4);   // 탄창 바닥판의 홈
+    ctx.restore();
+  }
+}
 const SHELL = { long: 9, wide: 4.2 };
 function drawShells() {                       // 떨어지며 한 번 튀어 오릅니다. 떠 있을 때는 조금 크게 보입니다
   for (const { a, b, turn, spin, age, life } of fx.shells) {
@@ -60,6 +81,7 @@ function drawShells() {                       // 떨어지며 한 번 튀어 오
   }
 }
 function runFx(dt) {
+  for (const o of fx.mags) { o.age += dt; if (!o.rang && o.age > o.life * 0.6) { o.rang = true; sound.click(); } }
   for (const o of fx.shells) { o.age += dt; if (!o.rang && o.age > o.life * 0.55) { o.rang = true; sound.shell(); } }
   for (const o of fx.trails) o.age += dt;
   fx.trails = fx.trails.filter(o => o.age < TRAIL);

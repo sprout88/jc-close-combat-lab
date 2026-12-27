@@ -92,6 +92,7 @@ function moveMe(dt) {
   if (me.blow) strikeOn(dt);
   if (me.raise && (me.raise.t += dt) >= RAISE) me.raise = null;
   if (me.shot && (me.shot.t += dt) >= shotGap()) { me.shot = null; if (me.tool === 'rifle' && pointer.down && !me.queued) me.queued = true; if (me.queued === true && !acting() && !holding()) next(); }
+  if (me.dump) dumpOn(dt);
   if (me.kick) kickOn(dt);
   const side = me.shield?.lock?.side ?? 1;
   me.wield = Math.abs(side - (me.wield ?? 1)) < 0.03 ? side : mix(me.wield ?? 1, side, easeTo(dt, 22));   // 칼이 있는 손(1 오른손, -1 왼손). 옮겨 쥐는 동안에는 두 손 사이에 있습니다
