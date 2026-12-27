@@ -876,7 +876,6 @@ function drawFight() {
   const club = me.whip || me.flow?.kind === 'kali' || me.shield?.how === pummel, over = club || me.pitch;           // 휘두르는 총은 맞는 머리 위로, 치켜든 총은 내 머리 위로 보입니다
   if (up && !over) drawArms(me);
   foes.forEach(drawHead);
-  foes.forEach(rifleOver);
   if (up && club) drawArms(me);
   if (me.grab && !me.grab.toss.down) {        // 넘어가는 몸은 적들의 위를 지나가고, 메친 뒤에는 바닥에 있습니다
     const { x, y, size } = me.grab;
@@ -887,7 +886,6 @@ function drawFight() {
     for (const hand of Object.values(gripHands(chestOf(me)))) drawFist(hand, COLOR.orange);   // 움켜쥔 손은 적의 몸 위로 보입니다
   }
   if (up) drawHead(me);
-  if (up) rifleOver(me);
   if (up && me.pitch) drawArms(me);
   drawWalls();
   if (RULES.debug && play.dev) drawJudge();
