@@ -151,8 +151,8 @@ function slideOf(o) {
   if (o.clip <= 0) { const k = o.reload / def.reload; return k > LOAD.home ? 1 - clamp((k - LOAD.home) / 0.02, 0, 1) : t !== null ? Math.min(1, t / 0.03) : 1; }   // 다 쏘면 밀린 채로 멈췄다가, 재장전이 끝날 때 닫힙니다
   return t === null ? 0 : (def.tool === 'rifle' ? boltAt : slideAt)(t);
 }
-function rackOf(o) {                          // 소총의 장전 손잡이를 당긴 정도. 뺏은 뒤 당겼다 놓고, 적은 재장전할 때 탄창을 끼운 뒤 당겼다 놓습니다
-  if (o === fight.me) { const w = o.flow; return w?.kind === 'snatch' && w.done ? snatchRack(w) : 0; }
+function rackOf(o) {                          // 소총의 장전 손잡이를 당긴 정도. 적은 재장전할 때 탄창을 끼운 뒤 당겼다 놓습니다. 소총은 늘 비틀어 뺏으므로(wrest) 나는 당기지 않습니다
+  if (o === fight.me) return 0;
   if (!(o.reload > 0)) return 0;
   const k = o.reload / o.def.reload;
   return k < LOAD.home - 0.01 ? Ease.quadOut(span(k, LOAD.rack - 0.06, LOAD.home - 0.01)) : 1 - span(k, LOAD.home - 0.01, LOAD.home + 0.01);
@@ -786,43 +786,48 @@ function drawSight({ x, y }) {
   paint(ctx, disc(x, y, dot), loaded() ? COLOR.orange : COLOR.grey, 2);
 }
 /* ───────── 상태 띠와 도구 ───────── */
-/* 지금 쓸 수 있는 조작. 쥔 무기와 붙잡은 적, 가까운 기회에 따라 바뀝니다. [이름, 상태]에서 상태는 'hot'이면 지금만 되는 기회(파랑), 'off'면 지금은 안 되는 것(흐림) */
-const MOVES = ['클릭', 'Q', 'E', 'F'];
+/* 지금 쓸 수 있는 조작. 쥔 무기와 붙잡은 적, 가까운 기회에 따라 바뀝니다. [이름, 상태]에서 상태는 'hot'이면 지금만 되는 기회(파랑), 'off'면 지금은 안 되는 것(흐림).
+   누르고 있는 키는 파랗게 켜집니다(pressing) */
+const MOVES = ['클릭', 'Q', 'E', 'F', '스페이스'];   // 차례는 KEY_ROWS와 같습니다
 const lootName = item => ({ dagger: '단검', pistol: '총', rifle: '소총', katana: spent(item) ? '부러진 일본도' : '일본도', bat: '몽둥이' }[kindOf(item)]);
 const withName = name => { const c = name.charCodeAt(name.length - 1) - 0xAC00, end = c >= 0 && c < 11172 ? c % 28 : 0; return name + (end && end !== 8 ? '으로' : '로'); };   // 받침이 있으면(ㄹ 빼고) '으로': '총으로', '단검으로', '일본도로'
 const NONE = ['—', 'off'];
 const MAIMS = { dagger: '손목 긋기', katana: '손목 베기', bat: '손목 치기', pistol: '손목 치기', rifle: '손목 치기' };   // 파란 팔에 Q의 이름
-function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때. F는 상대가 든 것에 따라 다릅니다
-  const loot = armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
-  return [plainMoves()[0], [MAIMS[fight.me.tool] ?? '팔 부러뜨리기', 'hot'],   // 클릭은 파란 팔이 있어도 그냥 때리기입니다
-    plainMoves()[2], [!loot ? '업어치기' : `${loot} 뺏기`, 'hot']];
+const THROWS = { dagger: '단검 던지기', pistol: '총 던지기', rifle: '소총 던지기', bat: '몽둥이 던지기', katana: '일본도 던지기' };
+const throwMove = () => fight.me.tool ? [THROWS[fight.me.tool]] : NONE;   // E. 맨손이면 아무것도 하지 않습니다
+const lootOf = foe => armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });
+function hitMove() {                          // 클릭
+  const { tool } = fight.me;
+  if (gunTool(tool)) return loaded() ? [tool === 'rifle' ? '연사' : '쏘기'] : ['빈 총', 'off'];
+  return [{ dagger: '찌르기', katana: '내려치기', bat: '휘두르기' }[tool] ?? '때리기'];
 }
-function plainMoves() {
-  const { me } = fight, { tool } = me, item = stuckKnife(), loot = item && lootName(item);
-  const hit = {
-    dagger: () => ['긋기'],
-    katana: () => ['내려치기'],
-    bat: () => ['크게 휘두르기'],
-    pistol: () => loaded() ? ['쏘기'] : ['빈 총', 'off'],
-    rifle: () => loaded() ? ['쏘기 (누르고 있으면 연사)'] : ['빈 총', 'off'],
-  }[tool]?.() ?? ['때리기'];
-  const foot = !tool ? '차서 쫓기' : gunTool(tool) ? '후려쳐 쫓기' : '휘저어 쫓기';
-  const hand = tool ? [{ pistol: '총 던지기', rifle: '소총 던지기', bat: '몽둥이 던지기', katana: '일본도 던지기' }[tool] ?? '단검 던지기'] : NONE;   // 맨손의 E는 아무것도 하지 않습니다. 붙잡기는 Q로 팔을 꺾은 뒤 E입니다
+function plainMoves() {                       // 가까이 파란 팔이 없을 때
+  const { tool } = fight.me, item = stuckKnife(), loot = item && lootName(item);
   const grab = item ? [tool ? `${withName(loot)} 바꾸기` : `${loot} 줍기`, 'hot'] : tool ? ['내려놓기'] : ['줍기', 'off'];
-  return [hit, [foot], hand, grab];
+  return [hitMove(), NONE, throwMove(), grab, ['붙잡기', 'off']];
+}
+function blueMoves(foe) {                     // 파란 팔이 가까이 있을 때. F는 무기 든 적에게만 듣습니다
+  const loot = lootOf(foe);
+  return [hitMove(), [MAIMS[fight.me.tool] ?? '팔꿈치 꺾기', 'hot'], throwMove(), loot ? [`${loot} 뺏기`, 'hot'] : NONE, ['팔 붙잡기', 'hot']];
+}
+function pinMoves({ foe }) {                  // 팔을 붙잡고 있을 때
+  const { tool } = fight.me, loot = lootOf(foe);
+  const trade = loot ? [tool ? `${withName(loot)} 맞바꾸기` : `${loot} 뺏기`, 'hot'] : tool ? ['무기 쥐여 주기'] : NONE;
+  return [hitMove(), ['팔꿈치 꺾기', 'hot'], throwMove(), trade, ['업어치기', 'hot']];
 }
 function movesNow() {
   const { me } = fight;
-  if (fight.lost) return [['다시 하기'], NONE, NONE, NONE];
+  if (fight.lost) return [['다시 하기'], NONE, NONE, NONE, NONE];
+  if (me.pin) return pinMoves(me.pin);
   const near = blueNear();
   return near ? blueMoves(near) : plainMoves();
 }
 $('moves').replaceChildren(...MOVES.map(key => { const row = document.createElement('div'), chip = document.createElement('kbd'), name = document.createElement('span'); chip.textContent = key; row.append(chip, name); return row; }));
 function showMoves() {
   movesNow().forEach(([name, state = ''], i) => {
-    const row = $('moves').children[i];
+    const row = $('moves').children[i], cls = pressing(KEY_ROWS[i]) ? `${state} press`.trim() : state;
     put(row.lastChild, name);
-    if (row.className !== state) row.className = state;
+    if (row.className !== cls) row.className = cls;
   });
 }
 function hud() {
