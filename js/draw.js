@@ -471,7 +471,6 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   ctx.scale(up * tip, up);
   if (stuck) ctx.translate(6, 0);             // 박힌 동안은 자루만 보입니다
   if (o.dump) ctx.scale(1, rollSquash(o));   // 빈 탄창을 버릴 때 총열을 축으로 드릴처럼 돌립니다
-  if (heldAs(o) === 'rifleEmpty') ctx.scale(1, -1);   // 눕혀 든 빈 소총: 조준경이 바깥쪽
   withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0, o.tool === 'rifle' ? rackOf(o) : 0));
   ctx.restore();
   if (o.tool === 'katana' && !o.swing && !o.pitch && encased(o) > 0) drawSheath(o);
