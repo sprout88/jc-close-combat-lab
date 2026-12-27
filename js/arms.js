@@ -141,7 +141,7 @@ function pinToss() {
 function pinTrade() {                         // 붙잡은 채 F: 빈손을 뻗어 붙잡힌 손의 무기와 내 무기를 맞바꿉니다(팔꺾기의 trade와 같은 때)
   const { me } = fight, p = me.pin, { foe } = p;
   if (p.trade || foe.dead || !(armed(foe) ? worth(foe.def.tool, foe.rounds) : !!me.tool)) return;
-  p.trade = { t: 0, done: false };
+  p.trade = { t: 0, done: false, from: p.side };   // from: 맞바꾸기 전에 붙잡고 있던 손
   sound.slip();
 }
 function pinTradeOn(p, dt) {
@@ -149,6 +149,7 @@ function pinTradeOn(p, dt) {
   w.t += dt;
   if (!w.done && w.t >= TRADE.take) {
     w.done = true;
+    p.side = -1;                              // 무기는 늘 오른손에 쥐므로, 붙잡는 것은 왼손이 넘겨받습니다
     const { tool, rounds } = me, { def } = foe, left = foe.rounds ?? 0;
     if (tool) Object.assign(foe, { type: TYPE_OF[tool], def: spent(me) ? STUB : FOES[TYPE_OF[tool]], rounds: counted(tool) ? rounds : undefined, clip: tool === 'pistol' ? Math.min(FOES.gun.clip, rounds) : undefined, reload: 0, level: 0 });
     else Object.assign(foe, bared(foe));
@@ -159,9 +160,15 @@ function pinTradeOn(p, dt) {
   }
   if (w.t >= TRADE.end) p.trade = null;
 }
-function pinReach(p, hands) {                 // 맞바꾸는 동안 빈손이 붙잡힌 손까지 갔다가 돌아옵니다
-  const { t } = p.trade, k = t < TRADE.take ? Ease.cubicOut(t / TRADE.take) : 1 - Ease.cubicInOut(span(t, TRADE.take, TRADE.end));
-  hands[-p.side] = lerp(hands[-p.side], pinAt(p), k);
+function pinReach(p, hands) {                 // 맞바꾸는 동안의 내 손. 무기를 쥐는 오른손이 붙잡힌 손까지 갔다가 새 무기를 쥐고 돌아옵니다
+  const { t, from } = p.trade, me = fight.me, chest = chestOf(me), wrist = pinAt(p), near = polar(chest, aimAt(chest, wrist), Math.min(56, dist(chest, wrist)));   // 팔은 너무 길게 뻗지 않습니다
+  if (t < TRADE.take) {
+    const k = Ease.cubicOut(t / TRADE.take);
+    if (from === -1) hands[1] = lerp(hands[1], near, k);   // 왼손으로 붙잡고 있었으면 오른손이 뻗습니다
+    else hands[-1] = lerp(hands[-1], wrist, k);            // 오른손으로 붙잡고 있었으면 왼손이 와서 붙잡기를 넘겨받습니다
+    return;
+  }
+  hands[1] = lerp(hands[1], from === -1 ? near : wrist, 1 - Ease.cubicInOut(span(t, TRADE.take, TRADE.end)));   // 새 무기를 쥔 오른손이 제자리로 돌아옵니다
 }
 function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p;
