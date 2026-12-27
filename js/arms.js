@@ -20,7 +20,7 @@ const worth = (tool, rounds = 0) => tool !== fight.me.tool || !cheating('endless
 // 지금 F로 집을 수 있는 무기. 쓰러진 적에게 꽂혔거나 바닥에 떨어진 것입니다. 파랗게 보입니다. 빈 총은 맨 나중이고, 무기를 쥐고 있으면 바꿀 것 없는 같은 무기는 빼고 봅니다
 function stuckKnife() {
   const me = fight.me;
-  if (me.shield || fight.lost || holding()) return null;
+  if (me.shield || me.pin || fight.lost || holding()) return null;   // 붙잡고 있는 동안은 주울 수 없어서 파랗게 켜지지도 않습니다
   return looseArms().filter(o => dist(me, o) < STEEL.pull && (!me.tool || worth(kindOf(o), o.rounds))).sort((a, b) => (a.rounds === 0) - (b.rounds === 0) || dist(me, a) - dist(me, b))[0] ?? null;
 }
 function pull(body) {
