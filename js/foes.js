@@ -203,7 +203,9 @@ function rollSquash(o) {                      // 총열을 축으로 돌리는 �
 function dumpOn(dt) {
   const { me } = fight, d = me.dump;
   if (!gunTool(me.tool) || loaded()) { me.dump = null; return; }
+  const was = d.t;
   d.t += dt;
+  if (was < 0 && d.t >= 0) sound.unlatch();   // 비틀기 시작할 때 탄창 멈치를 눌러 딸깍 풉니다
   if (!d.out && d.t >= DUMP_SWAP) {           // 스냅이 가장 빠를 때 탄창이 빠져 날아갑니다
     d.out = true;
     const { at, angle } = gripOf(me);
