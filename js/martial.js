@@ -89,10 +89,9 @@ function artOn(dt) {                          // moveMe가 부릅니다. 기술�
   if (!s.free) foe.flash = Math.max(0, (foe.flash ?? 0) - dt);
   artPlace(s);
   while (s.fired < keys.length && keys[s.fired].t <= s.t) artFx(s, keys[s.fired++]);
-  if (s.free) {                               // 맞혔든 빗나갔든 꽂은 뒤 link초가 지나면 눌러 둔 다음 타격이 나갑니다. 안 누르면 자세를 거두고, keep초 안에 누르면 이어집니다
-    const hitAt = keys.find(k => k.fx === 'hit')?.t ?? 0;
+  if (s.free) {                               // 자세를 다 거두면 눌러 둔 다음 타격이 나갑니다. 안 눌렀으면 keep초 안에 누를 때 이어집니다
     const end = s.t >= keys.at(-1).t;
-    if ((s.queued || s.tech.auto) && (end || !s.tech.tired && s.t >= hitAt + ART_GAME.link)) { const hands = artHands(me); me.art = null; artStrike(hands); return; }   // 묶음의 마지막 대 뒤에는 쉬는 시간이 다 지나야 다음이 나갑니다
+    if ((s.queued || s.tech.auto) && end) { const hands = artHands(me); me.art = null; artStrike(hands); return; }   // 몸과 머리가 제자리로 돌아온 뒤에야 다음 타격이 나갑니다. 클릭만으로 앞으로 밀려 나가지 않습니다
     if (end) { me.art = null; if (me.combo) me.combo.left = ART_GAME.keep; }
     return;
   }
@@ -119,7 +118,7 @@ const ART_GAME = {
   close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
   freeze: 0.4,                                // 맞은 적이 하던 자세로 굳는 시간. 몸도 머리도 밀리지 않아, 이어 치면 계속 닿습니다
-  link: 0.08, keep: 0.6,                      // 꽂은 뒤 다음 타격이 나갈 수 있는 때, 자세를 거둔 뒤에도 이어지는 시간
+  keep: 0.6,                                  // 자세를 거둔 뒤에도 타격 차례(잽, 크로스)가 이어지는 시간
 };
 const artGap = foe => foe ? dist(fight.me, foeHead(foe)) : Infinity;   // 내 몸에서 적의 머리까지. 타격이 닿는지는 머리로 정하니 고를 때도 머리로 잽니다
 const artRange = foe => { const d = artGap(foe); return d < ART_GAME.close ? '팔꿈치' : d < 100 ? '크로스' : '잽'; };   // 거리 시험: 붙으면 팔꿈치, 중간은 크로스, 멀면 잽
