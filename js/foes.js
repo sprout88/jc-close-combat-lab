@@ -209,30 +209,32 @@ function reloadOn(foe, dt, to) {
   if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
 }
 const loaded = () => cheating('endless') || fight.me.rounds > 0;
-/* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 살짝 반대로 비틀었다가(coil), 총열을 축으로 드릴처럼 휙 돌려(snap) 그 힘으로 빈 탄창을 바깥쪽 멀리 튕겨 보냅니다. 그러고는 되돌려 쥡니다(end).
-   새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다. 위에서 보면 돌아가는 총이 납작해졌다가 뒤집힙니다(rollSquash) */
-const DUMP = { wait: 0.12, coil: 0.09, snap: 0.06, end: 0.55, back: 0.35, flick: Math.PI, far: 150 };
+/* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 살짝 반대로 비틀었다가(coil), 총열을 축으로 드릴처럼 휙 돌려(snap) 그 힘으로 빈 탄창을 바깥쪽 멀리 튕겨 보냅니다.
+   돌아가는 총은 위에서 본 그림이 납작해지다가, 반쯤 돌았을 때 옆모습으로 바뀌어 펴지고(settle), 그 뒤로는 옆으로 눕혀 든 채 남습니다. 옆모습은 슬라이드(노리쇠)가 물려 탄피 구멍이 뚫려 있고, 소총은 탄창도 없습니다.
+   새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 것을 한눈에 알 수 있습니다 */
+const DUMP = { wait: 0.12, coil: 0.09, snap: 0.06, settle: 0.18, back: 0.35, far: 150 };
+const DUMP_SWAP = DUMP.coil + DUMP.snap / 2, DUMP_END = DUMP.coil + DUMP.snap + DUMP.settle;   // 옆모습으로 바뀌며 탄창이 날아가는 때, 다 펴지는 때
 const magWell = tool => tool === 'rifle' ? 12 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
-const rollSquash = o => { const c = Math.cos(dumpTurn(o)); return Math.sign(c || 1) * Math.max(0.25, Math.abs(c)); };   // 총열을 축으로 돌린 총을 위에서 본 위아래 크기(뒤집히면 음수)
-function dumpTurn(o) {                        // 탄창을 털어 내느라 총열을 축으로 돌린 각도
-  const t = o.dump?.t ?? 0, { coil, snap, end, back, flick } = DUMP;
-  if (t <= 0) return 0;
-  if (t < coil) return -back * Ease.cubicOut(t / coil);
-  if (t < coil + snap) return mix(-back, flick, Ease.expoOut((t - coil) / snap));
-  return flick * (1 - Ease.cubicInOut(span(t, coil + snap + 0.04, end)));
+const emptySide = o => o === fight.me && gunTool(o.tool) && !loaded() && (o.dump ? o.dump.t >= DUMP_SWAP : !o.shot);   // 다 쏜 총을 옆으로 눕혀 든 모습인지
+function rollSquash(o) {                      // 총열을 축으로 돌리는 총의 위아래 크기. 위에서 본 그림은 납작해지고, 옆모습은 펴집니다
+  const t = o.dump?.t ?? 0, { coil, snap, settle, back } = DUMP;
+  if (t <= 0) return 1;
+  if (t < coil) return Math.cos(back * Ease.cubicOut(t / coil));
+  if (t < DUMP_SWAP) return Math.max(0.2, Math.cos(mix(-back, Math.PI / 2, Ease.expoOut(span(t, coil, DUMP_SWAP)))));
+  return mix(0.2, 1, Ease.backOut(span(t, DUMP_SWAP, DUMP_SWAP + snap / 2 + settle)));
 }
 function dumpOn(dt) {
   const { me } = fight, d = me.dump;
   if (!gunTool(me.tool) || loaded()) { me.dump = null; return; }
   d.t += dt;
-  if (!d.out && d.t >= DUMP.coil + DUMP.snap * 0.6) {   // 스냅이 가장 빠를 때 탄창이 빠져 날아갑니다
+  if (!d.out && d.t >= DUMP_SWAP) {           // 스냅이 가장 빠를 때 탄창이 빠져 날아갑니다
     d.out = true;
     const { at, angle } = gripOf(me);
     magAt(beside(at, angle, magWell(me.tool), 0), angle + TAU / 4 - 0.2, me.tool, DUMP.far);
     sound.shed();
     sound.swing();
   }
-  if (d.t >= DUMP.end) me.dump = null;
+  if (d.t >= DUMP_END) me.dump = null;
 }
 function spendShot() {                         // 한 발을 쓰고, 총이 튀기 시작합니다
   if (!cheating('endless')) fight.me.rounds--;

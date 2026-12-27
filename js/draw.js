@@ -73,7 +73,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   if (gunTool(o.tool)) {                // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
     const { at, angle, up } = gripOf(o, chest), rifle = o.tool === 'rifle', to = rifle ? beside(at, angle, RIFLE.fore, -RIFLE.foreSide) : cupAt(at, angle, 1), p = rifle ? 1 : Math.min(1, up);   // 소총은 빈손이 늘 총열 덮개를 받칩니다
     hands[1] = lift(1, at);
-    hands[-1] = lift(-1, lerp(hands[-1], to, p * (rifle ? 1 - 0.8 * clamp(dumpTurn(o) / DUMP.flick, 0, 1) : 1)));   // 소총을 휙 꺾을 때는 앞손을 잠깐 놓습니다
+    hands[-1] = lift(-1, lerp(hands[-1], to, p * (rifle && o.dump?.t > DUMP.coil ? 0.2 + 0.8 * span(o.dump.t, DUMP_SWAP, DUMP_END) : 1)));   // 소총을 휙 돌릴 때는 앞손을 잠깐 놓았다가 다시 쥡니다
   }
   if (o.shield) holdHands(o, chest, hands);
   if (o.hurl?.from) { const p = Ease.cubicInOut(span(o.hurl.t, 0.1, HURL.end)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], side === o.hurl.loose ? Ease.cubicOut(Math.min(1, o.hurl.t / 0.09)) : p); }   // 쥐었던 자리에서 거둡니다
@@ -199,7 +199,7 @@ function rackOf(o) {                          // 소총의 장전 손잡이를 �
   const k = o.reload / o.def.reload;
   return k < LOAD.home - 0.01 ? Ease.quadOut(span(k, LOAD.rack - 0.06, LOAD.home - 0.01)) : 1 - span(k, LOAD.home - 0.01, LOAD.home + 0.01);
 }
-const heldAs = o => o === fight.me ? (o.tool === 'pistol' && !loaded() && !o.shot && !o.dump ? 'empty' : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
+const heldAs = o => o === fight.me ? (emptySide(o) ? (o.tool === 'rifle' ? 'rifleEmpty' : 'empty') : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 9.5 : FIST_R;   // 무기를 쥔 손은 주먹보다 조금 작습니다
 function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔의 어깨, 팔꿈치, 손. 그림과 판정이 함께 씁니다
   const stance = gunStance(o), twist = lockOf(o) || fight.me.pin?.foe === o && fight.me.pin.lock ? 0 : stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
@@ -471,6 +471,7 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   ctx.scale(up * tip, up);
   if (stuck) ctx.translate(6, 0);             // 박힌 동안은 자루만 보입니다
   if (o.dump) ctx.scale(1, rollSquash(o));   // 빈 탄창을 버릴 때 총열을 축으로 드릴처럼 돌립니다
+  if (heldAs(o) === 'rifleEmpty') ctx.scale(1, -1);   // 눕혀 든 빈 소총: 조준경이 바깥쪽
   withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0, o.tool === 'rifle' ? rackOf(o) : 0));
   ctx.restore();
   if (o.tool === 'katana' && !o.swing && !o.pitch && encased(o) > 0) drawSheath(o);
