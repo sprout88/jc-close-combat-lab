@@ -6,7 +6,7 @@ const flat = document.createElement('canvas').getContext('2d');   // 한 덩이�
 const guardAt = (o, side, chest) => { const dazed = o.stun && !o.pinned; return beside(chest, o.angle, dazed ? 24 : 32, side * (dazed ? 34 : 15)); };   // 붙잡힌 적은 맞아도 자세가 바뀌지 않습니다
 function handsOf(o, chest) {
   const hands = handsBare(o, chest);
-  const pin = fight.me.flow?.foe === fight.me.pin?.foe ? null : fight.me.pin;   // 붙잡은 팔을 꺾는 동안은 꺾기 동작이 두 사람의 손을 정합니다
+  const pin = fight.me.pin && [fight.me.flow, fight.me.duel, fight.me.cut, fight.me.whip, fight.me.gut].some(w => w?.foe === fight.me.pin.foe) ? null : fight.me.pin;   // 붙잡은 팔을 꺾는 동안은 꺾기 동작이 두 사람의 손을 정합니다
   if (pin && o === pin.foe) { const { hand, grip, t, lock } = pin, s = pinShake(pin), at = pin.local ? pinFollow(pin, o) : lock ? lerp(grip, beside(chestOf(o), o.angle, 40, hand * 28), Ease.cubicOut(Math.min(1, t / SHIELD.pull))) : hands[hand]; hands[hand] = vec(at.x + s.x, at.y + s.y); }   // 팔꺾기 모양이면 손목이 비틀려 제 가슴 앞 옆에 옵니다. 그 팔만 떱니다   // 붙잡힌 팔만 팔꺾기 때처럼 부들부들 떱니다. 몸은 그대로입니다
   if (o === fight.me && pin) { const { side, t } = o.pin; hands[side] = o.pin.local ? pinHold(o.pin) : lerp(hands[side], pinHold(o.pin), Ease.expoOut(Math.min(1, t / PIN.grab))); if (o.pin.trade) pinReach(o.pin, hands); }   // 붙잡는 손은 확 뻗어 적의 손에 붙고, 그 뒤로는 붙어 있습니다
   return hands;

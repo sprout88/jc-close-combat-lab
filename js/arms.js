@@ -196,7 +196,7 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p;
   p.t += dt;
   if (p.trade) pinTradeOn(p, dt);
-  if (me.flow?.foe === foe) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는 중입니다
+  if ([me.flow, me.duel, me.cut, me.whip, me.gut].some(w => w?.foe === foe)) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는(무기를 들었으면 베거나 치는) 중입니다
   if (p.broke && fight.foes.includes(foe) && !foe.dead) { me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); return; }   // 다 꺾고 나면 그 팔을 놓습니다. 뿌리칠 힘은 없습니다
   if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger) { pinFree(); return; }
   const before = p.t - dt;
