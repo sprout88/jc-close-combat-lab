@@ -133,10 +133,13 @@ const sound = {
   bonk(k = 1) { knock(WOOD, 330 * k, 0.09, 1); knock(WOOD, 175 * k, 0.12, 0.7); thump(84, 0.16, 0.9); air(0.05, 1100, 0.6, { to: 300 }); },   // 몽둥이로 퍽 때림. k는 높이
   clang(k = 1) { knock(METAL, 1180 * k, 0.22, 0.6); knock(METAL, 1870 * k, 0.07, 0.35); thump(92, 0.12, 1); air(0.035, 3400, 0.9, { to: 900, kind: 'bandpass', q: 0.8 }); },   // 쥔 총으로 머리를 깡 때림. k는 높이
   crack() { knock(WOOD, 620, 0.05, 0.9); knock(WOOD, 410, 0.07, 1, 0.022); knock(WOOD, 880, 0.03, 0.6, 0.05); air(0.05, 2600, 0.9, { to: 700, kind: 'bandpass', q: 0.8 }); thump(95, 0.12, 0.8, 0.02); },   // 우두둑, 목이 꺾임
-  bone() {                                    // 우드득, 팔꿈치가 꺾임: 낮은 딸깍(clack) 네 번이 조금씩 벌어지며 이어지고, 살 속에서 둔하게 울립니다. 높은 잡음은 쓰지 않습니다
-    for (const [pitch, volume, delay] of [[720, 1, 0], [540, 0.9, 0.034], [640, 0.7, 0.072], [470, 0.5, 0.115]]) clack(pitch * (0.93 + Math.random() * 0.14), volume, delay);
-    air(0.16, 380, 0.6, { to: 150, rise: 0.004 });
-    thump(78, 0.16, 0.9, 0.005);
+  bone() {                                    // 우드득, 팔꿈치가 꺾임: 둔하고 짧은 마디 네 번이 조금씩 벌어지며 이어집니다. 쉬익거리지 않게 높은 잡음은 걸러 내고(lowpass), 마디마다 낮은 나무 울림을 조금 섞습니다
+    for (const [pitch, volume, delay] of [[1400, 1, 0], [1050, 0.85, 0.034], [1250, 0.65, 0.072], [900, 0.45, 0.115]]) {
+      const p = pitch * (0.93 + Math.random() * 0.14);
+      air(0.028, p, volume, { to: p * 0.4, rise: 0.001, delay });
+      knock(WOOD, p * 0.3, 0.035, volume * 0.4, delay);
+    }
+    thump(78, 0.14, 0.8, 0.005);
   },
   shed() { clack(1500, 0.35); air(0.16, 900, 0.22, { to: 420, kind: 'bandpass', q: 0.6, rise: 0.05, delay: 0.03 }); },   // 적의 재장전: 걸쇠를 풀고 총을 기울임
   reach() { air(0.26, 620, 0.2, { to: 1100, kind: 'bandpass', q: 0.5, rise: 0.12 }); },    // 허리춤을 뒤지는 옷자락
