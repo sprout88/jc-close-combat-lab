@@ -185,7 +185,7 @@ function fire(foe) {
   sound.shot();
   shove(foe, angle, 16);
   const hit = guarded() ? null : ray(headOf(fight.me));
-  const cover = coverOf().map(c => ray(c.at, hit ?? far, c.r / HEAD_R)).filter(d => d !== null);
+  const cover = coverOf(true).map(c => ray(c.at, hit ?? far, c.r / HEAD_R)).filter(d => d !== null);
   if (cover.length) {                         // 앞에 세운 적이 대신 맞습니다
     trail(Math.min(...cover));
     coverHit(angle);
