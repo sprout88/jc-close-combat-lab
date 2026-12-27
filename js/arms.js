@@ -94,12 +94,12 @@ function hugGrab() {
   pinGrab(foe);
 }
 /* 파란 팔 붙잡기: 돌아서지 않고 보던 쪽을 그대로 보면서, 가까운 쪽 손으로 그 팔을 붙잡습니다.
-   붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 시간이 지나도 풀리지 않고, 스페이스를 다시 누르거나 손이 닿지 않게 멀어지거나 내가 맞으면 놓습니다 */
-const PIN = { reach: 110, shiver: 2.4 };   // shiver는 붙잡힌 팔이 떠는 크기
+   붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 시간이 지나도 풀리지 않고, 내가 걸으면 적이 질질 끌려옵니다(나는 느려짐). 스페이스를 다시 누르거나 내가 맞으면 놓습니다 */
+const PIN = { reach: 80, slow: 0.5, shiver: 2.4 };   // reach 붙잡은 팔이 내 가슴에서 떨어질 수 있는 거리(더 멀어지면 끌려옴), slow 끄는 동안 내 걸음, shiver 붙잡힌 팔이 떠는 크기   // shiver는 붙잡힌 팔이 떠는 크기
 const pinAt = p => armsOf(p.foe)[p.hand].hand;   // 붙잡은 적의 손
 function pinGrab(foe) {
   const { me } = fight, hand = armSide(foe), at = armsOf(foe)[hand].hand, mine = handsOf(me, chestOf(me));
-  me.pin = { foe, hand, side: dist(mine[1], at) < dist(mine[-1], at) ? 1 : -1, t: 0 };
+  me.pin = { foe, hand, side: dist(mine[1], at) < dist(mine[-1], at) ? 1 : -1, t: 0, leash: Math.min(PIN.reach, dist(chestOf(me), at)) };   // leash: 붙잡은 손이 내 가슴에서 이보다 멀어지면 끌려옵니다
   Object.assign(foe, { freeze: 1e9, pinned: true });   // 굳어 있는 동안은 공격 예고도 가려집니다
   for (const f of fight.foes) if (f !== foe && f.open) f.open = 0;   // 붙잡고 있는 동안은 다른 팔이 파래지지 않습니다(ripeness)
   sound.slip();
@@ -133,7 +133,13 @@ function soreHands(o, chest = chestOf(o)) {
 function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p;
   p.t += dt;
-  if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger || dist(chestOf(me), pinAt(p)) > PIN.reach) pinFree();
+  if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger) { pinFree(); return; }
+  const chest = chestOf(me), at = pinAt(p), far = dist(chest, at) - p.leash;
+  if (far <= 0) return;
+  const was = vec(foe.x, foe.y), pull = polar(vec(0, 0), aimAt(at, chest), far);   // 내가 멀어진 만큼 붙잡힌 팔째로 적이 질질 끌려옵니다. 자세는 굳은 그대로입니다
+  foe.x += pull.x; foe.y += pull.y;
+  fence(foe);
+  stride(foe, was, dt);
 }
 function useHand() {
   const me = fight.me;

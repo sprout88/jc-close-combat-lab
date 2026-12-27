@@ -53,7 +53,7 @@ const nearest = () => fight.foes.filter(f => !f.caught).reduce((a, b) => !a || d
 const RECOIL = { slow: 0.55, back: 7 };       // 총을 쏜 직후 걸음이 느려지는 배율(다음 발까지 점점 돌아옵니다), 반동에 어깨와 몸이 뒤로 밀리는 거리
 const recoilSlow = () => { const { shot } = fight.me; return shot ? mix(RECOIL.slow, 1, Ease.quadIn(Math.min(1, shot.t / GUN.gap))) : 1; };
 function myPace() {                           // 걷는 빠르기(배). 때리는 동안에도 조금은 걷습니다. 피를 흘리는 동안은 느립니다
-  return paceNow() * recoilSlow() * (fight.me.wound ? RULES.slow : 1);
+  return paceNow() * recoilSlow() * (fight.me.wound ? RULES.slow : 1) * (fight.me.pin ? PIN.slow : 1);   // 적의 팔을 붙잡고 끄는 동안은 느립니다
 }
 function paceNow() {
   const { me } = fight;
