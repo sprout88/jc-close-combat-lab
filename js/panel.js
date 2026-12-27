@@ -22,6 +22,7 @@ const FOE_KNOBS = [
   { path: ['clip'], label: '재장전 전에 쏘는 수', min: 1, max: 30, step: 1, unit: '발', only: ['gun', 'rifle'] },
   { path: ['burst'], label: '한 번에 이어 쏘는 수', min: 1, max: 10, step: 1, unit: '발', only: ['rifle'] },
   { path: ['rate'], label: '이어 쏘는 간격', min: 0.03, max: 0.5, step: 0.01, unit: '초', only: ['rifle'] },
+  { path: ['spread'], label: '이어 쏠 때 좌우로 흔들리는 각도', min: 0, max: 0.5, step: 0.01, only: ['rifle'], show: v => `${Math.round(v / TAU * 360)}도` },
   { path: ['reload'], label: '재장전하는 시간', min: 0.2, max: 6, step: 0.1, unit: '초', only: ['gun', 'rifle'] },
 ];
 const RULE_KNOBS = [

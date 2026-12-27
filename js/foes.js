@@ -173,7 +173,8 @@ const shove = (o, angle, far) => Object.assign(o, { lean: polar(o.lean, angle + 
 const RAISE = 0.26;                           // 꺼내거나 주운 총을 허리에서 들어 겨누는 시간
 const aimed = foe => weaponOf({ ...foe, act: { phase: 'out' } }, -1);   // 다 겨눈 총
 function fire(foe) {
-  const { b, angle } = aimed(foe), from = vec(foe.x, foe.y), tip = dist(from, b), far = wallAt(from, angle);   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
+  const aim = aimed(foe), drift = foe.def.spread && (foe.act.shots ?? 1) > 1 ? (Math.random() * 2 - 1) * foe.def.spread : 0, angle = aim.angle + drift, b = polar(aim.a, angle, dist(aim.a, aim.b)), from = vec(foe.x, foe.y),   // 소총의 둘째 발부터는 반동에 좌우로 조금씩 흔들립니다(spread)
+  tip = dist(from, b), far = wallAt(from, angle);   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
   const ray = (at, till = far, size = 1) => rayHit(from, angle, till, foe.def.r, at, size), trail = end => { if (end > tip) trailAt(b, polar(from, angle, end), COLOR.red); };
   foe.clip--;
   Object.assign(foe.act, { tilt: tiltNow(), last: foe.act.t });
