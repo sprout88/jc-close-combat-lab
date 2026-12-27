@@ -81,7 +81,7 @@ function crackHit(w, i) {
     w.spun = side * (0.6 - CRACK.flinch * 2);  // 꺾이는 순간 적의 몸이 반대로 홱 비틀립니다
     foe.hp -= CRACK.hurt;
     sparkAt(mid, aimAt(cock, mid), 12, COLOR.orange);
-    sound.crack();
+    sound.bone();
     sound.counter();
     return;
   }
