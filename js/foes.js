@@ -484,6 +484,7 @@ function moveFoe(foe, dt) {
   if (foe.art) return;                        // 무술 시험판에 걸린 적은 내 각본(artOn)이 움직입니다
   if (foe.freeze > 0) {                       // 맨손 타격에 맞은 적: 하던 자세 그대로 잠깐 굳습니다(artLand). 풀리면 뻗던 공격만 잇고, 나머지는 그만둡니다
     foe.freeze -= dt;
+    artSnap(foe, dt);
     foe.flash = Math.max(0, foe.flash - dt);
     if (foe.freeze <= 0 && foe.act && foe.act.phase !== 'out') Object.assign(foe, { act: null, rest: 0.3, turn: false });
     return;

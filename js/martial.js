@@ -23,15 +23,15 @@ const MARTIAL = [
 const STRIKES = {
   '잽': { near: 100, step: 0, push: 0, fall: { p: [24, 0], h: [-28, 0] }, keys: [
     { n: '잽 준비 (주먹 빼기)', dt: 0.25, e: 'cubicOut', me: { l: [-2, -26], r: 'g', h: [4, -2], a: 0.15, p: [0, 0] }, foe: { h: [6, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '잽', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [80, -4], h: [14, 0], a: -0.05 }, foe: { h: [-6, 4] } },
+    { n: '잽', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [78, 16], h: [14, 0], a: -0.3 }, foe: { h: [-6, 4] } },
   ] },
   '크로스': { near: 100, step: 6, push: 4, fall: { p: [24, 4], h: [-30, 0] }, keys: [
     { n: '크로스 준비 (몸 틀기)', dt: 0.25, e: 'cubicOut', me: { l: 'g', r: [-2, 28], a: -0.3, h: [6, 3], p: [0, 0] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '크로스', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [82, 4], a: 0.15, h: [16, -2], p: [6, 0] }, foe: { h: [-14, -6], p: [4, 0] } },
+    { n: '크로스', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [80, -20], a: 0.45, h: [16, -2], p: [6, 0] }, foe: { h: [-14, -6], p: [4, 0] } },
   ] },
   '팔꿈치': { near: 64, step: 12, push: 0, fall: { p: [16, 14], a: PI + 0.7, h: [-18, 22] }, keys: [
     { n: '팔꿈치 준비 (등 뒤로)', dt: 0.25, e: 'cubicOut', me: { l: 'g', r: [-16, 36], a: 0.55, p: [18, 0], h: [6, 5] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '팔꿈치', dt: 0.04, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [52, -6], a: -0.2, h: [24, -8], p: [36, 0] }, foe: { h: [-10, 18] } },
+    { n: '팔꿈치', dt: 0.04, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [52, 7], a: -0.45, h: [24, -8], p: [36, 0] }, foe: { h: [-10, 18] } },
   ] },
   '흘리며 치기': { near: 100, step: 6, push: 0, fall: { p: [28, 0], h: [-28, 0] }, keys: [   // 적의 주먹을 왼손으로 맞이했다가, 흘리는 그 순간 오른손으로 얼굴을 칩니다
     { n: '적 주먹 맞이하기', dt: 0.25, e: 'quadOut', fx: 'swing', me: { l: [44, -16], r: 'g', a: 0, h: [8, 0], p: [0, 0] }, foe: { r: [60, 0], l: 'g', h: [16, 0], p: [-6, 0] } },
@@ -111,8 +111,10 @@ function artStop() {                          // 기술을 하다 내가 쓰러�
 const ART_GAME = {
   trio: ['잽', '크로스', '팔꿈치'],           // 클릭마다 차례로 나가는 타격(원투에 팔꿈치)
   reach: 150, cone: 0.7,                      // 겨눌 적을 찾는 거리(몸끼리)와 마우스 쪽에서 벌어진 각도
-  burst: { n: 2, prep: 0.12, snap: 0.05, rest: 0.35 },   // 한 번 클릭에 n대가 타닥 나갑니다. 첫 대는 준비 prep초, 이어지는 대는 snap초. 마지막 대 뒤에 rest초를 몰아서 쉽니다(그동안 자세를 천천히 거둠)
+  burst: { n: 2, prep: 0.25, snap: 0.1, rest: 0.35 },   // 한 번 클릭에 n대가 타닥 나갑니다. 첫 대는 준비 prep초, 이어지는 대는 snap초. 마지막 대 뒤에 rest초를 몰아서 쉽니다(그동안 자세를 천천히 거둠)
   damage: 3,                                  // 맨손 한 대에 깎는 체력(잠시 3으로 시험 중. 원래 1)
+  snap: { out: 0.03, back: 0.15, scale: 1.2 },   // 맞은 적의 고개가 젖혀지는 시간, 돌아오는 시간, 각본의 반응(h)에 곱하는 정도. 판정은 젖혀지기 전 자리로 합니다
+  shake: { power: 5, end: 0.12 },            // 맞는 순간 화면이 맞은 쪽으로 떨리는 크기와 시간
   walk: 1,                                    // 때리는 동안 걷는 빠르기(평소에 곱함). 1이면 평소처럼 걷습니다
   close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
@@ -140,7 +142,7 @@ function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 �
 }
 function artLand(s, k) {                      // free에서 꽂는 순간: 내 주먹이 적의 머리에 닿았으면 맞습니다. 적은 몸도 머리도 그 자리에서 하던 자세 그대로 굳습니다
   const { me } = fight, hands = artHands(me), chest = chestOf(me), points = [1, -1].flatMap(side => [hands[side], elbow(polar(chest, me.angle + TAU / 4, side * 24), hands[side], side)]);   // 주먹과 팔꿈치가 닿는 곳
-  const reach = f => Math.min(...points.map(p => dist(p, foeHead(f))));
+  const reach = f => Math.min(...points.map(p => dist(p, artBase(f))));
   const foe = fight.foes.filter(f => !f.dead && !f.caught && !f.fly && reach(f) < FIST_R + HEAD_R * f.size + ART_GAME.slack).sort((a, b) => reach(a) - reach(b))[0];
   if (!foe) return;
   const way = aimAt(me, foe);
@@ -149,8 +151,23 @@ function artLand(s, k) {                      // free에서 꽂는 순간: 내 �
   foe.flash = 0.12;
   sparkAt(foeHead(foe), way, 7, COLOR.ink);
   sound.land();
+  fight.shake = { t: 0, way, ...ART_GAME.shake };
   if (foe.hp <= 0) { drop(foe, null, way); return; }
   foe.freeze = ART_GAME.freeze;
+  artSnap(foe, 0);                            // 앞 반응이 남아 있으면 거두고 새로 젖힙니다
+  const [ahead, aside] = k.foe?.h ?? [-6, 0], { scale } = ART_GAME.snap;
+  foe.jolt = { ...beside(vec(0, 0), way + PI, (ahead - 10) * scale, aside * scale), t: 0, off: 0 };   // 나를 보는 쪽 기준으로 뒤(-)와 옆으로
+}
+const artBase = f => { const h = foeHead(f), j = f.jolt; return j ? vec(h.x - j.x * j.off * f.size, h.y - j.y * j.off * f.size) : h; };   // 젖혀지기 전의 머리
+function artSnap(foe, dt) {                   // 맞은 적의 고개: out초에 확 젖혀졌다가 back초에 걸쳐 돌아옵니다. foes.js가 굳어 있는 동안 부릅니다
+  const j = foe.jolt;
+  if (!j) return;
+  const { out, back } = ART_GAME.snap;
+  j.t += dt;
+  const off = !dt ? 0 : j.t < out ? Ease.expoOut(j.t / out) : 1 - Ease.cubicInOut(span(j.t, out, out + back));
+  foe.lean = vec(foe.lean.x + j.x * (off - j.off), foe.lean.y + j.y * (off - j.off));
+  j.off = off;
+  if (!dt || j.t >= out + back) foe.jolt = null;
 }
 function artFx(s, k) {
   const { foe } = s;
