@@ -175,6 +175,13 @@ function loadTune() {
     if (base) remember(BASE_KEY, JSON.stringify(base));
     kept.moved = 19;
   }
+  if (!(kept.moved >= 20)) {                  // 적의 체력을 반으로(8 → 4) 하면서, 손대지 않은 예전 처음 값만 옮깁니다
+    let base = null;
+    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
+    for (const id of ['fist', 'knife', 'bat', 'katana', 'gun']) for (const own of [kept[id], base?.[id]]) if (own?.hp === 8) own.hp = FOES[id].hp;
+    if (base) remember(BASE_KEY, JSON.stringify(base));
+    kept.moved = 20;
+  }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
     if (typeof v === typeof read(shelf.o, path)) write(shelf.o, path, typeof v === 'number' ? clamp(v, min, max) : v);
