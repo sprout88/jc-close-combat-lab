@@ -96,7 +96,7 @@ function hugGrab() {
 }
 /* 파란 팔 붙잡기: 돌아서지 않고 보던 쪽을 그대로 보면서, 가까운 쪽 손으로 그 팔을 붙잡습니다.
    붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 시간이 지나도 풀리지 않고, 내가 걸으면 적이 질질 끌려옵니다(나는 느려짐). 스페이스를 다시 누르면 메치고, 내가 맞으면 놓습니다 */
-const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12, settle: 0.34, turn: 6 };   // turn: 붙잡은 채 마우스 쪽으로 도는 빠르기(평소 30)
+const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12, settle: 0.34, turn: 6, lock: false };   // lock: 앞쪽 적을 팔꺾기 모양으로 잡을지(꺼 둠)   // turn: 붙잡은 채 마우스 쪽으로 도는 빠르기(평소 30)
 /* 잡을 때 내가 적 쪽을 보고 있으면(정면) 팔꺾기 모양(lock): SHIELD.pull초에 적이 내 앞 옆자리(LOCKED)로 끌려와 나를 보고, 손목이 비틀려 제 가슴 앞 옆에 오고, 몸이 쏠렸다 숙인 채 멈춥니다(settle까지).
    적과 반대쪽을 보고 있으면 적은 팔을 뻗은 채 굳고, 그 손목째 reach까지 끌려옵니다.
    reach 붙잡은 손이 내 가슴에서 떨어질 수 있는 거리(더 멀어지면 끌려옴), slow 끄는 동안 내 걸음, shiver 붙잡힌 팔이 떠는 크기,
@@ -111,7 +111,7 @@ function pinFollow(p, o) {                    // 붙잡힌 손이 내 손을 따
 const pinHold = p => { const at = pinAt(p), s = pinShake(p); return vec(at.x - s.x, at.y - s.y); };   // 내 손이 쥐는 자리. 적의 팔만 떨고 내 손은 떨지 않습니다
 function pinGrab(foe) {
   const { me } = fight, hand = armSide(foe), at = armsOf(foe)[hand].hand, mine = handsOf(me, chestOf(me));
-  const a = aimAt(me, foe), lock = Math.abs(bend(me.angle, a)) < TAU / 4;   // 적이 내 앞쪽에 있으면 팔꺾기 모양입니다
+  const a = aimAt(me, foe), lock = PIN.lock && Math.abs(bend(me.angle, a)) < TAU / 4;   // PIN.lock이면 적이 내 앞쪽에 있을 때 팔꺾기 모양입니다. 지금은 언제나 팔을 편 모양입니다
   me.pin = { foe, hand, side: dist(mine[1], at) < dist(mine[-1], at) ? 1 : -1, t: 0, far: dist(chestOf(me), at), leash: lock ? null : dist(chestOf(me), at), lock, a, from: vec(foe.x, foe.y), look: foe.angle, grip: at, local: null };   // local: 자리 잡은 뒤 내 손의 자리(내 가슴에서 앞, 옆)   // leash: 붙잡은 손이 내 가슴에서 이보다 멀어지면 끌려옵니다
   if (lock) me.pin.slant = slantOf(foe);
   Object.assign(foe, { freeze: 1e9, pinned: true }, lock && { act: null, after: null, stun: 0, jolt: null });   // 팔꺾기 모양이면 하던 공격이 끊깁니다. 굳어 있는 동안은 공격 예고도 가려집니다
