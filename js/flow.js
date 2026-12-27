@@ -31,7 +31,7 @@ const flowPose = w => ({ brush: brushPose, kali: kaliPose, snatch: snatchPose, w
 /* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 뻗은 팔 쪽 손(-side)으로 손목을 낚아채(grab), 활시위를 당기듯 내 옆으로 쭉 잡아당겨 팔을 팽팽하게 펴고(pull),
    그동안 다른 주먹(side)을 뒤로 뺐다가, 팽팽해진 팔의 한가운데(팔꿈치)를 주먹으로 쳐서 두둑 꺾습니다(snap). 꺾인 팔꿈치는 친 쪽으로 꺾여 들어간 채 잠깐 붙들려 있다가 놓여납니다(free).
    적은 그 팔을 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). */
-const CRACK = { taut: [34, -54], cock: [-14, 34], pull: 0.36, punch: 0.05, arm: 54, fold: 36, flinch: 0.5 };
+const CRACK = { taut: [34, -54], cock: [-14, 34], pull: 0.36, punch: 0.05, arm: 54, fold: 36, flinch: 0.5, hurt: 1 };   // hurt: 꺾을 때 깎는 체력
 /* taut 팽팽하게 당길 손목의 자리, cock 뒤로 쭉 뺀 주먹의 자리(앞, 옆), pull 다 당기는 때, punch 주먹이 꽂히는 시간(expoOut, 아주 짧게),
    arm 적의 팔이 펴지는 길이(이보다 길게 늘이지 않습니다), fold 꺾인 뒤 어깨에서 손목까지(팔 마디의 길이는 그대로, 팔꿈치만 거꾸로 접힘), flinch 꺾일 때 적의 몸이 홱 비틀리는 각도.
    원칙: 준비(손목을 당기며 주먹을 뒤로 빼기)는 길게, 꺾기는 아주 빠르게 딜레이 없이, 그 순간 적도 같이 움직입니다 */
@@ -55,11 +55,13 @@ function crackHit(w, i) {
     w.broke = true;                           // 이제 팔꿈치가 거꾸로 접힙니다(armsOf). 마디 길이는 그대로입니다
     w.spun = side * (0.6 - CRACK.flinch * 2);  // 꺾이는 순간 적의 몸이 반대로 홱 비틀립니다
     sparkAt(mid, aimAt(cock, mid), 12, COLOR.orange);
+    foe.hp -= CRACK.hurt;                     // 꺾는 순간 깎고, 다 깎였으면 놓아줄 때 쓰러집니다
     sound.crack();
     sound.counter();
     return;
   }
   w.done = true;
+  if (foe.hp <= 0) { Object.assign(foe, { held: null, open: 0 }); drop(foe, 'shot', turn); return; }
   hurtArm(foe, side, turn, false, LAME.crack);
 }
 /* 밀어내며 치기: 한 손을 뻗은 팔의 팔꿈치 안쪽에 대고 옆으로 밀어내면서, 비는 얼굴로 다른 주먹을 뻗습니다. 다 밀어낸 순간이 곧 맞는 순간입니다. 손은 때릴 때까지 팔꿈치에서 떨어지지 않습니다.
