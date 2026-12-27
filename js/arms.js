@@ -320,7 +320,7 @@ function takeTool() {
 /* 손목 찢기: 칼을 쥐고 파란 팔에 우클릭를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당기며 칼을 손목 앞에 대고(pull),
    샥(one) 그었다가 되돌아오며 샥(two) 한 번 더 긋고 놓아줍니다. 두 번 다 아주 빠르게(expoOut) 딜레이 없이 긋습니다. 칼에 베인 것과 같이 깎이고 피를 흘리며(wound), 그 팔은 영영 못 씁니다(hurtArm).
    업어치기와 달리 다른 적의 파란 팔은 꺼지지 않아 이어서 그을 수 있습니다. */
-const CUT = { pull: 0.12, one: 0.16, turn: 0.2, two: 0.24, end: 0.4, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 첫 번째 긋기가 끝나는 때, 되돌아 긋기 시작하는 때, 두 번째 긋기가 끝나는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
+const CUT = { pull: 0.12, go: 0.22, one: 0.62, turn: 0.72, two: 1.12, end: 1.28, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 첫 번째 긋기가 시작되는 때와 끝나는 때, 되돌아 긋기 시작하는 때, 두 번째 긋기가 끝나는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
 function bladeOnArm(at, angle, foe) {
   const { shoulder, joint, hand } = armsOf(foe)[foe.openHand];
   return [18, 36, 54].some(far => { const p = polar(at, angle, far); return Math.min(offLine(p, shoulder, joint), offLine(p, joint, hand)) < ARM_R + 4; });
@@ -336,7 +336,7 @@ function sever(foe) {
 // 잡아당긴 손목(hold), 끊을 자리(spot), 칼을 쥔 손(at)과 칼의 방향. 팔은 두 사람의 머리 바깥쪽으로 당겨져 다 드러납니다
 function cutPose({ t, foe, from, turn, side }) {
   const { me } = fight, chest = chestOf(me), out = turn - side * TAU / 4, q = Ease.cubicOut(Math.min(1, t / CUT.pull));
-  const p = Ease.expoOut(span(t, CUT.pull, CUT.one)) - Ease.expoOut(span(t, CUT.turn, CUT.two)), back = Ease.cubicInOut(span(t, CUT.two, CUT.end));   // p: 칼이 손목 앞(0)에서 지나간 쪽(1)까지 간 정도. 갔다가 돌아옵니다
+  const p = Ease.expoOut(span(t, CUT.go, CUT.one)) - Ease.expoOut(span(t, CUT.turn, CUT.two)), back = Ease.cubicInOut(span(t, CUT.two, CUT.end));   // p: 칼이 손목 앞(0)에서 지나간 쪽(1)까지 간 정도. 갔다가 돌아옵니다
   const wrist = polar(polar(chest, turn, 22), out, 80),
     hold = lerp(from, wrist, q), shoulder = polar(chestOf(foe), out, 24), spot = polar(wrist, aimAt(wrist, shoulder), 27);   // 잡은 손 바로 옆의 손목
   const rest = beside(chest, me.angle, 32, 15), ready = 1 - Math.min(q, 1 - back);   // ready가 1이면 평소의 자리
