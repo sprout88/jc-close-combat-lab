@@ -361,7 +361,7 @@ function drawTheirs(o, hands, hot) {          // 적이 쥔 무기
   ctx.translate(hold.x, hold.y);
   ctx.rotate(slantOf(o));
   ctx.scale(HELD_SCALE * (o.stun ? 1 : mix(1, weaponOf(o).short ?? 1, o.act?.got ? scoopK(o.act) : 1)), HELD_SCALE);
-  if (tool === 'rifle') ctx.scale(1, -o.hand * RIFLE.squash);   // 눕혀 든 소총
+  if (tool === 'rifle') ctx.scale(1, o.hand);   // 왼손에 든 소총은 탄피 구멍이 바깥쪽을 보게 뒤집습니다
   const blue = o.open && (lock || o.openHand === o.hand);   // 파란 팔이 쥔 무기는 팔과 같은 색입니다. F로 뺏을 수 있는 무기입니다
   withPen(hot && !bite ? { ink: COLOR.red } : blue ? { ink: openInk(o) } : {}, () => inHand(ctx, heldAs(o), gunTool(tool) ? slideOf(o) : 0, tool === 'rifle' ? rackOf(o) : 0));
   if (hot && bite) { const { k, x, y, body } = TOOLS[bite]; ctx.scale(k, k); ctx.translate(-x, -y); paint(ctx, body, COLOR.red, 0); }   // 맞는 부분만 빨갛습니다
@@ -470,7 +470,6 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   ctx.rotate(mySlant(o));
   ctx.scale(up * tip, up);
   if (stuck) ctx.translate(6, 0);             // 박힌 동안은 자루만 보입니다
-  if (o.tool === 'rifle') ctx.scale(1, -RIFLE.squash);   // 눕혀 든 소총: 조준경이 바깥쪽, 손잡이와 탄창이 몸 쪽
   if (o.dump) ctx.scale(1, rollSquash(o));   // 빈 탄창을 버릴 때 총열을 축으로 드릴처럼 돌립니다
   withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0, o.tool === 'rifle' ? rackOf(o) : 0));
   ctx.restore();

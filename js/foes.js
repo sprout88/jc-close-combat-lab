@@ -152,9 +152,9 @@ function runAct(foe, dt) {
 const MUZZLE = 30;                            // 쥔 손에서 총구까지의 거리
 /* 소총(특수부대의 짧은 M4 계열 카빈): 두 손으로 쥡니다. muzzle 쥔 손에서 총구까지, hold 가슴에서 손잡이를 쥔 손까지, aside 그 손이 옆으로 비켜난 거리, fore 손잡이에서 총열 덮개를 받치는 빈손까지,
    gap 다음 발까지의 시간(누르고 있으면 이어서 쏩니다), kick 반동에 뒤로 밀리는 거리 */
-const RIFLE = { muzzle: 57, muzzleSide: 5, hold: 24, aside: 15.6, fore: 26.3, foreSide: 1.1, gap: 0.1, kick: 9, port: 10.9, portSide: 5.8, crank: -5.7, crankSide: 8.2, pull: 6.2, squash: 0.85 };
-/* 소총은 개머리판을 오른팔 안쪽에 붙이고, 총을 몸 오른쪽에 살짝 눕혀 듭니다. 쥔 손(권총 손잡이)에서 [앞으로, 바깥쪽으로] 잰 자리들: muzzle·muzzleSide 총구, fore·foreSide 빈손이 쥐는 수직 손잡이(몸 쪽),
-   port·portSide 탄피 구멍, crank·crankSide 장전 손잡이(바깥쪽 위), pull 손잡이를 당기는 거리. squash는 눕힌 총을 위에서 보아 납작해진 정도. 모두 그림을 쥔 크기로 잰 것 */
+const RIFLE = { muzzle: 67, muzzleSide: 0, hold: 24, aside: 15.6, fore: 24, foreSide: 0, gap: 0.1, kick: 9, port: 19.1, portSide: 2.8, crank: -5.1, crankSide: -6, pull: 7.2 };
+/* 소총은 개머리판을 오른팔 안쪽에 붙이고, 몸 오른쪽에 듭니다(위에서 본 그림). 쥔 손(권총 손잡이)에서 [앞으로, 바깥쪽으로] 잰 자리들: muzzle·muzzleSide 총구, fore·foreSide 빈손이 쥐는 레일,
+   port·portSide 바깥쪽 탄피 구멍, crank·crankSide 빈손이 당기는 장전 손잡이 날개, pull 손잡이를 당기는 거리. 모두 그림을 쥔 크기로 잰 것 */
 // 소총의 노리쇠: 쏘는 순간 확 물러났다가 다음 발(RIFLE.gap) 전에 닫힙니다
 const boltAt = t => t < 0.015 ? t / 0.015 : 1 - Ease.quadIn(clamp((t - 0.025) / 0.045, 0, 1));
 function rifleBlast(grip, angle, hand = 1) {  // 소총 한 발: 바깥쪽 탄피 구멍에서 탄피가 튀고, 소음기에서 가스가 치익 뿜어 나오고, 탄피 구멍에서도 연기가 조금 샙니다. hand는 쥔 손의 쪽
@@ -212,7 +212,7 @@ const loaded = () => cheating('endless') || fight.me.rounds > 0;
 /* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 살짝 반대로 비틀었다가(coil), 총열을 축으로 드릴처럼 휙 돌려(snap) 그 힘으로 빈 탄창을 바깥쪽 멀리 튕겨 보냅니다. 그러고는 되돌려 쥡니다(end).
    새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다. 위에서 보면 돌아가는 총이 납작해졌다가 뒤집힙니다(rollSquash) */
 const DUMP = { wait: 0.12, coil: 0.09, snap: 0.06, end: 0.55, back: 0.35, flick: Math.PI, far: 150 };
-const magWell = tool => tool === 'rifle' ? 10 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
+const magWell = tool => tool === 'rifle' ? 12 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
 const rollSquash = o => { const c = Math.cos(dumpTurn(o)); return Math.sign(c || 1) * Math.max(0.25, Math.abs(c)); };   // 총열을 축으로 돌린 총을 위에서 본 위아래 크기(뒤집히면 음수)
 function dumpTurn(o) {                        // 탄창을 털어 내느라 총열을 축으로 돌린 각도
   const t = o.dump?.t ?? 0, { coil, snap, end, back, flick } = DUMP;
