@@ -140,7 +140,7 @@ function pinToss() {
 }
 function pinTrade() {                         // 붙잡은 채 F: 빈손을 뻗어 붙잡힌 손의 무기와 내 무기를 맞바꿉니다(팔꺾기의 trade와 같은 때)
   const { me } = fight, p = me.pin, { foe } = p;
-  if (p.trade || foe.dead || !(armed(foe) ? worth(foe.def.tool, foe.rounds) : !!me.tool)) return;
+  if (p.trade || foe.dead || !(armed(foe) || me.tool)) return;   // 같은 무기끼리도 맞바꿉니다
   p.trade = { t: 0, done: false, from: p.side };   // from: 맞바꾸기 전에 붙잡고 있던 손
   sound.slip();
 }

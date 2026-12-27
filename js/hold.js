@@ -212,7 +212,7 @@ function slitOn(dt) {
    산 채로 놓아주면 쥐고 있는 무기로 다시 덤비고, 쓰러지면 옆에 떨어뜨립니다. 빈 총을 떠맡은 적은 풀려나자마자 버립니다(dud). */
 const TRADE = { take: 0.12, end: 0.3, give: 0.1 };   // 손이 닿아 무기가 바뀌는 때, 다시 겨누는 때, 넘겨준 무기가 적의 손에 자리 잡는 시간
 const heldSlant = s => turnTo(s.lock.slant, s.foe.angle + s.lock.side * 1.9, Ease.cubicOut(Math.min(1, s.t / SHIELD.pull)));   // 꺾인 손에 쥔 무기는 우리 둘의 바깥쪽을 봅니다
-const tradable = ({ lock, foe }) => !!lock && !foe.dead && (armed(foe) ? worth(foe.def.tool, foe.rounds) : !!fight.me.tool);   // 맨손인 적에게는 내 무기를 쥐여 주기만 합니다
+const tradable = ({ lock, foe }) => !!lock && !foe.dead && (armed(foe) || !!fight.me.tool);   // 같은 무기끼리도 맞바꿉니다   // 맨손인 적에게는 내 무기를 쥐여 주기만 합니다
 function trade() {
   const { me } = fight, s = me.shield;
   if (!tradable(s) || handsFull(s) || s.t < SHIELD.pull) return;
