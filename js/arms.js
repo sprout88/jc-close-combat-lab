@@ -96,18 +96,16 @@ function hugGrab() {
 }
 /* 파란 팔 붙잡기: 돌아서지 않고 보던 쪽을 그대로 보면서, 가까운 쪽 손으로 그 팔을 붙잡습니다.
    붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 시간이 지나도 풀리지 않고, 내가 걸으면 적이 질질 끌려옵니다(나는 느려짐). 스페이스를 다시 누르면 메치고, 내가 맞으면 놓습니다 */
-const PIN = { slow: 0.5, shiver: 2.4, grab: 0.07, settle: 0.34 };
-/* 모양은 팔꺾기(hold.js의 lock)와 같습니다: SHIELD.pull초에 적이 내 앞 옆자리(LOCKED)로 끌려와 나를 보고, 붙잡힌 손목이 비틀려 제 가슴 앞 옆에 오고(lockHand),
-   몸이 쏠렸다 숙인 채 멈춥니다(lockLean). 나는 돌아서지 않습니다. 그 뒤로는 내가 멀어지는 만큼 끌려옵니다.
-   slow 끄는 동안 내 걸음, shiver 붙잡힌 팔이 떠는 크기, grab 내 손이 그 손목까지 뻗는 시간(expoOut), settle 몸이 쏠렸다 멈추기까지 */
+const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12 };
+/* reach 붙잡은 손이 내 가슴에서 떨어질 수 있는 거리(더 멀어지면 끌려옴), slow 끄는 동안 내 걸음, shiver 붙잡힌 팔이 떠는 크기,
+   grab 내 손이 그 손목까지 뻗는 시간(expoOut), tug 붙잡은 뒤 적을 reach까지 홱 끌어당기는 시간, jerk 끌려올 때 적의 고개가 앞으로 쏠리는 정도 */
 const pinShake = p => beside(vec(0, 0), p.foe.angle, Math.sin(p.t * 61) * PIN.shiver, Math.sin(p.t * 49) * PIN.shiver);   // 붙잡힌 팔이 떠는 만큼(handsOf)
 const pinAt = p => armsOf(p.foe)[p.hand].hand;   // 붙잡은 적의 손(떠는 것까지)
 const pinHold = p => { const at = pinAt(p), s = pinShake(p); return vec(at.x - s.x, at.y - s.y); };   // 내 손이 쥐는 자리. 적의 팔만 떨고 내 손은 떨지 않습니다
 function pinGrab(foe) {
   const { me } = fight, hand = armSide(foe), at = armsOf(foe)[hand].hand, mine = handsOf(me, chestOf(me));
-  me.pin = { foe, hand, side: dist(mine[1], at) < dist(mine[-1], at) ? 1 : -1, t: 0, a: aimAt(me, foe), from: vec(foe.x, foe.y), look: foe.angle, grip: at, leash: null };   // a 붙잡을 때 적이 있던 쪽(이 쪽 기준으로 끌려옵니다), grip 붙잡을 때의 적의 손, leash 다 끌려온 뒤 붙잡은 손과 내 가슴 사이(더 멀어지면 끌려옵니다)
-  me.pin.slant = slantOf(foe);
-  Object.assign(foe, { freeze: 1e9, pinned: true, act: null, after: null, stun: 0, jolt: null });   // 팔꺾기처럼 하던 공격은 끊기고 막는 자세가 됩니다. 굳어 있는 동안은 공격 예고도 가려집니다
+  me.pin = { foe, hand, side: dist(mine[1], at) < dist(mine[-1], at) ? 1 : -1, t: 0, far: dist(chestOf(me), at), leash: dist(chestOf(me), at) };   // leash: 붙잡은 손이 내 가슴에서 이보다 멀어지면 끌려옵니다. 붙잡자마자 reach까지 줄어 적이 끌려옵니다
+  Object.assign(foe, { freeze: 1e9, pinned: true });   // 굳어 있는 동안은 공격 예고도 가려집니다
   for (const f of fight.foes) if (f !== foe && f.open) f.open = 0;   // 붙잡고 있는 동안은 다른 팔이 파래지지 않습니다(ripeness)
   sound.slip();
 }
@@ -183,17 +181,10 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   if (me.flow?.foe === foe) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는 중입니다
   if (p.broke && fight.foes.includes(foe) && !foe.dead) { me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); return; }   // 다 꺾고 나면 그 팔을 놓습니다. 뿌리칠 힘은 없습니다
   if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger) { pinFree(); return; }
-  if (p.t - dt < PIN.grab && p.t >= PIN.grab) sound.wrest();   // 손목을 탁 잡아 비틉니다
-  if (p.t < PIN.settle) {                     // 팔꺾기처럼 끌려와 나를 보고, 몸이 쏠렸다가 숙인 채 멈춥니다
-    const k = Ease.cubicOut(Math.min(1, p.t / SHIELD.pull)), spot = beside(me, p.a, LOCKED[0], LOCKED[1] * -p.hand), surge = 12 * Math.sin(Math.PI * clamp((p.t - 0.06) / 0.26, 0, 1));
-    Object.assign(foe, { x: mix(p.from.x, spot.x, k), y: mix(p.from.y, spot.y, k), angle: turnTo(p.look, p.a + Math.PI + 0.15 * p.hand, k) });
-    foe.lean = beside(vec(0, 0), foe.angle, 26 + surge, p.hand * -4);
-    fence(foe);
-    return;
-  }
-  const chest = chestOf(me), at = pinAt(p);
-  p.leash ??= dist(chest, at);
-  const far = dist(chest, at) - p.leash;
+  const before = p.t - dt;
+  if (before < PIN.grab && p.t >= PIN.grab) { foe.jolt = { ...polar(vec(0, 0), aimAt(foe, me), PIN.jerk), t: 0, off: 0 }; sound.wrest(); }   // 손목이 잡히는 순간 고개가 내 쪽으로 쏠렸다 돌아옵니다(artSnap)
+  if (p.t >= PIN.grab) p.leash = mix(p.far, Math.min(p.far, PIN.reach), Ease.cubicOut(span(p.t, PIN.grab, PIN.grab + PIN.tug)));
+  const chest = chestOf(me), at = pinAt(p), far = dist(chest, at) - p.leash;
   if (far <= 0) return;
   const was = vec(foe.x, foe.y), pull = polar(vec(0, 0), aimAt(at, chest), far);   // 내가 멀어진 만큼 붙잡힌 팔째로 적이 질질 끌려옵니다. 자세는 굳은 그대로입니다
   foe.x += pull.x; foe.y += pull.y;
