@@ -12,8 +12,7 @@ button{border:0;padding:0 14px;min-height:34px;font:inherit;color:inherit;backgr
 button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 canvas{display:block}
 [hidden]{display:none!important}
-.by-touch{display:none}
-@media (hover:none) and (pointer:coarse){.by-key,#moves.by-key{display:none}.by-touch{display:inline}}
+@media (hover:none) and (pointer:coarse){.by-key,#moves.by-key{display:none}}
 
 /* ───────── 위쪽 띠 ───────── */
 #top{grid-area:top;display:flex;align-items:stretch;gap:2px;height:40px;padding:0 8px;background:var(--black)}

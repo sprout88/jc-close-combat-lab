@@ -10,9 +10,9 @@ const LOUDS = [0, 0.01, 0.02, 0.03, 0.05, 0.07, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0
 const ROOM = 0.22;                            // 방의 울림이 섞이는 양 (0~1)
 let audio = null, master = null, hiss = null, muted = false, loud = 1;
 let drift = 1;                                 // 같은 소리도 칠 때마다 높이가 조금씩 다릅니다
-try { muted = localStorage.getItem(SOUND_KEY) === '1'; } catch {}
+muted = recall(SOUND_KEY) === '1';
 const nearLoud = v => LOUDS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
-try { const v = parseFloat(localStorage.getItem(LOUD_KEY)); if (Number.isFinite(v)) loud = nearLoud(v); } catch {}
+{ const v = parseFloat(recall(LOUD_KEY)); if (Number.isFinite(v)) loud = nearLoud(v); }
 const masterLevel = () => muted ? 0 : VOLUME * loud;
 
 function wakeAudio() {
@@ -176,12 +176,12 @@ for (const [name, play] of Object.entries(sound)) sound[name] = (...args) => {
 function setMuted(on) {
   muted = on;
   if (master) master.gain.value = masterLevel();
-  try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch {}
+  remember(SOUND_KEY, on ? '1' : '0');
   for (const b of document.querySelectorAll('[data-act=sound]')) b.textContent = on ? '소리 꺼짐' : '소리 켜짐';
 }
 function setLoud(v) {                         // 음량 배율. 바꾸면 소리를 켜고, 어느 만큼인지 짧게 들려줍니다
   loud = nearLoud(v);
-  try { localStorage.setItem(LOUD_KEY, String(loud)); } catch {}
+  remember(LOUD_KEY, String(loud));
   if (muted && loud > 0) setMuted(false);
   if (master) master.gain.value = masterLevel();
   const b = document.querySelector('#loud b');

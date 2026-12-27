@@ -28,7 +28,6 @@ const FOE_KNOBS = [
 const RULE_KNOBS = [
   { path: ['beat'], label: '공격 사이의 간격', min: 0, max: 8, step: 0.05, unit: '초' },
   { path: ['lead'], label: '내 걸음을 내다보기', min: 0, max: 2, step: 0.05, unit: '배' },
-  { path: ['slow'], label: '베인 적의 빠르기', min: 0.05, max: 1, step: 0.05, unit: '배' },
   { path: ['lie'], label: '넘어져 누워 있는 시간', min: 0, max: 8, step: 0.1, unit: '초' },
 ];
 const BODY_KNOBS = [                          // 내 몸
@@ -36,11 +35,8 @@ const BODY_KNOBS = [                          // 내 몸
   { path: ['speed'], label: '걷는 속도', min: 50, max: 600, step: 10 },
 ];
 const ARM_KNOB = { path: ['arm'], label: '팔 길이 (잽 = 반격)', min: 40, max: 300, step: 1 };
-const GRIP_KNOBS = [                          // 내 반격과 붙잡기. 모든 적에게 같습니다
+const GRIP_KNOBS = [                          // 내 반격. 모든 적에게 같습니다
   { path: ['gape'], label: '반격 가능한 시간', min: 0, max: 3, step: 0.01, unit: '초' },
-  { path: ['shield'], label: '인간 방패가 버티는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
-  { path: ['hold'], label: '팔을 꺾어 붙드는 시간', min: 0.5, max: 60, step: 0.5, unit: '초' },
-  { path: ['shaken'], label: '뿌리쳐져 굳는 시간', min: 0, max: 3, step: 0.05, unit: '초' },
 ];
 const COUNT_KNOB = type => ({ path: [type], label: `${FOES[type].name}`, min: 0, max: 20, step: 1, unit: '명' });
 
@@ -64,125 +60,48 @@ function saveTune() {
   for (const shelf of SHELVES) for (const { path } of specsOf(shelf)) (kept[shelf.id] ??= {})[path.join('.')] = read(shelf.o, path);
   remember(TUNE_KEY, JSON.stringify(kept));
 }
-/* 코드의 처음 값을 바꿨을 때, 저장된 값 중 손대지 않은 예전 처음 값만 새 값으로 옮깁니다. 한 번만 하므로, 나중에 슬라이더로 예전 값을 골라도 그대로 남습니다. */
+/* 코드의 처음 값을 바꿨을 때, 저장된 값 중 손대지 않은 예전 처음 값만 새 값으로 옮깁니다. 기본값으로 삼은 값(base, BASE_KEY)도 함께입니다.
+   [번호, 고치기]마다 한 번만 하므로(kept.moved), 나중에 슬라이더로 예전 값을 골라도 그대로 남습니다. 번호는 저장된 것이니 바꾸지 않고, 새로 고칠 때는 끝에 보탭니다. */
+const swapOld = (owns, was) => { for (const own of owns) if (own) for (const [id, old] of Object.entries(was)) for (const [key, value] of Object.entries(old)) if (own[id]?.[key] === value) own[id][key] = FOES[id][key]; };
 const OLD_WIND = { fist: 0.42, knife: 0.45, bat: 0.7, katana: 0.62, gun: 0.75 };
-function moveOld() {
-  if (kept.lab?.hold === 3) kept.lab.hold = RULES.hold;   // 붙잡은 적이 거의 못 빠져나오게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-  if (kept.gun?.ammo === 6) kept.gun.ammo = FOES.gun.ammo;   // 총탄을 3발로 줄이면서, 손대지 않은 예전 처음 값만 옮깁니다
-  if (kept.bat?.arc === 2.3) kept.bat.arc = FOES.bat.arc;   // 몽둥이를 부채꼴로 바꾸면서, 손대지 않은 예전 처음 값만 새 값으로 옮깁니다
-  if (kept.count?.dart && kept.count.gun === undefined) kept.count.gun = kept.count.dart;   // 던지는 칼이 나오던 수만큼 권총이 나옵니다
-  let base = null;
-  try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-  for (const [id, was] of Object.entries(OLD_WIND)) {   // 당기는 시간을 모두 0.8초로. 맞춰 둔 값을 기본값으로 삼았으면 그것도 옮깁니다
-    const own = kept[id], v = own?.['wind.0'];
-    if (v === was || v !== undefined && v === base?.[id]?.['wind.0']) own['wind.0'] = FOES[id].wind[0];
-    if (base?.[id]) delete base[id]['wind.0'];
-  }
-  if (base) remember(BASE_KEY, JSON.stringify(base));
-  kept.moved = 1;
-}
-function toughen() {                          // 주먹으로 한 대씩 더 버티게 하면서, 맞춰 둔 값도 하나씩 올립니다
-  let base = null;
-  try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-  for (const id of Object.keys(FOES)) for (const own of [kept[id], base?.[id]]) if (typeof own?.hp === 'number') own.hp++;
-  if (base) remember(BASE_KEY, JSON.stringify(base));
-  kept.moved = 2;
-}
+const TUNE_MOVES = [
+  [1, base => {                               // 총탄을 3발로, 몽둥이를 부채꼴로, 던지는 칼 대신 권총, 당기는 시간을 모두 0.8초로
+    if (kept.gun?.ammo === 6) kept.gun.ammo = FOES.gun.ammo;
+    if (kept.bat?.arc === 2.3) kept.bat.arc = FOES.bat.arc;
+    if (kept.count?.dart && kept.count.gun === undefined) kept.count.gun = kept.count.dart;
+    for (const [id, was] of Object.entries(OLD_WIND)) {
+      const own = kept[id], v = own?.['wind.0'];
+      if (v === was || v !== undefined && v === base?.[id]?.['wind.0']) own['wind.0'] = FOES[id].wind[0];
+      if (base?.[id]) delete base[id]['wind.0'];
+    }
+  }],
+  [2, base => { for (const id of Object.keys(FOES)) for (const own of [kept[id], base?.[id]]) if (typeof own?.hp === 'number') own.hp++; }],   // 주먹으로 한 대씩 더 버티게
+  [3, () => { if (kept.katana) kept.katana.ammo = FOES.katana.ammo; }],   // 일본도의 내구도를 10으로
+  [4, base => { if (kept.katana) kept.katana.arc = FOES.katana.arc; if (base?.katana) delete base.katana.arc; }],   // 일본도를 넓게 휘두르는 대신 좁게 내려치게
+  [5, base => { if (kept.katana?.near === 170) kept.katana.near = FOES.katana.near; if (base?.katana?.near === 170) delete base.katana.near; }],   // 일본도가 조금 더 멀리서
+  [6, base => { for (const id of ['katana', 'gun']) { if (kept[id]?.hurt === 4) kept[id].hurt = FOES[id].hurt; if (base?.[id]?.hurt === 4) delete base[id].hurt; } }],   // 일본도와 권총이 한 번에 쓰러뜨리지 않게
+  [10, () => { if (kept.lab) delete kept.lab.chase; }],   // 반격 거리(chase)는 팔 길이(arm)로 합쳐졌습니다
+  [11, () => { if (kept.lab?.arm === 90) kept.lab.arm = kept.fist?.reach ?? RULES.arm; }],   // 내 팔 길이를 맨손인 적과 같게
+  [12, base => { for (const own of [kept.gun, base?.gun]) if (own) { if (own.lock === 0.3) own.lock = FOES.gun.lock; if (own.track === 0) own.track = FOES.gun.track; } }],   // 총구가 따라오다가 더 오래 멈추게
+  [13, base => { for (const own of [kept, base]) if (own?.lab && [104, own.fist?.reach].includes(own.lab.arm)) own.lab.arm = RULES.arm; }],   // 내 팔 길이를 75로
+  [14, () => { if (kept.view) kept.view.zoom = fight.zoom; }],   // 확대를 0.8배로
+  [15, base => swapOld([kept, base], { katana: { near: 185, arc: 0.22 }, bat: { arc: 1.2 }, gun: { track: 14 } })],   // 일본도의 범위와 폭, 몽둥이의 폭을 줄이고 총이 따라오지 않게
+  [16, base => { swapOld([kept, base], { fist: { hp: 4 }, knife: { hp: 4 }, bat: { hp: 5 }, katana: { hp: 4 }, gun: { hp: 4, hurt: 2 } }); for (const own of [kept, base]) if (own?.me?.hp === 5) own.me.hp = ME.hp; }],   // 체력을 두 배로, 총이 넷 깎게
+  [17, base => { for (const own of [kept.gun, base?.gun]) if (own) { if (own.ammo === 3) own.ammo = FOES.gun.ammo; if (own.clip === 2) own.clip = FOES.gun.clip; } }],   // 총탄과 한 번에 쏘는 수를 두 배로
+  [18, base => { for (const own of [kept.bat, base?.bat]) if (own?.hurt === 1) own.hurt = FOES.bat.hurt; }],   // 몽둥이가 둘 깎게
+  [19, base => { for (const own of [kept.bat, base?.bat]) if (own?.hp === 10) own.hp = FOES.bat.hp; }],   // 몽둥이 적의 체력을 다른 적과 같게
+  [20, base => { for (const id of ['fist', 'knife', 'bat', 'katana', 'gun']) for (const own of [kept[id], base?.[id]]) if (own?.hp === 8) own.hp = FOES[id].hp; }],   // 적의 체력을 반으로
+  [21, () => { for (const id of ['bat', 'katana']) if (kept[id]) kept[id].ammo = FOES[id].ammo; }],   // 몽둥이(3)와 일본도(5)의 내구도를 줄이면서, 저장된 값도 코드의 값으로
+];
 function loadTune() {
   try { kept = JSON.parse(recall(TUNE_KEY)) ?? {}; } catch {}
-  if (!(kept.moved >= 1)) moveOld();
-  if (!(kept.moved >= 2)) toughen();
-  if (!(kept.moved >= 3)) { if (kept.katana) kept.katana.ammo = FOES.katana.ammo; kept.moved = 3; }   // 일본도의 내구도를 10으로 올리면서, 저장된 값도 한 번 옮깁니다
-  if (!(kept.moved >= 4)) {                   // 일본도를 넓게 휘두르는 대신 좁게 내려치게 하면서, 저장된 각도도 한 번 옮깁니다
+  for (const [n, fix] of TUNE_MOVES) {
+    if (kept.moved >= n) continue;
     let base = null;
     try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    if (kept.katana) kept.katana.arc = FOES.katana.arc;
-    if (base?.katana) { delete base.katana.arc; remember(BASE_KEY, JSON.stringify(base)); }
-    kept.moved = 4;
-  }
-  if (!(kept.moved >= 5)) {                   // 일본도가 조금 더 멀리서 공격하게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    if (kept.katana?.near === 170) kept.katana.near = FOES.katana.near;
-    if (base?.katana?.near === 170) { delete base.katana.near; remember(BASE_KEY, JSON.stringify(base)); }
-    kept.moved = 5;
-  }
-  if (!(kept.moved >= 6)) {                   // 일본도와 권총이 한 번에 쓰러뜨리지 않게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    for (const id of ['katana', 'gun']) {
-      if (kept[id]?.hurt === 4) kept[id].hurt = FOES[id].hurt;
-      if (base?.[id]?.hurt === 4) delete base[id].hurt;
-    }
+    fix(base);
     if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 6;
-  }
-  if (!(kept.moved >= 10)) { if (kept.lab) delete kept.lab.chase; kept.moved = 10; }   // 반격 거리(chase)는 팔 길이(arm)로 합쳐져 없어졌습니다
-  if (!(kept.moved >= 11)) { if (kept.lab?.arm === 90) kept.lab.arm = kept.fist?.reach ?? RULES.arm; kept.moved = 11; }   // 내 팔 길이를 맨손인 적과 같게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-  if (!(kept.moved >= 12)) {                  // 총구가 나를 따라오다가 더 오래 멈추게 하면서, 손대지 않은 예전 처음 값과 따라오지 않게 해 둔 값을 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    for (const own of [kept.gun, base?.gun]) if (own) {
-      if (own.lock === 0.3) own.lock = FOES.gun.lock;
-      if (own.track === 0) own.track = FOES.gun.track;
-    }
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 12;
-  }
-  if (!(kept.moved >= 13)) {                  // 내 팔 길이의 처음 값을 75로 줄이면서, 손대지 않은 예전 처음 값(맨손인 적의 팔 길이)만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    for (const own of [kept, base]) if (own?.lab && [104, own.fist?.reach].includes(own.lab.arm)) own.lab.arm = RULES.arm;
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 13;
-  }
-  if (!(kept.moved >= 14)) { if (kept.view) kept.view.zoom = fight.zoom; kept.moved = 14; }   // 확대의 처음 값을 0.8배로 바꾸면서, 저장된 값도 한 번 옮깁니다
-  if (!(kept.moved >= 15)) {                  // 일본도의 범위와 폭, 몽둥이의 폭을 줄이고 총이 겨누기 시작한 곳에 그대로 쏘게(따라오지 않게) 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    const was = { katana: { near: 185, arc: 0.22 }, bat: { arc: 1.2 }, gun: { track: 14 } };
-    for (const own of [kept, base]) if (own) for (const [id, old] of Object.entries(was)) for (const [key, value] of Object.entries(old)) if (own[id]?.[key] === value) own[id][key] = FOES[id][key];
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 15;
-  }
-  if (!(kept.moved >= 16)) {                  // 체력을 두 배로 올리고 총을 넷 깎게 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    const was = { fist: { hp: 4 }, knife: { hp: 4 }, bat: { hp: 5 }, katana: { hp: 4 }, gun: { hp: 4, hurt: 2 } };
-    for (const own of [kept, base]) if (own) {
-      for (const [id, old] of Object.entries(was)) for (const [key, value] of Object.entries(old)) if (own[id]?.[key] === value) own[id][key] = FOES[id][key];
-      if (own.me?.hp === 5) own.me.hp = ME.hp;
-    }
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 16;
-  }
-  if (!(kept.moved >= 17)) {                  // 총탄(3 → 6)과 한 번에 쏘는 수(2 → 4)를 두 배로 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    for (const own of [kept.gun, base?.gun]) if (own) { if (own.ammo === 3) own.ammo = FOES.gun.ammo; if (own.clip === 2) own.clip = FOES.gun.clip; }
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 17;
-  }
-  if (!(kept.moved >= 18)) {                  // 몽둥이가 깎는 수를 1 → 2로 올리면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    for (const own of [kept.bat, base?.bat]) if (own?.hurt === 1) own.hurt = FOES.bat.hurt;
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 18;
-  }
-  if (!(kept.moved >= 19)) {                  // 몽둥이 적의 체력을 다른 적과 같게(10 → 8) 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    for (const own of [kept.bat, base?.bat]) if (own?.hp === 10) own.hp = FOES.bat.hp;
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 19;
-  }
-  if (!(kept.moved >= 20)) {                  // 적의 체력을 반으로(8 → 4) 하면서, 손대지 않은 예전 처음 값만 옮깁니다
-    let base = null;
-    try { base = JSON.parse(recall(BASE_KEY)); } catch {}
-    for (const id of ['fist', 'knife', 'bat', 'katana', 'gun']) for (const own of [kept[id], base?.[id]]) if (own?.hp === 8) own.hp = FOES[id].hp;
-    if (base) remember(BASE_KEY, JSON.stringify(base));
-    kept.moved = 20;
+    kept.moved = n;
   }
   for (const shelf of SHELVES) for (const { path, min = -Infinity, max = Infinity } of specsOf(shelf)) {
     const v = kept[shelf.id]?.[path.join('.')];
@@ -197,9 +116,8 @@ function setBase(used) {
   if (recall(BASE_KEY) === null) remember(BASE_KEY, JSON.stringify(used ? tuned() : {}));
   let base = {};
   try { base = JSON.parse(recall(BASE_KEY)) ?? {}; } catch {}
-  if (base.lab?.hold === 3) delete base.lab.hold;
   if (base.gun?.ammo === 6) delete base.gun.ammo;
-  if (base.katana) delete base.katana.ammo;   // 내구도의 기본값은 늘 코드의 값입니다
+  for (const id of ['katana', 'bat']) if (base[id]) delete base[id].ammo;   // 내구도의 기본값은 늘 코드의 값입니다
   for (const id of TUNED) { const shelf = SHELVES.find(s => s.id === id); for (const { path } of shelf.knobs) { const v = base[id]?.[path.join('.')]; if (typeof v === 'number') write(shelf.base, path, v); } }
 }
 const used = recall(TUNE_KEY) !== null;

@@ -1,16 +1,15 @@
 // 동작 조절: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 보고, 동작에 쓰인 트윈(시간과 빠르기 곡선)을 고칩니다
 /* 따로 만든 그림이 아니라 게임을 그대로 돌립니다. 동작마다 상대를 세우고 정해진 때에 키를 대신 눌러 주는 각본(play)이 있을 뿐이라, 게임의 동작을 고치면 여기서도 함께 바뀝니다.
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
-const lab = { trio: ['잽', '크로스', '팔꿈치'], still: false, on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, form: null, heavy: null, cast: [], seed: 1, stand: [], look: null, missed: false, kept: null };
+const lab = { trio: ['잽', '크로스', '팔꿈치'], still: false, on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, heavy: null, cast: [], seed: 1, stand: [], look: null, kept: null };   // heavy는 strike.js가 읽습니다(언제나 null: 세게 치기의 기본 꼴)
 const LAB_TAIL = 50, LAB_MOST = 900;          // 각본이 끝난 뒤 더 보여 주는 장면 수, 가장 긴 장면 수
 const KEYCAPS = { tap: '클릭', kick: 'Q', hand: 'E', pick: 'F', hug: '스페이스' };
 
 /* ───────── 각본에 쓰는 말 ─────────
    각본은 한 장면마다 한 번씩 멈추는(yield) 함수입니다. */
 function* rest(n) { for (let i = 0; i < n; i++) yield; }
-function* till(ready, most = 240) {           // 그렇게 될 때까지 기다립니다. 끝내 안 되면 missed로 남깁니다
+function* till(ready, most = 240) {           // 그렇게 될 때까지 기다립니다. 끝내 안 되면 most장면 뒤에 넘어갑니다
   for (let i = 0; i < most; i++) { if (ready()) return; yield; }
-  lab.missed = true;
 }
 function* push(...keys) {                     // 키를 차례로 누릅니다. 사이에 숫자를 넣으면 그만큼 쉽니다
   for (const key of keys) {
@@ -20,29 +19,37 @@ function* push(...keys) {                     // 키를 차례로 누릅니다. 
     yield;
   }
 }
+function place(type, far, way = 0, change) {   // 적 하나를 나에게서 [거리, 방향]에 나를 보게 세웁니다
+  const { me } = fight;
+  placeFoe(type);
+  const foe = fight.foes.at(-1);
+  lab.cast.push(type);
+  Object.assign(foe, polar(me, way, far), { angle: way + Math.PI, lean: polar(vec(0, 0), way + Math.PI, shooter(foe) ? 6 : 10), level: 0, rest: 99, hp: 8, full: 8, ...change });
+  lab.stand.push({ foe, x: foe.x, y: foe.y });
+  return foe;
+}
 function stage(tool, foes = [], more = {}) {  // 나는 가운데에서 오른쪽을 보고, 적은 [종류, 거리, 방향, 고칠 값]대로 섭니다
-  const { me } = fight, { w, h } = HALL;
-  Object.assign(me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool, rounds: FOES[TYPE_OF[tool]]?.ammo ?? 0, hp: 99, ...more });
-  for (const [type, far, way = 0, change] of foes) {
-    placeFoe(type);
-    const foe = fight.foes.at(-1);
-    lab.cast.push(type);
-    Object.assign(foe, polar(me, way, far), { angle: way + Math.PI, lean: polar(vec(0, 0), way + Math.PI, type === 'gun' ? 6 : 10), level: 0, rest: 99, hp: 8, full: 8, ...change });
-    lab.stand.push({ foe, x: foe.x, y: foe.y });
-  }
+  const { w, h } = HALL;
+  Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool, rounds: FOES[TYPE_OF[tool]]?.ammo ?? 0, hp: 99, ...more });
+  for (const foe of foes) place(...foe);
   return fight.foes;
 }
 const lookAt = way => { lab.look = () => polar(fight.me, way, 220); };   // 커서를 나의 그쪽에 둡니다. 정하지 않으면 첫 번째 적을 봅니다
 const drops = (tool, far, way, rounds) => { const at = polar(fight.me, way, far); layKnife({ x: at.x, y: at.y, angle: way + 2, from: at, to: null, t: 0, tool, rounds, mine: true }); };
+function* holdFire(n) {                           // 클릭을 n장면 동안 누르고 있습니다. 소총은 그동안 이어 쏩니다
+  trigger.tap = pointer.down = true;
+  lab.marks.push({ n: lab.n, key: '클릭 누른 채' });
+  yield* rest(n);
+  pointer.down = false;
+}
 function* lunge(foe) {                        // 그 적이 공격합니다. 뻗기 직전에 돌아옵니다
   Object.assign(foe, { rest: 0, turn: true });
   yield* till(() => foe.act?.phase === 'wind' && foe.act.t >= foe.def.wind[0] - 0.06);
 }
-function* evade(foe) {                     // 뻗기 직전에 비켜서서 빗나가게 합니다. 옆으로 넓은 몽둥이는 안쪽으로 파고듭니다
+function* evade(foe) {                        // 뻗기 직전에 비켜서서 빗나가게 합니다. 옆으로 넓은 몽둥이는 안쪽으로 파고듭니다
   Object.assign(foe, { rest: 0, turn: true });
   yield* till(() => foe.act?.phase === 'wind' && foe.act.t >= foe.def.wind[0] - 0.26);
-  const way = foe.type === 'bat' ? vec(1, 0) : vec(0, -1);
-  Object.assign(stick, way);
+  Object.assign(stick, foe.type === 'bat' ? vec(1, 0) : vec(0, -1));
   yield* till(() => foe.act?.phase !== 'wind', 60);
   yield* rest(3);
   Object.assign(stick, gapTo(foe) >= 0 ? polar(vec(0, 0), aimAt(fight.me, foe), 1) : vec(0, 0));   // 반격할 수 있는 거리 밖이면 다가섭니다
@@ -50,8 +57,8 @@ function* evade(foe) {                     // 뻗기 직전에 비켜서서 빗�
   stick.x = stick.y = 0;
   yield* rest(5);
 }
-const idle = () => { const { me } = fight; return !me.art && !me.blow && !me.kick && !me.swing && !me.hurl && !me.pitch && !me.gut && !me.cut && !me.whip && !me.flow && !me.duel && !me.grab && !me.stagger && me.shield?.snap === undefined; };
-const SPAN = { fist: 108, knife: 112, bat: 138, katana: 165, gun: 116 };
+const idle = () => { const { me } = fight; return !me.art && !acting() && !holding() && !me.dump; };
+const SPAN = { fist: 108, knife: 112, bat: 138, katana: 165, gun: 116, rifle: 120 };
 /* 비켜서고 이어지는 동작: 무기, 상대, 누를 키들 */
 const answer = (tool, type, ...keys) => function* () {
   const [foe] = stage(tool, [[type, SPAN[type], 0, { hand: type === 'fist' && lab.left ? -1 : 1 }]]);
@@ -59,15 +66,27 @@ const answer = (tool, type, ...keys) => function* () {
   yield* push(...keys);
   yield* till(idle);
 };
+/* 비켜선 뒤 스페이스로 팔을 붙잡고, way 쪽('foe'면 붙잡은 적)을 보며 키를 누릅니다. others는 더 세울 적 */
+const pinned = (tool, others, way, ...keys) => function* () {
+  const [foe] = stage(tool, [['fist', SPAN.fist], ...others]);
+  yield* evade(foe);
+  yield* push('hug', 28);
+  lookAt(way === 'foe' ? aimAt(fight.me, foe) : way);
+  yield* push(...keys);
+  yield* till(idle);
+};
 /* 가만히 선 적에게 하는 동작 */
-const act = (tool, foes, ...keys) => function* () { stage(tool, foes); yield* rest(12); yield* push(...keys); yield* rest(3); yield* till(idle); };
+const actOn = (tool, more, foes, ...keys) => function* () { stage(tool, foes, more); yield* rest(12); yield* push(...keys); yield* rest(3); yield* till(idle); };   // more는 나에게 고칠 값(남은 내구도나 총탄)
+const act = (tool, foes, ...keys) => actOn(tool, {}, foes, ...keys);
 /* 적의 공격을 그대로 맞거나 지켜보는 장면 */
 const foeHits = (type, far = SPAN[type], more) => function* () { const [foe] = stage(null, [[type, far]], more); yield* rest(8); yield* lunge(foe); yield* till(() => !foe.act); };
-const stabWith = form => function* () { lab.form = form; stage('dagger', [['fist', 112, 0, { hp: 1 }]]); yield* rest(12); yield* push('tap', 3); yield* till(idle); };
+/* 다 쏜 총: 마지막 발을 쏘면 빈 탄창을 털어 버립니다 */
+const emptied = tool => function* () { stage(tool, [['fist', 260]], { rounds: 2 }); yield* rest(12); yield* holdFire(30); yield* rest(50); };
+const reloads = type => function* () { const [foe] = stage(null, [[type, 260]]); yield* rest(10); foe.clip = 0; yield* till(() => foe.clip > 0, 400); };
 
 /* ───────── 동작 ─────────
    [이름, 누르는 키, 각본]. 새 동작을 만들면 여기에 한 줄을 보탭니다. mirror는 상대가 왼손으로도 때릴 수 있는 것입니다. */
-const MIRROR = true;
+const MIRROR = true, AIR_PUNCH = '허공에 주먹';
 const MOTIONS = {
   '움직임': [
     ['걷기', 'WASD', function* () { stage(null); lookAt(0); for (const way of [0, 1.57, 3.14, 4.71]) { Object.assign(stick, vec(Math.cos(way), Math.sin(way))); yield* rest(32); } stick.x = stick.y = 0; }],
@@ -81,91 +100,82 @@ const MOTIONS = {
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
-    ['차서 쫓기', 'Q', act(null, [['fist', 125], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
-    ['업어치기', '비켜선 뒤 F', answer(null, 'fist', 'pick'), MIRROR],
-    ['손목 꺾어 단검 뺏기', '비켜선 뒤 F', answer(null, 'knife', 'pick', 75)],
-    ['손목 꺾어 몽둥이 뺏기', '비켜선 뒤 F', answer(null, 'bat', 'pick', 75)],
-    ['손목 꺾어 일본도 뺏기', '비켜선 뒤 F', answer(null, 'katana', 'pick', 75)],
-    ['총 뺏기', '비켜선 뒤 F', answer(null, 'gun', 'pick', 60)],
-    ['붙잡아 방패로', '비켜선 뒤 스페이스 → 스페이스', answer(null, 'fist', 'hug', 30, 'hug', 50), MIRROR],
-    ['방패가 뿌리치기', '비켜선 뒤 스페이스 → 스페이스', function* () { const [foe] = stage(null, [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hug', 30, 'hug'); yield* till(() => fight.me.stagger, 600); yield* rest(3); yield* till(idle); }],
-    ['목 꺾기', '비켜선 뒤 스페이스 → 스페이스 → Q', answer(null, 'fist', 'hug', 30, 'hug', 32, 'kick', 2), MIRROR],
-    ['방패 휘돌려 던지기', '비켜선 뒤 스페이스 → 스페이스 → E', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 260]]); yield* evade(foe); yield* push('hug', 30, 'hug', 32, 'hand', 45); }],
-    ['팔 부러뜨리기', '비켜선 뒤 Q', answer(null, 'fist', 'kick', 2), MIRROR],
-    ['팔 부러뜨리기 (단검 든 적)', '비켜선 뒤 Q', answer(null, 'knife', 'kick', 2)],
-    ['팔 꺾어 붙들기', '비켜선 뒤 스페이스', answer(null, 'fist', 'hug', 60), MIRROR],
-    ['붙든 채 세게 때리기', '비켜선 뒤 스페이스 → Q', answer(null, 'fist', 'hug', 30, 'kick', 2), MIRROR],
-    ['붙든 채 앞 때리기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 105, 1.1]]); yield* evade(foe); yield* push('hug', 28); lookAt(1.1); yield* push('tap', 35); }],
-    ['붙든 채 뒤로 지르기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist], ['fist', 120, 2.9]]); yield* evade(foe); yield* push('hug', 28); lookAt(2.9); yield* push('tap', 45); }],
-    ['붙든 적 때리기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage(null, [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hug', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 24, 'tap', 30); }],
-    ['시체 옆으로 치우기', '비켜선 뒤 스페이스 → 클릭 → Q', function* () { const [foe] = stage(null, [['fist', SPAN.fist, 0, { hp: 1 }], ['fist', 230, -2.4]]); yield* evade(foe); yield* push('hug', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 40); lookAt(-2.4); yield* push('kick', 60); }],
-    ['방패의 옆머리 때리기', '비켜선 뒤 스페이스 → 스페이스 → 클릭', answer(null, 'fist', 'hug', 30, 'hug', 32, 'tap', 28, 'tap', 30)],
-    ['단검 든 팔 꺾어 붙들기', '비켜선 뒤 스페이스', answer(null, 'knife', 'hug', 55)],
-    ['꺾인 손의 단검 뺏기', '비켜선 뒤 스페이스 → F', answer(null, 'knife', 'hug', 30, 'pick', 40)],
-    ['총 든 팔 꺾어 붙들기', '비켜선 뒤 스페이스', answer(null, 'gun', 'hug', 55)],
+    [AIR_PUNCH, '클릭', act(null, [['fist', 280]], 'tap', 30)],   // 앞에 칠 적이 없으면 세게 지릅니다(throwHeavy)
+    ['팔 붙잡기', '비켜선 뒤 스페이스', answer(null, 'fist', 'hug', 60), MIRROR],
+    ['허공 붙잡기', '스페이스', act(null, [], 'hug', 30)],
+    ['업어치기', '비켜선 뒤 스페이스 → 스페이스', answer(null, 'fist', 'hug', 30, 'hug'), MIRROR],
+    ['팔꿈치 꺾기', '비켜선 뒤 Q', answer(null, 'fist', 'kick', 2), MIRROR],
+    ['팔꿈치 꺾기 (단검 든 적)', '비켜선 뒤 Q', answer(null, 'knife', 'kick', 2)],
+    ['붙잡은 채 팔꿈치 꺾기', '비켜선 뒤 스페이스 → Q', answer(null, 'fist', 'hug', 30, 'kick', 2), MIRROR],
+    ['붙잡은 채 앞 때리기', '비켜선 뒤 스페이스 → 클릭', pinned(null, [['fist', 105, 1.1]], 1.1, 'tap', 35)],
+    ['붙잡은 적 때리기', '비켜선 뒤 스페이스 → 클릭', pinned(null, [], 'foe', 'tap', 24, 'tap', 30)],
+    ['붙잡은 적이 총알 막기', '비켜선 뒤 스페이스', function* () {   // 붙잡은 적 너머에 총 든 적을 세웁니다
+      const [foe] = stage(null, [['fist', SPAN.fist]]);
+      yield* evade(foe);
+      yield* push('hug', 30);
+      const gun = place('gun', 340, aimAt(fight.me, foe));
+      yield* lunge(gun);
+      yield* till(() => !gun.act);
+      yield* rest(20);
+    }],
+    ['단검 뺏기', '비켜선 뒤 F', answer(null, 'knife', 'pick', 75)],
+    ['몽둥이 뺏기', '비켜선 뒤 F', answer(null, 'bat', 'pick', 75)],
+    ['일본도 뺏기', '비켜선 뒤 F', answer(null, 'katana', 'pick', 75)],
+    ['권총 뺏기', '비켜선 뒤 F', answer(null, 'gun', 'pick', 60)],
+    ['소총 뺏기', '비켜선 뒤 F', answer(null, 'rifle', 'pick', 60)],
+    ['붙잡은 손의 단검 뺏기', '비켜선 뒤 스페이스 → F', answer(null, 'knife', 'hug', 30, 'pick', 40)],
   ],
   '단검': [
-    ['긋기', '클릭', act('dagger', [['fist', 112]], 'tap')],
-    ['휘저어 쫓기', 'Q', act('dagger', [['fist', 170, -0.7], ['fist', 150, 0], ['fist', 190, 0.8]], 'kick', 45)],
+    ['찌르기', '클릭', act('dagger', [['fist', 112]], 'tap')],
+    ['손목 긋기', '비켜선 뒤 Q', answer('dagger', 'fist', 'kick', 2), MIRROR],
     ['단검 던지기', 'E', act('dagger', [['fist', 260]], 'hand', 40)],
-    ['단검 버리고 총 뺏기', '비켜선 뒤 F', answer('dagger', 'gun', 'pick', 60)],
-    ['단검 버리고 업어치기', '비켜선 뒤 F', answer('dagger', 'fist', 'pick'), MIRROR],
-    ['빈손으로 붙들기', '비켜선 뒤 스페이스', answer('dagger', 'fist', 'hug', 55), MIRROR],
-    ['붙든 채 뒤 찌르기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('dagger', [['fist', SPAN.fist], ['fist', 118, 2.6]]); yield* evade(foe); yield* push('hug', 28); lookAt(2.6); yield* push('tap', 50); }],
-    ['붙든 채 찌르기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('dagger', [['fist', SPAN.fist], ['fist', 120, 1.1]]); yield* evade(foe); yield* push('hug', 28); lookAt(1.1); yield* push('tap', 24, 'tap', 40); }],
-    ['붙든 적 찌르기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('dagger', [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hug', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 36, 'tap', 45); }],
-    ['목 찢기', '비켜선 뒤 스페이스 → Q', answer('dagger', 'fist', 'hug', 30, 'kick', 2), MIRROR],
-    ['꺾인 손의 총과 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('dagger', 'gun', 'hug', 30, 'pick', 40)],
-    ['꺾인 손의 일본도와 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('dagger', 'katana', 'hug', 30, 'pick', 40)],
-    ['단검 쥔 채 방패로', '비켜선 뒤 스페이스 → 스페이스', answer('dagger', 'fist', 'hug', 30, 'hug', 50), MIRROR],
-    ['방패 뒤에서 단검 휘젓기', '비켜선 뒤 스페이스 → 스페이스 → 클릭', answer(null, 'knife', 'hug', 30, 'hug', 34, 'tap', 40)],
-    ['방패의 가슴 찌르기', '비켜선 뒤 스페이스 → 스페이스 → Q', answer(null, 'knife', 'hug', 30, 'hug', 34, 'kick', 2)],
+    ['단검 버리고 권총 뺏기', '비켜선 뒤 F', answer('dagger', 'gun', 'pick', 60)],
+    ['쥔 채 팔 붙잡기', '비켜선 뒤 스페이스', answer('dagger', 'fist', 'hug', 55), MIRROR],
+    ['붙잡은 채 찌르기', '비켜선 뒤 스페이스 → 클릭', pinned('dagger', [['fist', 120, 1.1]], 1.1, 'tap', 24, 'tap', 40)],
+    ['붙잡은 채 뒤 찌르기', '비켜선 뒤 스페이스 → 클릭', pinned('dagger', [['fist', 118, 2.6]], 2.6, 'tap', 50)],
+    ['붙잡은 적 찌르기', '비켜선 뒤 스페이스 → 클릭', pinned('dagger', [], 'foe', 'tap', 36, 'tap', 45)],
+    ['붙잡은 손의 총과 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('dagger', 'gun', 'hug', 30, 'pick', 40)],
+    ['붙잡은 손의 일본도와 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('dagger', 'katana', 'hug', 30, 'pick', 40)],
   ],
   '일본도': [
     ['내려치기', '클릭', act('katana', [['fist', 120]], 'tap')],
-    ['휘저어 쫓기', 'Q', act('katana', [['fist', 190, -0.7], ['fist', 180, 0], ['fist', 210, 0.8]], 'kick', 45)],
-    ['빈손으로 붙들기', '비켜선 뒤 스페이스', answer('katana', 'fist', 'hug', 55), MIRROR],
-    ['붙든 채 일본도로 찌르기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('katana', [['fist', SPAN.fist], ['fist', 165, 2.2]]); yield* evade(foe); yield* push('hug', 28); lookAt(2.2); yield* push('tap', 50); }],
-    ['붙든 적 꿰찌르기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('katana', [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hug', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 60); }],
-    ['목 꿰뚫어 찢기', '비켜선 뒤 스페이스 → Q', answer('katana', 'fist', 'hug', 30, 'kick', 2), MIRROR],
-    ['일본도 쥔 채 방패로', '비켜선 뒤 스페이스 → 스페이스', answer('katana', 'fist', 'hug', 30, 'hug', 50), MIRROR],
-    ['방패 꿰뚫기', '비켜선 뒤 스페이스 → 스페이스 → Q', answer(null, 'katana', 'hug', 30, 'hug', 34, 'kick', 2)],
+    ['손목 베기', '비켜선 뒤 Q', answer('katana', 'fist', 'kick', 2), MIRROR],
+    ['쥔 채 팔 붙잡기', '비켜선 뒤 스페이스', answer('katana', 'fist', 'hug', 55), MIRROR],
+    ['붙잡은 채 일본도로 찌르기', '비켜선 뒤 스페이스 → 클릭', pinned('katana', [['fist', 165, 2.2]], 2.2, 'tap', 50)],
+    ['붙잡은 적 꿰찌르기', '비켜선 뒤 스페이스 → 클릭', pinned('katana', [], 'foe', 'tap', 60)],
     ['일본도 던지기', 'E', act('katana', [['fist', 260]], 'hand', 60)],
     ['일본도 버리고 단검 뺏기', '비켜선 뒤 F', answer('katana', 'knife', 'pick', 75)],
-    ['일본도 버리고 업어치기', '비켜선 뒤 F', answer('katana', 'fist', 'pick'), MIRROR],
     ['납도', '', act('katana', [['fist', 120]], 'tap', 130)],
-    ['부러진 일본도로 내려치기', '클릭', function* () { stage('katana', [['fist', 84]], { rounds: 0 }); yield* rest(12); yield* push('tap', 3); yield* till(idle); }],
-    ['날이 부러짐', '클릭', function* () { stage('katana', [['fist', 120]], { rounds: 1 }); yield* rest(12); yield* push('tap', 3); yield* till(idle); }],
+    ['부러진 일본도로 내려치기', '클릭', actOn('katana', { rounds: 0 }, [['fist', 84]], 'tap', 3)],
+    ['날이 부러짐', '클릭', actOn('katana', { rounds: 1 }, [['fist', 120]], 'tap', 3)],
   ],
   '몽둥이': [
     ['크게 휘두르기', '클릭', act('bat', [['fist', 130, -0.7], ['fist', 135, 0], ['fist', 130, 0.7]], 'tap', 45)],
-    ['휘저어 쫓기', 'Q', act('bat', [['fist', 190, -0.7], ['fist', 180, 0], ['fist', 210, 0.8]], 'kick', 45)],
+    ['칼리', '비켜선 뒤 Q', answer('bat', 'fist', 'kick', 2), MIRROR],
     ['몽둥이 던지기', 'E', act('bat', [['fist', 260]], 'hand', 60)],
-    ['몽둥이가 부러짐', '클릭', function* () { stage('bat', [['fist', 135, -0.3], ['fist', 135, 0.5]], { rounds: 1 }); yield* rest(12); yield* push('tap', 3); yield* till(idle); yield* rest(15); }],
+    ['몽둥이가 부러짐', '클릭', actOn('bat', { rounds: 1 }, [['fist', 135, -0.3], ['fist', 135, 0.5]], 'tap', 18)],
     ['몽둥이 버리고 일본도 뺏기', '비켜선 뒤 F', answer('bat', 'katana', 'pick', 75)],
-    ['몽둥이 버리고 업어치기', '비켜선 뒤 F', answer('bat', 'fist', 'pick'), MIRROR],
-    ['빈손으로 붙들기', '비켜선 뒤 스페이스', answer('bat', 'fist', 'hug', 55), MIRROR],
-    ['붙든 채 후려치기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('bat', [['fist', SPAN.fist], ['fist', 125, 1.1], ['fist', 130, 2.2]]); yield* evade(foe); yield* push('hug', 28); lookAt(1.7); yield* push('tap', 50); }],
-    ['붙든 적 후려치기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('bat', [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hug', 28); lookAt(aimAt(fight.me, foe)); yield* push('tap', 60); }],
-    ['붙든 채 세게 후려치기', '비켜선 뒤 스페이스 → Q', answer('bat', 'fist', 'hug', 30, 'kick', 2), MIRROR],
-    ['꺾인 손의 단검과 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('bat', 'knife', 'hug', 30, 'pick', 40)],
-    ['몽둥이 쥔 채 방패로', '비켜선 뒤 스페이스 → 스페이스', answer('bat', 'fist', 'hug', 30, 'hug', 50), MIRROR],
-    ['방패 뒤에서 휘젓기', '비켜선 뒤 스페이스 → 스페이스 → 클릭', answer(null, 'bat', 'hug', 30, 'hug', 34, 'tap', 40)],
-    ['방패의 머리 내리치기', '비켜선 뒤 스페이스 → 스페이스 → Q', answer(null, 'bat', 'hug', 30, 'hug', 34, 'kick', 2)],
+    ['쥔 채 팔 붙잡기', '비켜선 뒤 스페이스', answer('bat', 'fist', 'hug', 55), MIRROR],
+    ['붙잡은 채 후려치기', '비켜선 뒤 스페이스 → 클릭', pinned('bat', [['fist', 125, 1.1], ['fist', 130, 2.2]], 1.7, 'tap', 50)],
+    ['붙잡은 적 후려치기', '비켜선 뒤 스페이스 → 클릭', pinned('bat', [], 'foe', 'tap', 60)],
+    ['붙잡은 손의 단검과 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('bat', 'knife', 'hug', 30, 'pick', 40)],
   ],
   '권총': [
     ['쏘기', '클릭', act('pistol', [['fist', 230]], 'tap', 25)],
-    ['후려쳐 쫓기', 'Q', act('pistol', [['fist', 110], ['fist', 170, -0.8], ['fist', 180, 0.8]], 'kick', 75)],
-    ['총 버리고 일본도 뺏기', '비켜선 뒤 F', answer('pistol', 'katana', 'pick', 75)],
-    ['총 버리고 업어치기', '비켜선 뒤 F', answer('pistol', 'fist', 'pick'), MIRROR],
-    ['한 손으로 붙들고 쏘기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('pistol', [['fist', SPAN.fist], ['fist', 260, 2.4]]); yield* evade(foe); yield* push('hug', 28); lookAt(2.4); yield* rest(14); yield* push('tap', 40); }],
-    ['붙든 적 쏘기', '비켜선 뒤 스페이스 → 클릭', function* () { const [foe] = stage('pistol', [['fist', SPAN.fist]]); yield* evade(foe); yield* push('hug', 28); lookAt(aimAt(fight.me, foe)); yield* rest(14); yield* push('tap', 50); }],
-    ['꺾인 손의 단검과 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('pistol', 'knife', 'hug', 30, 'pick', 40)],
-    ['관자놀이에 대고 쏘기', '비켜선 뒤 스페이스 → Q', answer('pistol', 'fist', 'hug', 30, 'kick', 2), MIRROR],
-    ['방패 뒤에서 쏘기', '비켜선 뒤 스페이스 → 스페이스 → 클릭', function* () { const [foe] = stage('pistol', [['fist', SPAN.fist], ['fist', 300]]); yield* evade(foe); yield* push('hug', 30, 'hug', 34); lookAt(0); yield* push('tap', 30); }],
-    ['방패의 머리 쏘기', '비켜선 뒤 스페이스 → 스페이스 → Q', answer('pistol', 'fist', 'hug', 30, 'hug', 34, 'kick', 2)],
-    ['빈 총으로 내리치기', '비켜선 뒤 스페이스 → 스페이스 → Q', function* () { const [foe] = stage('pistol', [['fist', SPAN.fist]], { rounds: 0 }); yield* evade(foe); yield* push('hug', 30, 'hug', 34, 'kick', 2); yield* till(idle); }],
+    ['다 쏘고 탄창 털기', '클릭', emptied('pistol')],
+    ['손목 내리치기', '비켜선 뒤 Q', answer('pistol', 'fist', 'kick', 2), MIRROR],
     ['총 던지기', 'E', act('pistol', [['fist', 260]], 'hand', 45)],
+    ['총 버리고 일본도 뺏기', '비켜선 뒤 F', answer('pistol', 'katana', 'pick', 75)],
+    ['한 손으로 붙잡고 쏘기', '비켜선 뒤 스페이스 → 클릭', pinned('pistol', [['fist', 260, 2.4]], 2.4, 14, 'tap', 40)],
+    ['붙잡은 적 쏘기', '비켜선 뒤 스페이스 → 클릭', pinned('pistol', [], 'foe', 14, 'tap', 50)],
+    ['붙잡은 손의 단검과 맞바꾸기', '비켜선 뒤 스페이스 → F', answer('pistol', 'knife', 'hug', 30, 'pick', 40)],
+  ],
+  '소총': [
+    ['이어 쏘기', '클릭 누른 채', function* () { stage('rifle', [['fist', 260, -0.15], ['fist', 280, 0.15]]); yield* rest(12); yield* holdFire(40); yield* rest(30); }],
+    ['다 쏘고 탄창 털기', '클릭 누른 채', emptied('rifle')],
+    ['손목 내리치기', '비켜선 뒤 Q', answer('rifle', 'fist', 'kick', 2)],
+    ['소총 던지기', 'E', act('rifle', [['fist', 260]], 'hand', 45)],
+    ['한 손으로 붙잡고 쏘기', '비켜선 뒤 스페이스 → 클릭', pinned('rifle', [['fist', 260, 2.4]], 2.4, 14, 'tap', 40)],
   ],
   '적': [
     ['주먹 지르기', '', foeHits('fist')],
@@ -173,10 +183,12 @@ const MOTIONS = {
     ['몽둥이 휘두르기', '', foeHits('bat')],
     ['일본도 내려치기', '', foeHits('katana')],
     ['일본도 안쪽으로 파고들기', '', function* () { const [foe] = stage(null, [['katana', SPAN.katana]]); lookAt(0); yield* rest(8); Object.assign(foe, { rest: 0, turn: true }); yield* till(() => foe.act?.phase === 'wind'); stick.x = 1; yield* rest(30); stick.x = 0; yield* till(() => !foe.act); }],
-    ['총 쏘기', '', foeHits('gun', 260)],
-    ['총 재장전', '', function* () { const [foe] = stage(null, [['gun', 220]]); yield* rest(10); foe.clip = 0; yield* till(() => foe.clip > 0); }],
+    ['권총 쏘기', '', foeHits('gun', 260)],
+    ['소총 이어 쏘기', '', foeHits('rifle', 320)],
+    ['권총 재장전', '', reloads('gun')],
+    ['소총 재장전', '', reloads('rifle')],
     ['바닥의 무기 줍기', '', function* () { const [foe] = stage(null, [['fist', 220]]); drops('dagger', 120, 0.5); lab.stand = []; yield* till(() => foe.type === 'knife'); }],
-    ['넘어졌다 일어나기', '', function* () { const [foe] = stage(null, [['fist', SPAN.fist]]); yield* evade(foe); yield* push('tap', 30); yield* till(() => foe.down); yield* till(() => !foe.down); }],
+    ['넘어졌다 일어나기', '', function* () { const [foe] = stage('bat', [['gun', 130]]); yield* rest(12); yield* push('tap'); yield* till(() => foe.down); yield* till(() => !foe.down); }],   // 몽둥이에 맞은 총 든 적은 넘어집니다
   ],
 };
 /* ───────── 동작 실험실 ─────────
@@ -207,19 +219,18 @@ function labReset() {
   Object.assign(fight.me, { x: w * 0.42, y: h / 2, angle: 0, up: 0, tool: null, rounds: 0, art: null, combo: null });
   follow();
   release();
-  Object.assign(lab, { force: null, range: false, n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, form: null, heavy: null, cast: [], missed: false, over: false });
+  Object.assign(lab, { force: null, range: false, n: 0, rest: 0, seed: 20261224, marks: [], stand: [], look: null, cast: [], over: false });
   Object.assign(pointer, { seen: true, inside: false, touch: false });
   lab.script = LAB_LIST[lab.i].play();
 }
 function labTick() {                          // 한 장면(1/60초)
-  const random = Math.random, pick = nextForm;
+  const random = Math.random;
   Math.random = () => {                       // 늘 같은 순서의 난수
     let t = lab.seed = lab.seed + 0x6D2B79F5 | 0;
     t = Math.imul(t ^ t >>> 15, t | 1);
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  if (lab.form) nextForm = () => fight.me.form = lab.form;
   try {
     trigger.tap = trigger.kick = trigger.hand = trigger.pick = trigger.hug = false;
     fight.away = false;
@@ -232,7 +243,7 @@ function labTick() {                          // 한 장면(1/60초)
       if (foe.turn || foe.act || foe.stun || foe.caught || foe.fly || foe.down || foe.open || foe.scared > 0 || foe.shrug || !fight.foes.includes(foe)) Object.assign(s, { x: foe.x, y: foe.y });
       else Object.assign(foe, { x: s.x, y: s.y, vx: 0, vy: 0 });
     }
-  } finally { Math.random = random; nextForm = pick; }
+  } finally { Math.random = random; }
   lab.n++;
 }
 function labQuiet(run) {                      // 소리 없이 빨리 돌립니다
@@ -367,7 +378,7 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup']) addEventListener
 
 /* ───────── 트윈 고치기 ─────────
    지금 동작에 쓰인 트윈을 구간(시간과 빠르기 곡선)으로 보여 주고 고칩니다. 고치면 곧바로 처음부터 다시 돌립니다.
-   맨손의 클릭은 세게 치기(HEAVY_FORMS), 적의 공격은 그 적의 당기기, 뻗기, 거두기(FOES)입니다.
+   맨손의 클릭은 타격(STRIKES), 허공에 지르는 주먹은 세게 치기(HEAVY_FORMS), 동작 실험실의 잡기는 무술 각본(MARTIAL), 적의 공격은 그 적의 당기기, 뻗기, 거두기(FOES)입니다.
    적의 시간은 밸런스 조절과 같은 값이라 거기에 함께 남고, 곡선과 세게 치기의 값은 따로 남깁니다(TWEAK_KEY). */
 const TWEAK_KEY = 'jc-close-combat-lab.motion';
 const TWEAK_ROOTS = { heavy: HEAVY_FORMS, foe: FOES, art: MARTIAL, strike: STRIKES };
@@ -402,16 +413,16 @@ function artTune(m) {                         // 무술: 열쇠 사이가 한 �
   })) };
 }
 function tuneOf(m) {                          // 지금 동작의 트윈: 구간(segs)과 나머지 값(nums)
-  const n = /세게 치기 (\d+)/.exec(m.name)?.[1], bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
-  if (bare) return strikeTune(artCombo(ART_GAME.trio, false), `맨손 클릭 (한 번에 하나씩: ${ART_GAME.trio.join(', ')})`);
-  if (n) {
-    const i = n - 1, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
-    return { title: `세게 치기 ${i + 1}: ${f.name}`, segs: [
+  const bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
+  if (m.name === AIR_PUNCH) {                 // 앞에 칠 적이 없을 때의 세게 치기(HEAVY_FORMS)
+    const i = HEAVY_PICK, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
+    return { title: `세게 치기: ${f.name}`, segs: [
       { name: '준비', time: at('wind'), ease: at('windEase') },
       { name: '지르기', time: at('hit'), ease: at('hitEase') },
       { name: '거두기', time: at('end'), ease: at('backEase'), rest: [at('wind'), at('hit')] },   // end는 거두기를 마치는 때라, 거두는 시간은 end에서 앞의 둘을 뺀 것입니다
     ], nums: [['준비 중 뒤로 빼는 몫', at('cock'), 0.05], ['뺀 주먹 앞뒤', at('back.0'), 1], ['뺀 주먹 옆', at('back.1'), 1], ['뻗는 거리', at('reach'), 1], ['옆으로 휘는 폭', at('bow'), 1], ['내딛는 거리', at('step'), 1]] };
   }
+  if (bare) return strikeTune(artCombo(ART_GAME.trio, false), `맨손 클릭 (한 번에 하나씩: ${ART_GAME.trio.join(', ')})`);
   if (ART_LAB[labKey(m)]) return artTune(m);
   const type = lab.who?.[0];
   if (!type || !FOES[type] || !/적|움직임/.test(m.group)) return null;
