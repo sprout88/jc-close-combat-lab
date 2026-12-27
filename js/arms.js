@@ -36,6 +36,7 @@ function pull(body) {
 function pickUp(plan) {
   const { me } = fight, item = plan === 'lay' ? null : stuckKnife();
   if (me.shield && !fight.lost) { trade(); return; }   // 팔을 꺾어 붙들었으면 그 손의 무기와 맞바꿉니다
+  if (me.pin && !fight.lost) { pinTrade(); return; }   // 팔을 붙잡았어도 그 손의 무기와 맞바꿉니다
   if (fight.lost || holding()) return;
   const blue = (!plan || plan === 'rob') && blueNear();
   if (blue) {
@@ -130,9 +131,35 @@ function soreHands(o, chest = chestOf(o)) {
   const sore = lerp(lerp(from, flung, Ease.expoOut(k)), held, m), grip = lerp(guardAt(o, -hand, chest), beside(chest, a, 28, hand * 2), Ease.cubicInOut(span(t, 0.05, SORE.yank + SORE.hug)));
   return { [hand]: vec(sore.x + wob.x, sore.y + wob.y), [-hand]: vec(grip.x + wob.x, grip.y + wob.y) };
 }
+function pinTrade() {                         // 붙잡은 채 F: 빈손을 뻗어 붙잡힌 손의 무기와 내 무기를 맞바꿉니다(팔꺾기의 trade와 같은 때)
+  const { me } = fight, p = me.pin, { foe } = p;
+  if (p.trade || foe.dead || !(armed(foe) ? worth(foe.def.tool, foe.rounds) : !!me.tool)) return;
+  p.trade = { t: 0, done: false };
+  sound.slip();
+}
+function pinTradeOn(p, dt) {
+  const { me } = fight, { foe } = p, w = p.trade;
+  w.t += dt;
+  if (!w.done && w.t >= TRADE.take) {
+    w.done = true;
+    const { tool, rounds } = me, { def } = foe, left = foe.rounds ?? 0;
+    if (tool) Object.assign(foe, { type: TYPE_OF[tool], def: spent(me) ? STUB : FOES[TYPE_OF[tool]], rounds: counted(tool) ? rounds : undefined, clip: tool === 'pistol' ? Math.min(FOES.gun.clip, rounds) : undefined, reload: 0, level: 0 });
+    else Object.assign(foe, bared(foe));
+    foe.dud = tool === 'pistol' && !loaded();
+    Object.assign(me, { tool: def.tool ?? null, rounds: left, shot: null, raise: null });
+    sound.wrest();
+    me.tool === 'pistol' ? sound.draw() : sound.click();
+  }
+  if (w.t >= TRADE.end) p.trade = null;
+}
+function pinReach(p, hands) {                 // 맞바꾸는 동안 빈손이 붙잡힌 손까지 갔다가 돌아옵니다
+  const { t } = p.trade, k = t < TRADE.take ? Ease.cubicOut(t / TRADE.take) : 1 - Ease.cubicInOut(span(t, TRADE.take, TRADE.end));
+  hands[-p.side] = lerp(hands[-p.side], pinAt(p), k);
+}
 function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p;
   p.t += dt;
+  if (p.trade) pinTradeOn(p, dt);
   if (me.flow?.foe === foe) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는 중입니다
   if (p.broke && fight.foes.includes(foe) && !foe.dead) { me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); return; }   // 다 꺾고 나면 그 팔을 놓습니다. 뿌리칠 힘은 없습니다
   if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger) { pinFree(); return; }
