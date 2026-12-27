@@ -31,7 +31,7 @@ function sink(o, at, dt) {
   for (const side of [-1, 1]) sparkAt(chest, o.angle + side * TAU / 4, 5, COLOR.dead);
   if (o.how === 'thrown' && !o.pulled && spent({ tool: o.stuck, rounds: o.rounds })) snapInside(o);
 }
-function drop(foe, how, angle) {              // how는 칼이나 총에 죽은 까닭('stab', 'thrown', 'sever', 'shot'), angle은 칼이 들어온 방향.
+function drop(foe, how, angle) {              // 적이 쓰러집니다. how는 죽은 까닭('stab' 찔림, 'thrown' 던진 무기, 'sever' 팔이 잘림, 'shot' 총이나 그 밖), angle은 공격이 들어온 방향
   fight.foes = fight.foes.filter(o => o !== foe);
   fight.bodies.push({ ...slumpOf(foe.angle), x: foe.x, y: foe.y, size: foe.size,
     ...(how === 'stab' && { how, angle: angle + Math.PI }), ...((how === 'thrown' || how === 'shot') && { how, angle, side: 1 }), ...(how === 'sever' && { how, angle, side: foe.openHand, t: -CUT.stand }) });   // 찔리면 내 쪽으로 접히고, 던진 칼이나 총에 맞으면 날아온 쪽으로 넘어갑니다
@@ -58,10 +58,10 @@ function runBodies(dt) {
   for (const o of fight.bodies) if (!o.toss) sink(o, o, dt);
   if (fight.me.down) sink(fight.me.down, fight.me, dt);
 }
-function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 무기마다 다릅니다. cut이면 칼에 베인 것이라, 하나는 피를 흘려 나중에 깎입니다(wound). 이미 피 흘리는 중이면 그 하나는 없습니다
+function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 무기마다 다릅니다. cut이면 칼에 베인 것이라 피가 솟습니다. 맞았으면 true
   const me = fight.me;
   if (guarded() || fight.lost) return false;
-  if (cut) wound(me);                         // 칼에 베이면 피가 솟습니다. 깎이는 것은 즉발뿐입니다
+  if (cut) wound(me);
   if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
   closeArms();   // 맞으면 기회도 사라집니다
@@ -76,11 +76,9 @@ function fallDown() {                         // 내가 쓰러집니다
   const me = fight.me;
   sound.fall();
   if (me.gut && !me.gut.freed) drop(me.gut.foe, 'stab', me.gut.foe.angle - Math.PI);   // 칼에 박혀 있던 적은 함께 쓰러집니다
-  if (me.duel && !me.duel.done) Object.assign(me.duel.foe, { open: 0, held: null, stun: 0.4 });   // 베기 전에 내가 쓰러졌습니다
-  for (const w of [me.flow, me.cut, me.whip]) if (w && !w.done) Object.assign(w.foe, { open: 0, held: null, stun: 0.4 });   // 붙든 도중에 내가 쓰러졌습니다
+  for (const w of [me.duel, me.flow, me.cut, me.whip]) if (w && !w.done) Object.assign(w.foe, { open: 0, held: null, stun: 0.4 });   // 베거나 붙든 도중에 내가 쓰러졌습니다
   loseGrip();
-  Object.assign(me, { blow: null, kick: null, swing: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, queued: false });
-  me.hurl = me.pitch = null;
+  Object.assign(me, { blow: null, kick: null, swing: null, hurl: null, pitch: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null, queued: false });
   Object.assign(fight, { lost: true, wait: 0 });
   me.down = slumpOf(me.angle);
 }
