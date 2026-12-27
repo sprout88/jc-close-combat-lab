@@ -114,7 +114,6 @@ const ART_GAME = {
   burst: { n: 1, prep: 0.25, snap: 0.1, rest: 0.35 },   // 한 번 클릭에 n대가 타닥 나갑니다(1이면 클릭마다 한 대, 잽과 크로스를 번갈아). 첫 대는 준비 prep초, 이어지는 대는 snap초. 마지막 대 뒤에 rest초를 몰아서 쉽니다(그동안 자세를 천천히 거둠)
   damage: 3,                                  // 맨손 한 대에 깎는 체력(잠시 3으로 시험 중. 원래 1)
   snap: { out: 0.03, back: 0.15, scale: 1.2 },   // 맞은 적의 고개가 젖혀지는 시간, 돌아오는 시간, 각본의 반응(h)에 곱하는 정도. 판정은 젖혀지기 전 자리로 합니다
-  shake: { power: 5, end: 0.12 },            // 맞는 순간 화면이 맞은 쪽으로 떨리는 크기와 시간
   walk: 1,                                    // 때리는 동안 걷는 빠르기(평소에 곱함). 1이면 평소처럼 걷습니다
   close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
@@ -151,7 +150,6 @@ function artLand(s, k) {                      // free에서 꽂는 순간: 내 �
   foe.flash = 0.12;
   sparkAt(foeHead(foe), way, 7, COLOR.ink);
   sound.land();
-  fight.shake = { t: 0, way, ...ART_GAME.shake };
   if (foe.hp <= 0) { drop(foe, null, way); return; }
   foe.freeze = ART_GAME.freeze;
   artSnap(foe, 0);                            // 앞 반응이 남아 있으면 거두고 새로 젖힙니다

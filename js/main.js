@@ -47,11 +47,7 @@ function frame(now) {
   before = now;
   if (lab.on) { runLab(real); draw(real); return; }
   for (let rest = real * fight.speed; rest > 1e-6; rest -= 1 / 60) tickFight(Math.min(rest, 1 / 60));
-  const s = fight.shake, k = s ? Math.max(0, 1 - s.t / s.end) ** 2 * s.power : 0, d = s ? polar(vec(0, 0), s.way, Math.sin(s.t * 90) * k) : vec(0, 0);   // 맞은 쪽으로 화면이 떨립니다
-  if (s && (s.t += real) >= s.end) fight.shake = null;
-  cam.x -= d.x; cam.y -= d.y;
   draw(real);
-  cam.x += d.x; cam.y += d.y;
   hud();
 }
 
