@@ -98,7 +98,7 @@ function swingAt({ angle, dir, tool, reach = 1 }, p) {   // 휘두르는 길의 
     return { at: polar(chest, turn, mix(near, far * reach, fall)), angle: turn, tip: mix(KENDO.back, 1, fall) };
   }
   if (tool === 'slice') {                     // 단검의 클릭: 칼끝을 앞으로 세운 채 옆구리로 뺐다가(back) 정면으로 곧게 찌릅니다
-    return { at: beside(chest, angle, mix(near, far, p), mix(16, 3, p)), angle: angle + mix(0.25, 0, p) };
+    return { at: beside(chest, angle, mix(near, far, p), 6), angle };   // 손은 옆으로 비껴가지 않고 곧은 한 줄로, 칼끝은 처음부터 정면을 봅니다
   }
   if (shooing(tool)) {
     const s = Math.sin(3 * Math.PI * p), turn = angle + dir * arc * swayOf(tool, p);
