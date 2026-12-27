@@ -22,7 +22,12 @@ const ROOMS = [
   { id: 'rifleman', name: '소총수', foes: { rifle: 1, fist: 2 } },
   { id: 'dojo', name: '도장 깨기', foes: { katana: 3 } },
   { id: 'mixed', name: '한 명씩 다', foes: { fist: 1, knife: 1, bat: 1, katana: 1, gun: 1 } },
-  { id: 'last', name: '마지막 방', foes: { fist: 2, knife: 2, bat: 2, katana: 2, gun: 2 } },
+  { id: 'last', name: '모두 둘씩', foes: { fist: 2, knife: 2, bat: 2, katana: 2, gun: 2 } },
+  { id: 'crossfire', name: '십자 사격', foes: { rifle: 2, fist: 2 } },
+  { id: 'cover', name: '사람 방패', foes: { rifle: 2, fist: 4 } },
+  { id: 'firefight', name: '맞불', tool: 'rifle', foes: { rifle: 3 } },
+  { id: 'squad', name: '분대', foes: { rifle: 2, gun: 2, knife: 2 } },
+  { id: 'platoon', name: '소총 부대', foes: { rifle: 4, katana: 2, fist: 2 } },
 ];
 /* 웨이브: 쓸 수 있는 점수(start + 웨이브 × more)를 적의 값(cost)만큼 써서 무작위로 고릅니다. from은 처음 나오는 웨이브 */
 const WAVE_FOES = { fist: { cost: 1, from: 1 }, knife: { cost: 2, from: 2 }, bat: { cost: 2, from: 3 }, gun: { cost: 3, from: 4 }, katana: { cost: 3, from: 5 }, rifle: { cost: 4, from: 7 } };
