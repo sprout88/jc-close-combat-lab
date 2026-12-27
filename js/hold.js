@@ -1,4 +1,6 @@
-// 붙들기: 팔 꺾기와 방패, 붙든 채 때리기와 끝내기, 던지고 치우기
+// 붙들기: 팔 꺾기와 방패, 붙든 채 때리기와 끝내기, 던지고 치우기. 막아 주는 적(coverOf), 겁주기(scare)
+// 주의: 팔을 꺾어 붙들기(me.shield)는 지금 시작하는 길이 없습니다. 스페이스가 팔 붙잡기(pinGrab, arms.js)로 바뀐 뒤로 seize(foe, true)를 부르는 곳이 닿지 않습니다.
+//       그래서 seize부터 그 뒤의 방패, 끝내기, 던지기, 뿌리치기(stagger, shrug), 날아가기(fly)는 모두 쓰이지 않습니다. 다른 파일과 함께 지울 것입니다
 
 /* 뿌리치기: 오래 붙든 방패가 몸을 홱 틀어 빠져나가면(breakFree), 나는 뒤로 떠밀려 잠깐 굳습니다(RULES.shaken). 그동안 걷지도 때리지도 못합니다. */
 const SHRUG = { time: 0.34, push: 36 };       // 뿌리치는 시간, 내가 떠밀리는 거리
@@ -212,7 +214,7 @@ function slitOn(dt) {
    산 채로 놓아주면 쥐고 있는 무기로 다시 덤비고, 쓰러지면 옆에 떨어뜨립니다. 빈 총을 떠맡은 적은 풀려나자마자 버립니다(dud). */
 const TRADE = { take: 0.12, end: 0.3, give: 0.1 };   // 손이 닿아 무기가 바뀌는 때, 다시 겨누는 때, 넘겨준 무기가 적의 손에 자리 잡는 시간
 const heldSlant = s => turnTo(s.lock.slant, s.foe.angle + s.lock.side * 1.9, Ease.cubicOut(Math.min(1, s.t / SHIELD.pull)));   // 꺾인 손에 쥔 무기는 우리 둘의 바깥쪽을 봅니다
-const tradable = ({ lock, foe }) => !!lock && !foe.dead && (armed(foe) || !!fight.me.tool);   // 같은 무기끼리도 맞바꿉니다   // 맨손인 적에게는 내 무기를 쥐여 주기만 합니다
+const tradable = ({ lock, foe }) => !!lock && !foe.dead && (armed(foe) || !!fight.me.tool);   // 같은 무기끼리도 맞바꾸고, 맨손인 적에게는 쥐여 주기만 합니다
 function trade() {
   const { me } = fight, s = me.shield;
   if (!tradable(s) || handsFull(s) || s.t < SHIELD.pull) return;
@@ -225,15 +227,9 @@ function tradeOn(dt) {
   const { me } = fight, s = me.shield, { foe, trade: w } = s;
   w.t += dt;
   if (!w.mine && w.t >= TRADE.take) {
-    const { tool, rounds } = me, { def } = foe, left = foe.rounds ?? 0;
-    w.mine = { tool, angle: restSlant() };
-    if (tool) Object.assign(foe, { type: TYPE_OF[tool], def: spent(me) ? STUB : FOES[TYPE_OF[tool]], rounds: counted(tool) ? rounds : undefined, clip: gunTool(tool) ? Math.min(FOES[TYPE_OF[tool]].clip, rounds) : undefined, reload: 0, level: 0 });
-    else Object.assign(foe, bared(foe));
-    foe.dud = gunTool(tool) && !loaded();
-    Object.assign(me, { tool: def.tool ?? null, rounds: left, shot: null, raise: null });
+    w.mine = { tool: me.tool, angle: restSlant() };
+    swapWith(foe);
     Object.assign(s, { aim: undefined, close: 0, low: undefined });
-    sound.wrest();
-    gunTool(me.tool) ? sound.draw() : sound.click();
   }
   if (w.t >= TRADE.end) s.trade = null;
 }
@@ -265,7 +261,7 @@ function lockHand(s) {                        // 비틀린 손의 자리. 부들
   const at = beside(chest, foe.angle, mix(40, 54, a) + Math.sin(t * 61) * shake, side * mix(28, 36, a) + Math.sin(t * 49) * shake);
   return blend(from, at, Ease.cubicOut(Math.min(1, t / SHIELD.pull)));
 }
-function lockLean({ foe, lock, t, snap = 0 }, struggle = 0) {   // 휘두른 쪽으로 확 고꾸라질 듯 쏠렸다가(surge), 잡힌 팔에 걸려 숙인 채 멈춥니다
+function lockLean({ foe, lock, t }) {         // 휘두른 쪽으로 확 고꾸라질 듯 쏠렸다가(surge), 잡힌 팔에 걸려 숙인 채 멈춥니다
   const surge = 12 * Math.sin(Math.PI * clamp((t - 0.06) / 0.26, 0, 1));   // 몸은 떨지 않습니다. 떠는 것은 비틀린 팔뿐입니다(lockHand)
   return beside(vec(0, 0), foe.angle, 26 + surge, lock.side * -4);
 }
@@ -418,7 +414,7 @@ function pressOn(dt) {
   drop(foe, 'shot', s.shotWay);
   fight.bodies.at(-1).fling = SLUG.fling;
 }
-/* 붙든 적이 내 주먹이나 칼에 맞은 것. 맨손과 몽둥이는 한 대만큼, 단검은 반, 일본도는 한 번에 끝입니다. */
+/* 붙든 적이 내 주먹이나 칼에 맞은 것. 맨손과 몽둥이는 하나, 칼은 BLADE_HURT만큼 깎고 피를 흘리게 합니다. */
 function hitHeld(way = fight.me.angle) {
   const { me } = fight, s = me.shield, { foe } = s, tool = edged() && me.tool;
   s.jolt = { t: 0, way };
@@ -538,8 +534,7 @@ function carry(dt) {                          // 내가 움직인 뒤에 붙잡�
   }
   Object.assign(foe, { x: mix(s.from.x, at.x, p), y: mix(s.from.y, at.y, p), angle: turnTo(s.look, me.angle + (s.lock ? Math.PI + 0.15 * s.lock.side : 0), p) });
   const struggle = foe.dead ? 0 : clamp(1 - (holdTime(s) - s.t) / 1, 0, 1);   // 빠져나가기 1초 전부터 점점 세게 몸부림칩니다
-  foe.lean = beside(vec(0, 0), foe.angle, 1, Math.sin(s.t * 38) * 6 * struggle);
-  if (s.lock) foe.lean = lockLean(s, struggle);
+  foe.lean = s.lock ? lockLean(s) : beside(vec(0, 0), foe.angle, 1, Math.sin(s.t * 38) * 6 * struggle);
   limpen(foe, s, dt);
   if (s.lock && gunTool(me.tool)) aimLock(dt);
   stride(foe, Math.hypot(me.moved?.x ?? 0, me.moved?.y ?? 0) > 20 ? was : vec(foe.x, foe.y), dt);   // 내가 걸을 때만 다리를 젓습니다. 몸이 떨리며 생기는 작은 움직임으로는 발을 놀리지 않습니다
@@ -612,23 +607,23 @@ function flyOn(foe, dt) {
   foe.fly = null;
   if (foe.dead) drop(foe);                    // 던진 시체는 다시 일어나지 않습니다
 }
-const coverFoe = () => fight.me.shield?.foe ?? (fight.me.pin && !fight.me.pin.foe.dead ? fight.me.pin.foe : null);   // 막아 주는 적. 스페이스로 팔을 붙잡은 적도 방패처럼 대신 맞습니다: 총알과 주먹은 거기서 막히고, 칼과 몽둥이와 일본도는 그 적을 깎고 꿰뚫어 나에게도 닿습니다
-function coverOf() {                          // 앞에 세운 적의 막아 주는 자리: 머리와 두 어깨
+/* 막아 주는 적: 붙든 적과 스페이스로 팔을 붙잡은 적은 나 대신 맞습니다(foes.js가 coverOf로 보고 coverHit을 부릅니다).
+   총알과 주먹은 거기서 막히고, 칼과 몽둥이와 일본도는 그 적을 깎고 꿰뚫어 나에게도 닿습니다. 붙잡은 적이 죽으면 막아 주지 않습니다. */
+const coverFoe = () => fight.me.shield?.foe ?? (fight.me.pin && !fight.me.pin.foe.dead ? fight.me.pin.foe : null);
+function coverOf() {                          // 막아 주는 자리: 머리와 두 어깨
   const foe = coverFoe();
   if (!foe) return [];
   const chest = chestOf(foe);
   return [{ at: foeHead(foe), r: HEAD_R * foe.size }, ...[-1, 1].map(side => ({ at: polar(chest, foe.angle + TAU / 4, side * 24), r: 13.5 }))];
 }
-function coverHit(angle, hurt = 1) {           // 붙든 적이 나 대신 맞습니다. hurt는 깎이는 수
+function coverHit(angle, hurt = 1) {          // hurt는 깎이는 수
   const { me } = fight, foe = coverFoe();
   foe.flash = 0.12;
   sparkAt(foeHead(foe), angle, 6, COLOR.ink);
   sound.land();
-  if (!me.shield) {                           // 팔을 붙잡힌 적이 총알을 대신 맞았습니다. 죽으면 손을 놓고 쓰러집니다
-    if (!foe.dead && (foe.hp -= hurt) <= 0) { me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); drop(foe, 'shot', angle); }   // 다 깎이면 손을 놓고 쓰러집니다
-    return;
-  }
-  if (!foe.dead && (foe.hp -= hurt) <= 0 && me.shield.snap === undefined) killHeld();
+  if (foe.dead || (foe.hp -= hurt) > 0) return;
+  if (!me.shield) { unpin(foe); drop(foe, 'shot', angle); }   // 팔을 붙잡힌 적은 다 깎이면 내가 손을 놓아 쓰러집니다
+  else if (me.shield.snap === undefined) killHeld();
 }
 function finisher(lock) {                      // 붙든 적을 끝내는 동작. lock은 팔을 꺾어 붙들었는지
   const { tool } = fight.me;
