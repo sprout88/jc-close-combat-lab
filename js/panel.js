@@ -20,6 +20,8 @@ const FOE_KNOBS = [
   { path: ['ammo'], label: '뺏은 일본도의 내구도', min: 1, max: 60, step: 1, unit: '번', only: ['katana'] },
   { path: ['ammo'], label: '뺏은 몽둥이의 내구도', min: 1, max: 60, step: 1, unit: '번', only: ['bat'] },
   { path: ['clip'], label: '재장전 전에 쏘는 수', min: 1, max: 30, step: 1, unit: '발', only: ['gun', 'rifle'] },
+  { path: ['burst'], label: '한 번에 이어 쏘는 수', min: 1, max: 10, step: 1, unit: '발', only: ['rifle'] },
+  { path: ['rate'], label: '이어 쏘는 간격', min: 0.03, max: 0.5, step: 0.01, unit: '초', only: ['rifle'] },
   { path: ['reload'], label: '재장전하는 시간', min: 0.2, max: 6, step: 0.1, unit: '초', only: ['gun', 'rifle'] },
 ];
 const RULE_KNOBS = [

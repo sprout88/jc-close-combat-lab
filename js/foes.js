@@ -67,7 +67,7 @@ function batOf(foe, v, hub) {                 // hub를 중심으로 같은 거�
   return { a, b: polar(a, lay, LONG[def.tool]), angle: lay, bite: polar(a, lay, BITE[def.tool]) };
 }
 function pistolOf(foe, v, hub) {              // 평소에는 총구를 내려 들고 있다가, 당기는 동안 곧게 겨누고, 쏘면 반동으로 밀립니다
-  const { def } = foe, { t = 0, tilt = 0, phase } = foe.act ?? {}, up = Math.max(foe.level, phase === 'out' ? 1 : phase === 'wind' ? Ease.backOut(Math.min(1, t / def.wind[0] / 0.5)) : v), jolt = phase === 'out' ? kickOf(t) : phase === 'back' ? kickOf(def.out[0] + t) : 0;
+  const { def } = foe, { t = 0, tilt = 0, phase, last = 0 } = foe.act ?? {}, up = Math.max(foe.level, phase === 'out' ? 1 : phase === 'wind' ? Ease.backOut(Math.min(1, t / def.wind[0] / 0.5)) : v), jolt = phase === 'out' ? kickOf(t - last) : phase === 'back' ? kickOf(def.out[0] - last + t) : 0;   // 반동은 마지막으로 쏜 때부터 잽니다(소총은 여러 발)
   const load = foe.reload > 0 ? clamp(Math.min(foe.reload / def.reload / 0.12, (1 - foe.reload / def.reload) / 0.1), 0, 1) : 0;   // 재장전하느라 총을 기울인 정도
   const short = Math.min(1, mix(mix(0.7, 1, up), 1, load));
   if (def.tool === 'rifle') {                 // 소총은 몸 가까이 붙여 두 손으로 쥐고, 내릴 때도 총구만 비스듬히 숙입니다
@@ -135,6 +135,7 @@ function runAct(foe, dt) {
   if (act.phase === 'out') {
     const p = Ease[curve](Math.min(1, act.t / time)), before = Ease[curve](clamp((act.t - dt) / time, 0, 1));
     if (def.step && !def.arc) { Object.assign(foe, stepOf(foe, p)); fence(foe); }
+    if (def.burst) while ((act.shots ?? 1) < def.burst && act.t >= (act.shots ?? 1) * def.rate && foe.clip > 0) { act.shots = (act.shots ?? 1) + 1; fire(foe); }   // 소총: 굳은 줄을 따라 rate초마다 burst발까지 이어 쏩니다
     if (!shooter(foe)) foe.swept = [mix(-1, 1, before), mix(-1, 1, p)];   // 자리와 자세가 다 정해진 뒤에 맞았는지 봅니다
     if (act.t >= time) { Object.assign(act, { phase: 'back', t: 0 }); foe.after = missedBy(foe); }
     return;
@@ -175,7 +176,7 @@ function fire(foe) {
   const { b, angle } = aimed(foe), from = vec(foe.x, foe.y), tip = dist(from, b), far = wallAt(from, angle);   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
   const ray = (at, till = far, size = 1) => rayHit(from, angle, till, foe.def.r, at, size), trail = end => { if (end > tip) trailAt(b, polar(from, angle, end), COLOR.red); };
   foe.clip--;
-  foe.act.tilt = tiltNow();
+  Object.assign(foe.act, { tilt: tiltNow(), last: foe.act.t });
   sparkAt(b, angle, 5, COLOR.red);
   if (foe.def.tool === 'rifle') rifleBlast(aimed(foe).a, angle);
   sound.shot();

@@ -188,7 +188,7 @@ const slideAt = t => t < 0.03 ? t / 0.03 : 1 - Ease.quadIn(clamp((t - 0.13) / 0.
 function slideOf(o) {
   if (o === fight.me && o.flow?.kind === 'snatch') return snatchPose(o.flow).slide;
   if (o === fight.me) return !loaded() ? (o.shot ? Math.min(1, o.shot.t / 0.03) : 1) : o.shot ? (o.tool === 'rifle' ? boltAt : slideAt)(o.shot.t) : 0;   // 소총도 다 쏘면 노리쇠가 뒤로 물린 채 멈춥니다
-  const { act, def } = o, t = act?.phase === 'out' ? act.t : act?.phase === 'back' ? def.out[0] + act.t : null;
+  const { act, def } = o, t = act?.phase === 'out' ? act.t - (act.last ?? 0) : act?.phase === 'back' ? def.out[0] - (act.last ?? 0) + act.t : null;
   if (o.clip <= 0) { const k = o.reload / def.reload; return k > LOAD.home ? 1 - clamp((k - LOAD.home) / 0.02, 0, 1) : t !== null ? Math.min(1, t / 0.03) : 1; }   // 다 쏘면 밀린 채로 멈췄다가, 재장전이 끝날 때 닫힙니다
   return t === null ? 0 : (def.tool === 'rifle' ? boltAt : slideAt)(t);
 }
@@ -364,7 +364,7 @@ function drawTheirs(o, hands, hot) {          // 적이 쥔 무기
   withPen(hot && !bite ? { ink: COLOR.red } : blue ? { ink: openInk(o) } : {}, () => inHand(ctx, heldAs(o), gunTool(tool) ? slideOf(o) : 0, tool === 'rifle' ? rackOf(o) : 0));
   if (hot && bite) { const { k, x, y, body } = TOOLS[bite]; ctx.scale(k, k); ctx.translate(-x, -y); paint(ctx, body, COLOR.red, 0); }   // 맞는 부분만 빨갛습니다
   ctx.restore();
-  if (shooter(o) && o.act?.phase === 'out') { const { b, angle } = weaponOf(o); drawFlash(b, angle, COLOR.red, o.act.t / 0.08); }
+  if (shooter(o) && o.act?.phase === 'out') { const { b, angle } = weaponOf(o); drawFlash(b, angle, COLOR.red, (o.act.t - (o.act.last ?? 0)) / 0.08); }
 }
 /* 휘두른 무기가 지나간 자국. [자세를 구하는 함수, 동작, 자국이 시작되는 때, 끝나는 때, 다 사라지는 때] */
 function trailOf(o) {
@@ -671,10 +671,10 @@ function drawTell(foe) {
   if (!hotOf(foe) || foe.freeze > 0) return;   // 맨손에 맞아 굳은 동안은 예고를 가립니다
   const winding = act.phase === 'wind', full = winding ? Ease.cubicIn(clamp(act.t / def.wind[0], 0, 1)) : 1;   // 천천히 차다가 끝에서 확 몰아쳐, 다 차는 순간이 곧 때리는 순간입니다
   if (shooter(foe)) {                   // 총알은 줄 전체에 한꺼번에 닿으므로, 줄 전체가 함께 진해집니다. 둘레의 옅은 띠가 조여들어 줄과 하나가 되는 순간 쏩니다
-    if (!winding) return;
+    if (!winding && !(def.burst && act.phase === 'out')) return;   // 소총은 이어 쏘는 동안에도 줄이 남아 있습니다
     const { b, angle } = aimed(foe), end = polar(b, angle, Math.hypot(HALL.w, HALL.h)), road = [b, end].map(p => ({ a: p, b: p }));
     drawZone(road, mix(3.2, def.r, full), mix(0.1, 0.3, full));
-    const locked = act.t >= def.wind[0] - def.lock;   // 총구가 멈추면 줄이 확 진해집니다. 그때 벗어나면 삽니다
+    const locked = !winding || act.t >= def.wind[0] - def.lock;   // 총구가 멈추면 줄이 확 진해집니다. 그때 벗어나면 삽니다
     drawZone(road, def.r, locked ? mix(0.8, 1, full) : mix(0.2, 0.5, full));
     return;
   }
