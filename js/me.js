@@ -46,7 +46,7 @@ function tuck(o, headAt, other, room) {       // 적의 머리가 닿으면 자�
   for (let i = 0; i < 7; i++) { const k = (low + high) / 2; at(k); dist(headAt(o), other) >= room ? low = k : high = k; }
   at(low);
 }
-const inHands = foe => { const { me } = fight; return [me.gut, me.cut, me.whip, me.duel, !me.flow?.done && me.flow].some(w => w?.foe === foe); };   // 내가 꺾거나 베거나 뺏는 중인 적. 날아가는 무기나 사람이 건드리지 않습니다
+const inHands = foe => { const { me } = fight; return [me.cut, me.whip, me.duel, !me.flow?.done && me.flow].some(w => w?.foe === foe); };   // 내가 꺾거나 베거나 뺏는 중인 적. 날아가는 무기나 사람이 건드리지 않습니다
 const roomOf = foe => HEAD_R * (1 + foe.size) + 4;
 const nearest = () => fight.foes.reduce((a, b) => !a || dist(fight.me, b) < dist(fight.me, a) ? b : a, null);
 
@@ -95,7 +95,6 @@ function moveMe(dt) {
   layOn(dt);
   if (me.swing) swingOn(dt);
   if (me.flow) flowOn(dt);
-  if (me.gut) gutOn(dt);
   if (me.cut) cutOn(dt);
   if (me.whip) whipOn(dt);
   if (me.duel) duelOn(dt);

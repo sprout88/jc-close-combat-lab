@@ -119,17 +119,6 @@ const sound = {
   gut() { thump(58, 0.24, 1); thump(135, 0.07, 0.8); air(0.1, 520, 0.9, { to: 130 }); knock(WOOD, 150, 0.06, 0.3); },   // 배에 푹, 자루까지 박힘
   pull() { knock(WOOD, 240, 0.04, 0.35); air(0.07, 700, 1, { to: 2200, kind: 'bandpass', q: 1.2 }); thump(110, 0.08, 0.6); air(0.24, 800, 0.35, { to: 200, delay: 0.06, rise: 0.02 }); },   // 팍 뽑힘
   drag() { air(0.17, 260, 0.7, { to: 620, kind: 'bandpass', q: 1.6, rise: 0.12 }); },      // 버티는 것을 억지로 끌어냄
-  wring() {                                    // 박은 칼을 비틂: 우두둑 하고 뼈에 걸리고, 살이 질척하게 감기다가, 뽑히기 직전까지 조여 옵니다
-    thump(72, 0.16, 1);
-    for (const [at, pitch, loud] of [[0, 310, 0.9], [0.035, 420, 0.6], [0.06, 260, 1], [0.105, 370, 0.7], [0.135, 300, 0.85], [0.185, 450, 0.5]]) {
-      const delay = at + Math.random() * 0.012, tone = pitch * (0.85 + Math.random() * 0.3);
-      knock(WOOD, tone, 0.035, loud * 0.45, delay);
-      air(0.022, tone * 6, loud * 0.9, { kind: 'bandpass', q: 1.4, delay });
-    }
-    air(0.12, 900, 0.9, { to: 280, kind: 'bandpass', q: 3, rise: 0.03 });
-    air(0.14, 320, 0.9, { to: 1000, kind: 'bandpass', q: 3, rise: 0.08, delay: 0.11 });
-    thump(95, 0.09, 0.7, 0.13);
-  },
   rip() { air(0.2, 2600, 1, { to: 420, kind: 'bandpass', q: 0.5 }); air(0.1, 5200, 0.35, { kind: 'highpass' }); thump(85, 0.16, 0.9); air(0.22, 700, 0.35, { to: 200, delay: 0.09, rise: 0.03 }); },   // 팍 찢어지고 바닥에 후두둑
   sheathe() { air(0.5, 1500, 0.16, { to: 2600, kind: 'bandpass', q: 1.4, rise: 0.2 }); },    // 납도: 칼등이 칼집을 스르륵 타고 들어감
   seated() { clack(1250, 0.55); thump(150, 0.05, 0.3, 0.004); },                            // 코등이가 칼집에 딸깍 닿음

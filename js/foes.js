@@ -469,7 +469,6 @@ function runDown(foe, dt) {
 function foeLean(foe) {                        // 적이 보는 쪽으로 숙이는 거리. 내게 잡혀 있으면 끌려오는 만큼 숙입니다
   const { me } = fight, by = w => w?.foe === foe, { act } = foe;
   if (by(me.duel) || by(me.cut) || by(me.whip)) return 22;
-  if (by(me.gut)) return 38;
   if (by(me.flow) && !me.flow.done) return 8;
   if (foe.stun) return foe.open ? 6 : -20;
   if (act?.phase === 'pick') return mix(28, 8, scoopK(act));

@@ -7,7 +7,7 @@ const dazedOf = o => o.stun && !o.pinned;      // 붙잡힌 적은 맞아도 자
 const guardAt = (o, side, chest) => { const dazed = dazedOf(o); return beside(chest, o.angle, dazed ? 24 : 32, side * (dazed ? 34 : 15)); };
 function handsOf(o, chest) {
   const hands = handsBare(o, chest), { me } = fight;
-  const pin = me.pin && [me.flow, me.duel, me.cut, me.whip, me.gut].some(w => w?.foe === me.pin.foe) ? null : me.pin;   // 붙잡은 팔을 꺾는 동안은 꺾기 동작이 두 사람의 손을 정합니다
+  const pin = me.pin && [me.flow, me.duel, me.cut, me.whip].some(w => w?.foe === me.pin.foe) ? null : me.pin;   // 붙잡은 팔을 꺾는 동안은 꺾기 동작이 두 사람의 손을 정합니다
   if (!pin) return hands;
   if (o === pin.foe) {                        // 붙잡힌 팔만 부들부들 떱니다. 몸은 그대로입니다
     const { hand } = pin, s = pinShake(pin);
@@ -65,12 +65,6 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
     const { at, hold, back } = whipPose(o.whip), { side, done } = o.whip, free = done ? Math.max(back, 0.35) : 0;
     hands[-side] = lerp(hold, hands[-side], free);
     hands[side] = at;
-    return hands;
-  }
-  if (o.gut) {                              // 오른손은 칼을, 왼손은 적의 어깨를 붙잡았다가 뽑으며 놓습니다
-    const { at, back, foe } = gutPose(o.gut), hold = polar(polar(foe, o.gut.turn + Math.PI, 20), o.gut.turn + TAU / 4, o.gut.form.grab), p = 1 - back;
-    hands[1] = at;
-    hands[-1] = lerp(hands[-1], hold, p);
     return hands;
   }
   if (o.tool === 'katana') { const { at, angle } = swordRest(), k = Math.max(o.sheath ?? 0, encased(o)), grip = polar(at, angle, -11), mouth = polar(hipOf(o).at, hipOf(o).angle, 16); hands[1] = lift(1, at); hands[-1] = lift(-1, lerp(grip, mouth, k)); }
@@ -358,7 +352,6 @@ function mySlant(o) {                         // 내가 쥔 무기의 방향. �
   if (o.swing) return swingPose(o.swing).angle;
   if (o.whip) return whipPose(o.whip).angle;
   if (gunTool(o.tool)) return gripOf(o).angle;
-  if (o.gut) return gutPose(o.gut).angle;
   if (o.cut) return cutPose(o.cut).angle;
   return o.blow && o.tool === 'dagger' ? steelAngle(outOf(o.blow)) : restSlant();
 }
@@ -372,15 +365,14 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   if (trail && !spent(o)) drawTrail(o, trail);
   if (o.swing?.sheath > 0.5) drawSheath(o);
   if (!o.tool) return;
-  const gun = gunTool(o.tool), grip = myGrip(o, hands), stuck = o.gut && gutPose(o.gut).stuck, pose = o.pitch ? pitchPose(o.pitch) : o.duel ? duelPose(o.duel) : o.flow ? flowPose(o.flow) : o.swing ? swingPose(o.swing) : {};
+  const gun = gunTool(o.tool), grip = myGrip(o, hands), pose = o.pitch ? pitchPose(o.pitch) : o.duel ? duelPose(o.duel) : o.flow ? flowPose(o.flow) : o.swing ? swingPose(o.swing) : {};
   const { lift = 0, tip = 1 } = pose, up = HELD_SCALE * (1 + 0.4 * lift);   // 높이 치켜들면 커 보이고, 세우면 짧아 보입니다
   ctx.save();
   ctx.translate(grip.x, grip.y);
   ctx.rotate(mySlant(o));
   ctx.scale(up * tip, up);
-  if (stuck) ctx.translate(6, 0);             // 박힌 동안은 자루만 보입니다
   if (o.dump) ctx.scale(1, rollSquash(o));   // 빈 탄창을 버릴 때 총열을 축으로 드릴처럼 돌립니다
-  withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0, o.tool === 'rifle' ? rackOf(o) : 0));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, heldAs(o), gun ? slideOf(o) : 0, o.tool === 'rifle' ? rackOf(o) : 0));
   ctx.restore();
   if (o.tool === 'katana' && !o.swing && !o.pitch && encased(o) > 0) drawSheath(o);
   if (o.shot?.t < 0.08) { const { angle } = gripOf(o); drawFlash(polar(grip, angle, muzzleOf(o.tool)), angle, COLOR.orange, o.shot.t / 0.08); }

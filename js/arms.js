@@ -5,7 +5,7 @@
    E는 쥔 무기를 마우스 쪽으로 던집니다(useHand). 던진 칼은 벤 것만큼 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다(lodge). 던진 총은 한 대, 던진 몽둥이는 둘을 깎고 무기를 놓치게 합니다.
    쓰러진 적에게 꽂힌 칼, 빗나간 무기, 쓰러진 적이 놓친 무기는 가까이서 F로 집어 다시 씁니다(pickUp). 집을 것이 없으면 쥔 무기를 옆에 내려놓습니다(layDown). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
-const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 걷거나 때리지 못합니다
+const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 걷거나 때리지 못합니다
 const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 지금 두 손이 있는 자리(몸에서 본 자리). 다음 동작이 거기서 이어집니다
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const edged = () => bladed(fight.me.tool);
@@ -212,7 +212,7 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p, before = p.t;
   p.t += dt;
   if (p.trade) pinTradeOn(p, dt);
-  if ([me.flow, me.duel, me.cut, me.whip, me.gut].some(w => w?.foe === foe)) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는(무기를 들었으면 베거나 치는) 중입니다
+  if ([me.flow, me.duel, me.cut, me.whip].some(w => w?.foe === foe)) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는(무기를 들었으면 베거나 치는) 중입니다
   if (p.broke && fight.foes.includes(foe)) { unpin(foe); shed(foe); return; }   // 다 꺾고 나면 그 팔을 놓습니다
   if (!fight.foes.includes(foe) || foe.down) { pinFree(); return; }
   if (before < PIN.grab && p.t >= PIN.grab) { foe.jolt = { ...polar(vec(0, 0), aimAt(foe, me), PIN.jerk), t: 0, off: 0 }; sound.wrest(); }   // 손목이 잡히는 순간 고개가 내 쪽으로 쏠렸다 돌아옵니다(artSnap)
@@ -315,74 +315,6 @@ function takeTool() {
   me.tool = want.tool;
   Object.assign(me, { rounds: FOES[TYPE_OF[me.tool]]?.ammo ?? 0, shot: null, raise: gunTool(me.tool) && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
-}
-/* 찌르는 법. 찌를 때마다 바로 전과 다른 하나가 무작위로 나옵니다.
-   dir은 몸에 박히는 방향, fold는 적이 꺾이는 쪽, grab은 왼손이 잡는 자리입니다. */
-const FORMS = [
-  { name: '곧게 찌르기', dir: 0, fold: 0.55, grab: -30 },
-  { name: '감아 찌르기', dir: -0.85, fold: 0.7, grab: -30 },
-  { name: '바깥으로 찌르기', dir: 0.85, fold: -0.7, grab: 24 },
-  { name: '두 번 찌르기', dir: -0.2, fold: 0.5, grab: -30, twice: true },
-  { name: '비틀어 뽑기', dir: 0.15, fold: 0.6, grab: -30, wring: true },
-];
-function nextForm() {
-  const { me } = fight, rest = FORMS.filter(f => f !== me.form);
-  return me.form = rest[Math.floor(Math.random() * rest.length)];
-}
-/* 찌르기: 적의 어깨를 잡아 확 끌어당기며 배에 끝까지 박고(sink), 적이 칼 위로 허리를 꺾은 채 멎었다가, 물린 칼을 떨며 당기다가(tug), 팍 뽑으면(hold~out) 배를 감싸고 무너집니다.
-   모두 닿은 순간부터 잰 때이고, end에 풀려납니다. 그동안 발이 묶이고 무적도 아니라서, 다른 적에게 맞을 수 있습니다. */
-const GUT = { sink: 0.06, tug: 0.3, hold: 0.45, out: 0.51, end: 0.75, again: 0.27, near: 88 };   // near는 끌어당긴 뒤의 거리
-function gut(foe) {
-  const me = fight.me, far = dist(me, foe), way = aimAt(me, foe), form = nextForm();
-  const start = me.swing ? swingPose(me.swing) : { at: myFist(me.blow?.far ?? 1), angle: steelAngle(me.blow?.far ?? 1) };   // 긋던 칼이 이번에 죽을 적에 닿았으면 그 자리에서 이어서 찌릅니다
-  Object.assign(foe, { ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  Object.assign(me, { hand: 1, vx: 0, vy: 0, queued: false, gut: {
-    t: 0, foe, form, late: form.twice ? 0.12 : 0, turn: way, from: vec(foe.x, foe.y), to: polar(me, way, Math.min(far, GUT.near)),
-    start: start.at, slant: start.angle, deep: false, again: false, freed: false } });
-  me.blow = me.swing = null;
-}
-function gutPose({ t, from, to, turn: way, start, slant, form, late }) {   // 칼을 쥔 손의 자리, 칼의 방향, 박혀 있는지. 그림이 씁니다
-  const { me } = fight, turn = way + form.dir, sunk = Ease.quadIn(Math.min(1, t / GUT.sink));
-  const out = Ease.cubicOut(clamp((t - GUT.hold - late) / (GUT.out - GUT.hold), 0, 1)), back = Ease.cubicInOut(clamp((t - GUT.out - late) / (GUT.end - GUT.out), 0, 1));
-  const half = form.twice ? Math.sin(Math.PI * clamp((t - GUT.again + 0.12) / 0.12, 0, 1)) : 0;   // 두 번 찌를 때 반쯤 뺐다가 다시 박습니다
-  const hit = form.twice && t >= GUT.again ? GUT.again : GUT.sink, jolt = t > hit && !out ? Math.sin((t - hit) * 110) * 5 * Math.max(0, 1 - (t - hit) / 0.15) ** 2 - half * 34 : 0;
-  const pull = Ease.quadIn(clamp((t - GUT.tug - late) / (GUT.hold - GUT.tug), 0, 1)), body = polar(to, turn + Math.PI, pull * 9 + (pull && !out ? Math.sin(t * 95) * 1.6 * pull : 0));   // 물린 칼에 적의 몸까지 딸려 옵니다
-  const grip = polar(body, turn + Math.PI, 24 - jolt), at = lerp(lerp(start, grip, sunk), polar(grip, turn + Math.PI, 52), out);   // jolt: 박힌 순간의 충격이 손에 남아 잦아듭니다
-  const rest = beside(chestOf(me), me.angle, 32, 15);
-  return { at: lerp(at, rest, back), angle: turnTo(turnTo(slant, turn, sunk), steelAngle(0), back), stuck: sunk === 1 && !out && half < 0.15, back, foe: lerp(from, body, sunk) };
-}
-function gutOn(dt) {
-  const me = fight.me, w = me.gut, { foe, turn, to, form, late } = w, into = turn + form.dir;
-  w.t += dt;
-  me.angle = turn;
-  if (!w.freed) {
-    Object.assign(foe, gutPose(w).foe);
-    foe.angle = turnTo(foe.angle, turn + Math.PI + (form.wring && w.t > 0.2 ? -0.75 : form.fold), easeTo(dt, 30));   // 칼 위로 허리가 꺾이며 머리가 내 어깨 너머로 넘어옵니다. 비틀 때는 반대쪽으로 돌아갑니다
-  }
-  if (!w.deep && w.t >= GUT.sink) {
-    w.deep = true;
-    foe.flash = 0.1;
-    sparkAt(to, into, 12, COLOR.ink);
-    splashAt(to, into, 9);
-    sound.gut();
-  }
-  if (!w.tugged && w.t >= (form.wring ? 0.2 : GUT.tug + late)) { w.tugged = true; form.wring ? sound.wring() : sound.drag(); }
-  if (form.twice && !w.again && w.t >= GUT.again) {
-    w.again = true;
-    foe.flash = 0.1;
-    sparkAt(to, into, 10, COLOR.ink);
-    splashAt(to, into, 6);
-    sound.gut();
-  }
-  if (!w.freed && w.t >= GUT.hold + late) {
-    w.freed = true;
-    drop(foe, 'stab', foe.angle - Math.PI);
-    splashAt(polar(to, into + Math.PI, 12), turn + Math.PI * (form.dir > 0.5 ? -0.75 : 0.75), 18);   // 뽑는 쪽으로, 내 몸을 비껴 튑니다
-    sound.pull();
-  }
-  if (w.t < GUT.end + late) return;
-  me.gut = null;
-  next();
 }
 /* 손목 찢기: 칼을 쥐고 파란 팔에 Q를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
    버티는 것을 부들부들 끌다가(bite), 확 찢어 끊고 놓아줍니다(slash). 칼에 베인 것과 같이 깎이고 피를 흘리며(wound), 그 팔은 영영 못 씁니다(hurtArm).
