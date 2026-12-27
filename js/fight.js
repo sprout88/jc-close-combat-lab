@@ -23,9 +23,11 @@ const FOES = {
   /* 겨눈 곧은 줄로 한 발씩 쏩니다. 쏘는 순간 바로 맞습니다. 적은 총탄이 떨어지지 않지만 clip발마다 reload초 동안 재장전합니다.
      ammo는 내가 뺏거나 주운 총에 든 총탄(나는 재장전하지 못합니다), track은 겨누는 동안 총구가 나를 따라오는 빠르기(0이면 처음 겨눈 방향에 굳음), lock은 쏘기 직전 총구가 멈추는 시간. 그 사이에 줄에서 벗어나면 삽니다 */
   gun: { name: '권총', hp: 4, hurt: 4, daze: 0.4, walk: 110, ammo: 6, clip: 4, reload: 1.5, track: 0, lock: 0.4, stay: 240, near: 380, step: 0, tool: 'pistol', wind: [0.8, 'quadOut'], out: [0.1, 'expoOut'], back: [0.75, 'cubicInOut'], r: 1.5 },
+  /* 소총: 권총처럼 겨눈 줄로 쏘지만 더 멀리서, 조금 빨리 겨누고, 탄창이 크고 재장전이 깁니다. 뺏으면 누르고 있는 동안 이어서 쏩니다 */
+  rifle: { name: '소총', hp: 4, hurt: 4, daze: 0.4, walk: 100, ammo: 15, clip: 5, reload: 2.2, track: 0, lock: 0.4, stay: 320, near: 520, step: 0, tool: 'rifle', wind: [0.7, 'quadOut'], out: [0.1, 'expoOut'], back: [0.5, 'cubicInOut'], r: 1.5 },
 };
 // 패널에서 고치는 값
-const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0 };   // 나올 적의 수
+const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0, rifle: 0 };   // 나올 적의 수
 const STUB = Object.setPrototypeOf({ name: '부러진 일본도', near: 108, stay: 170, hold: 42, bite: 'nub', stub: true }, FOES.katana);   // 부러진 일본도를 주운 적. 나머지 값은 일본도를 따르고, 닿는 거리만 아주 짧습니다
 const RULES = {
   rush: 2, beat: 0.4,                         // 동시에 덤비는 수, 다음 공격까지의 간격(초)
@@ -98,7 +100,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
   clearFx();
   fight.me = {
     ...stander(w / 2, h / 2, kept?.angle ?? 0), hp: ME.hp, full: ME.hp, size: 1,
-    tool, rounds: kept ? kept.rounds : FOES[TYPE_OF[tool]]?.ammo ?? 0,   // 쥔 무기('dagger', 'katana', 'bat', 'pistol')와 거기 남은 총탄이나 내구도
+    tool, rounds: kept ? kept.rounds : FOES[TYPE_OF[tool]]?.ammo ?? 0,   // 쥔 무기('dagger', 'katana', 'bat', 'pistol', 'rifle')와 거기 남은 총탄이나 내구도
     hand: 1, leg: 1, sweep: 1, queued: false,   // 다음에 내지를 손과 발과 휘두를 쪽, 하던 것이 끝나면 나갈 것
     blow: null, kick: null, swing: null, pitch: null, hurl: null,   // 손발을 뻗거나 거두는 동작
     grab: null, flow: null, gut: null, cut: null, whip: null, duel: null, stagger: null,   // 발이 묶이는 동작(holding)
@@ -130,7 +132,7 @@ function placeFoe(type) {                     // 처음부터 다 보이도록, 
   }
   const foe = { ...stander(at.x, at.y, aimAt(at, fight.me)), type, def, hp: def.hp, full: def.hp, size, level: 1, goal: null,
     turn: false, rest: 0.1 + Math.random() * 0.3, still: false, act: null, swept: null, round: 0, stuck: 0, stun: 0, hand: 1, open: 0, openHand: 1, rounds: def.ammo, clip: def.clip, reload: 0, bleed: 0, shrug: 0 };   // open은 업어칠 수 있는 남은 시간, openHand는 그때 내지른 팔, level은 대치하며 총을 겨눈 정도, full은 처음 버티던 수, goal은 주우러 가는 무기
-  foe.lean = polar(vec(0, 0), foe.angle, type === 'gun' ? 6 : 10);
+  foe.lean = polar(vec(0, 0), foe.angle, type === 'gun' || type === 'rifle' ? 6 : 10);
   fight.foes.push(foe);
 }
 function faceOff(dt) {                        // 대치하는 동안: 손을 든 채 마우스 쪽을 봅니다. 무기를 내려놓는 것(F)은 싸움을 시작하지 않습니다

@@ -9,7 +9,7 @@ function flowInto(foe, kind) {
   if (me.tool && kind === 'snatch') { putDown(); me.tool = null; }   // 쥐던 것은 옆에 버리고 두 손을 씁니다
   closeArms();     // 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  Object.assign(me, { blow: null, shot: null, raise: null, queued: false, hand: 1, vx: 0, vy: 0, angle: turn, sheath: 0, noto: 0, flow: { t: 0, kind, foe, turn, slant, side: foe.openHand, from: hand, reach, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), FLOW[kind].near)), look: foe.angle, tool: foe.def.tool, gun: foe.type === 'gun', done: false } });
+  Object.assign(me, { blow: null, shot: null, raise: null, queued: false, hand: 1, vx: 0, vy: 0, angle: turn, sheath: 0, noto: 0, flow: { t: 0, kind, foe, turn, slant, side: foe.openHand, from: hand, reach, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), FLOW[kind].near)), look: foe.angle, tool: foe.def.tool, gun: shooter(foe), done: false } });
   if (kind === 'kali') sound.land();
 }
 function flowOn(dt) {
@@ -142,9 +142,9 @@ function snatchPose(w) {                      // 두 손의 자리와, 적의 �
   const palm = lerp(offBody(me, reach[-side]), polar(hold, turn - side * TAU / 4, -8), q), wind = lerp(offBody(me, reach[side]), inFlow(w, 26, 34), q), barrel = polar(at, angle, 20 * (1 - a));   // 총열을 잡았던 손은 가슴 앞에서 손잡이로 고쳐 쥡니다
   const slide = t < snap ? Ease.quadOut(k(pull, back)) : 1 - k(snap, snap + 0.025), rack = polar(at, angle, 14 - 24 * slide), brace = polar(polar(at, angle, -7), angle - TAU / 4, 10);
   const shove = beside(chest, turn, 34 + 44 * Math.sin(Math.PI * k(rip, pull)), -side * 14);
-  if (!w.gun) {                               // 칼, 몽둥이, 일본도: 쥔 데(grab)를 잡아 비틀어 빼낸 뒤, 두 손이 그 무기를 쥐는 자리로 갑니다
+  if (!w.gun || w.tool === 'rifle') {         // 칼, 몽둥이, 일본도, 소총: 쥔 데(grab)를 잡아 비틀어 빼낸 뒤, 두 손이 그 무기를 쥐는 자리로 갑니다
     const r = restOf(w.tool), s = done ? Ease.cubicInOut(k(rip, end - 0.04)) : 0, twist = slant + side * (0.45 * q + 1.5 * p), home = { 1: r.at, [-1]: r.left };
-    const grab = polar(hold, twist, w.tool === 'dagger' ? 3 : 20), off = done ? lerp(lerp(palm, shove, k(rip, rip + 0.03)), home[-side], k(rip + 0.04, end - 0.04)) : palm;
+    const grab = polar(hold, twist, w.tool === 'dagger' ? 3 : w.tool === 'rifle' ? RIFLE.fore : 20), off = done ? lerp(lerp(palm, shove, k(rip, rip + 0.03)), home[-side], k(rip + 0.04, end - 0.04)) : palm;
     return { hands: { [-side]: off, [side]: lerp(lerp(wind, grab, g), home[side], s) }, hold, at: lerp(hold, r.at, s), angle: turnTo(twist, r.angle, s), slide: 0, racking: false };
   }
   const free = done ? lerp(lerp(lerp(palm, shove, k(rip, rip + 0.03)), rack, k(rip + 0.04, pull)), brace, k(snap, snap + 0.08)) : palm;   // 손목을 놓으며 밀치고, 슬라이드를 당긴 뒤 총을 받쳐 쥡니다

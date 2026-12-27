@@ -227,24 +227,24 @@ function tradeOn(dt) {
   if (!w.mine && w.t >= TRADE.take) {
     const { tool, rounds } = me, { def } = foe, left = foe.rounds ?? 0;
     w.mine = { tool, angle: restSlant() };
-    if (tool) Object.assign(foe, { type: TYPE_OF[tool], def: spent(me) ? STUB : FOES[TYPE_OF[tool]], rounds: counted(tool) ? rounds : undefined, clip: tool === 'pistol' ? Math.min(FOES.gun.clip, rounds) : undefined, reload: 0, level: 0 });
+    if (tool) Object.assign(foe, { type: TYPE_OF[tool], def: spent(me) ? STUB : FOES[TYPE_OF[tool]], rounds: counted(tool) ? rounds : undefined, clip: gunTool(tool) ? Math.min(FOES[TYPE_OF[tool]].clip, rounds) : undefined, reload: 0, level: 0 });
     else Object.assign(foe, bared(foe));
-    foe.dud = tool === 'pistol' && !loaded();
+    foe.dud = gunTool(tool) && !loaded();
     Object.assign(me, { tool: def.tool ?? null, rounds: left, shot: null, raise: null });
     Object.assign(s, { aim: undefined, close: 0, low: undefined });
     sound.wrest();
-    me.tool === 'pistol' ? sound.draw() : sound.click();
+    gunTool(me.tool) ? sound.draw() : sound.click();
   }
   if (w.t >= TRADE.end) s.trade = null;
 }
 function tradePose(s) {                       // 맞바꾸는 내 손(at)과 무기의 방향, 넘겨준 무기의 자리(given)
   const { me } = fight, { lock, trade: { t, mine } } = s, chest = chestOf(me), wrist = lockHand(s), near = polar(chest, aimAt(chest, wrist), Math.min(56, dist(chest, wrist)));   // 팔은 너무 길게 뻗지 않습니다
-  const rest = me.tool === 'pistol' ? lockGun().at : polar(chest, me.angle + lock.side * TAU / 4, 36), slant = me.tool ? restSlant() : 0;
+  const rest = gunTool(me.tool) ? lockGun().at : polar(chest, me.angle + lock.side * TAU / 4, 36), slant = me.tool ? restSlant() : 0;
   if (!mine) { const k = Ease.cubicOut(t / TRADE.take); return { at: blend(rest, near, k), knife: blend(rest, near, k), angle: slant }; }
   const q = Ease.cubicInOut(span(t, TRADE.take, TRADE.end)), p = Math.min(1, (t - TRADE.take) / TRADE.give);
   return { at: blend(near, rest, q), knife: blend(wrist, rest, q), angle: turnTo(heldSlant(s), slant, q), given: mine.tool && { at: blend(near, wrist, p), angle: turnTo(mine.angle, heldSlant(s), p) } };
 }
-const shed = foe => { if (foe.dud && foe.def.tool === 'pistol') disarm(foe); foe.dud = false; };
+const shed = foe => { if (foe.dud && gunTool(foe.def.tool)) disarm(foe); foe.dud = false; };
 /* 팔을 꺾어 붙든 채 돌기: 방패보다 훨씬 천천히(LOCK_TURN, 방패는 10) 마우스 쪽으로 돕니다. 다 끌어당겼고 때리거나 맞바꾸거나 끝내는 중이 아닐 때만입니다.
    붙든 적이 마우스 쪽을 가리면 클릭이 늘 그 적에게 가므로, 붙든 적이 마우스 쪽 바로 옆(OWN.wide 밖)에 올 때까지만 돕니다. 붙든 적을 가리키면 돌지 않습니다. */
 const LOCK_TURN = 1.5, LOCK_EDGE = 0.15;        // LOCK_EDGE는 붙든 적을 때리는 쪽(OWN.wide) 밖으로 더 남겨 두는 각도
@@ -376,7 +376,7 @@ function aimLock(dt) {                        // 총 쥔 손이 마우스를 따
   s.low = mix(s.low ?? 0, loaded() || me.shot ? 0 : 1, dt ? easeTo(dt, 14) : 0);
 }
 function lockGun() {                          // 붙든 채 총을 쥔 손의 자리와 총의 방향
-  const { me } = fight, s = me.shield, { side } = s.lock, { aim = me.angle, close = 0, low = 0, snap = 0 } = s, chest = chestOf(me), head = foeHead(s.foe), room = MUZZLE + HEAD_R * s.foe.size + LOCK_GUN.gap;
+  const { me } = fight, s = me.shield, { side } = s.lock, { aim = me.angle, close = 0, low = 0, snap = 0 } = s, chest = chestOf(me), head = foeHead(s.foe), room = muzzleOf(me.tool) + HEAD_R * s.foe.size + LOCK_GUN.gap;
   const out = armOut(side, aim), goal = mouseSpot(), fine = aiming() && dist(goal, me) > 130 ? clamp(bend(aim, aimAt(out, goal)), -0.3, 0.3) : 0;
   const side0 = polar(chest, me.angle + side * TAU / 4, 36), touch = armTo(side, head, room), near = aimAt(touch, head);
   const ready = { at: blend(blend(out, touch, close), side0, low), angle: turnTo(turnTo(aim + fine, near, close), me.angle - side * 0.3, low) };
@@ -392,7 +392,7 @@ function bang(angle, at) {                    // 붙든 적의 머리에 대고 
   me.queued = false;
   foe.flash = 0.12;
   me.shield.jolt = { t: 0, way: angle };
-  sparkAt(polar(at, angle, MUZZLE), angle, 5, COLOR.orange);
+  sparkAt(polar(at, angle, muzzleOf(fight.me.tool)), angle, 5, COLOR.orange);
   sound.shot();
   splashAt(head, angle, 16);
   splashAt(head, angle + Math.PI, 3);
@@ -509,7 +509,7 @@ function toShield() {                         // 꺾어 붙든 적을 놓지 않
 function seize(foe, lock = false) {           // lock이면 돌려세우는 대신 마주 보고 손목을 비틀어 붙듭니다
   const { me } = fight, { tool } = foe.def, { rounds } = foe, reach = reachOf(me), from = armsOf(foe)[foe.openHand].hand, slant = tool ? slantOf(foe) : 0;   // slant는 붙들기 전 무기의 방향
   if (!lock) disarm(foe);                     // 팔을 꺾어 붙들면 적은 꺾인 손에 무기를 그대로 쥐고 있습니다. F로 내 것과 맞바꿉니다(trade)
-  if (!lock && tool && (!me.tool || tool === 'pistol' && me.tool === 'pistol')) {   // 맨손이면 무기는 바닥 대신 내 손으로 옵니다. 던지거나 놓은 뒤에도 쥐고 있습니다. 총을 쥐고 있었으면 총만 바꿉니다
+  if (!lock && tool && (!me.tool || gunTool(tool) && gunTool(me.tool))) {   // 맨손이면 무기는 바닥 대신 내 손으로 옵니다. 던지거나 놓은 뒤에도 쥐고 있습니다. 총을 쥐고 있었으면 총만 바꿉니다
     fight.knives.pop();
     if (me.tool) putDown();
     Object.assign(me, { tool, rounds: rounds ?? 0, shot: null, raise: null });
@@ -541,7 +541,7 @@ function carry(dt) {                          // 내가 움직인 뒤에 붙잡�
   foe.lean = beside(vec(0, 0), foe.angle, 1, Math.sin(s.t * 38) * 6 * struggle);
   if (s.lock) foe.lean = lockLean(s, struggle);
   limpen(foe, s, dt);
-  if (s.lock && me.tool === 'pistol') aimLock(dt);
+  if (s.lock && gunTool(me.tool)) aimLock(dt);
   stride(foe, Math.hypot(me.moved?.x ?? 0, me.moved?.y ?? 0) > 20 ? was : vec(foe.x, foe.y), dt);   // 내가 걸을 때만 다리를 젓습니다. 몸이 떨리며 생기는 작은 움직임으로는 발을 놀리지 않습니다
   if (s.wave) waveOn(dt);
   if (s.jab) jabOn(dt);
@@ -601,7 +601,7 @@ function flyOn(foe, dt) {
   for (const o of fight.foes) {               // 머리가 앞장서 날아갑니다. 지나온 자리부터 지금 머리까지에 닿으면 넘어집니다
     if (o === foe || o.fly || inHands(o) || fly.hit.includes(o) || offLine(foeHead(o), was, foeHead(foe)) >= HURL.wide + HEAD_R * o.size) continue;
     fly.hit.push(o);
-    if (o.type === 'gun') disarm(o, true);   // 부딪혀 놓친 총이 내 쪽으로 튀어 옵니다
+    if (shooter(o)) disarm(o, true);   // 부딪혀 놓친 총이 내 쪽으로 튀어 옵니다
     const way = fly.turn + clamp(bend(fly.turn, aimAt(was, o)), -0.6, 0.6);   // 비켜 맞은 쪽으로 비스듬히 넘어집니다
     jolt(o, { push: polar(vec(0, 0), way, 110), flung: true });
     topple(o, way);
@@ -627,9 +627,9 @@ function coverHit(angle, hurt = 1) {           // 붙든 적이 나 대신 맞�
 }
 function finisher(lock) {                      // 붙든 적을 끝내는 동작. lock은 팔을 꺾어 붙들었는지
   const { tool } = fight.me;
-  if (lock) return edged() ? slitOn : tool === 'pistol' && loaded() ? pressOn : slugOn;   // 목 찢기, 관자놀이 쏘기, 세게 때리기
+  if (lock) return edged() ? slitOn : gunTool(tool) && loaded() ? pressOn : slugOn;   // 목 찢기, 관자놀이 쏘기, 세게 때리기
   if (tool === 'dagger' || broken()) return shank;   // 가슴 찌르기
   if (tool === 'katana') return runThrough;   // 꿰뚫기
-  if (tool === 'pistol' && loaded()) return headshot;   // 머리 쏘기
+  if (gunTool(tool) && loaded()) return headshot;   // 머리 쏘기
   return tool ? pummel : snapNeck;            // 빈 총이나 몽둥이로 머리 내리치기, 목 꺾기
 }

@@ -96,7 +96,7 @@ function runDecor(dt) {
     }
   }
   for (const foe of fight.foes) {
-    const now = foe.act?.phase === 'out' && foe.def.tool && foe.type !== 'gun' ? weaponOf(foe) : null, was = foe.wake ?? now;
+    const now = foe.act?.phase === 'out' && foe.def.tool && !shooter(foe) ? weaponOf(foe) : null, was = foe.wake ?? now;
     foe.wake = now;
     if (now && !(now.short < 0.5)) for (let i = 1; i <= n; i++) breakAlong(lerp(was.a, now.a, i / n), lerp(was.b, now.b, i / n));
   }

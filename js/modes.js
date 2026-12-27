@@ -19,12 +19,13 @@ const ROOMS = [
   { id: 'lone', name: '혼자 든 일본도', tool: 'katana', foes: { fist: 4, bat: 2 } },
   { id: 'swordsman', name: '검객', foes: { katana: 1, knife: 2 } },
   { id: 'three', name: '세 발', tool: 'pistol', foes: { gun: 3 } },
+  { id: 'rifleman', name: '소총수', foes: { rifle: 1, fist: 2 } },
   { id: 'dojo', name: '도장 깨기', foes: { katana: 3 } },
   { id: 'mixed', name: '한 명씩 다', foes: { fist: 1, knife: 1, bat: 1, katana: 1, gun: 1 } },
   { id: 'last', name: '마지막 방', foes: { fist: 2, knife: 2, bat: 2, katana: 2, gun: 2 } },
 ];
 /* 웨이브: 쓸 수 있는 점수(start + 웨이브 × more)를 적의 값(cost)만큼 써서 무작위로 고릅니다. from은 처음 나오는 웨이브 */
-const WAVE_FOES = { fist: { cost: 1, from: 1 }, knife: { cost: 2, from: 2 }, bat: { cost: 2, from: 3 }, gun: { cost: 3, from: 4 }, katana: { cost: 3, from: 5 } };
+const WAVE_FOES = { fist: { cost: 1, from: 1 }, knife: { cost: 2, from: 2 }, bat: { cost: 2, from: 3 }, gun: { cost: 3, from: 4 }, katana: { cost: 3, from: 5 }, rifle: { cost: 4, from: 7 } };
 const WAVES = { start: 1, more: 1.4, most: 9, heal: 2, gap: 2.2, first: 0.5, harder: 5, extra: 2 };   // most는 한 번에 나오는 가장 많은 수, heal은 한 웨이브를 넘길 때 돌아오는 체력, gap은 웨이브 사이의 틈(초), harder 웨이브마다 동시에 덤비는 수가 하나씩 늘고 extra까지 늡니다
 const recorded = key => { try { return JSON.parse(recall(key)) ?? {}; } catch { return {}; } };
 const records = { rooms: recorded(ROOMS_KEY), best: recorded(BEST_KEY) };
@@ -167,7 +168,7 @@ function showRooms() {
   });
   put($('roomDone'), `${ROOMS.filter(r => records.rooms[r.id]).length} / ${ROOMS.length}`);
 }
-const TOOL_NAME = { dagger: '단검', katana: '일본도', bat: '몽둥이', pistol: '권총' };
+const TOOL_NAME = { dagger: '단검', katana: '일본도', bat: '몽둥이', pistol: '권총', rifle: '소총' };
 $('roomList').replaceChildren(...ROOMS.map(({ name, foes, tool }, i) => {
   const b = document.createElement('button');
   for (const [cls, text] of [['no', i + 1], ['name', name], ['best', ''], ['who', crowd(foes) + (tool ? ` / ${TOOL_NAME[tool]} 들고 시작` : '')]]) b.append(Object.assign(document.createElement('span'), { className: cls, textContent: text }));

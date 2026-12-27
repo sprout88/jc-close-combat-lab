@@ -46,9 +46,9 @@ function strike() {
   if (me.shield) {                            // 붙잡은 채로: 칼과 몽둥이는 휘저어 겁을 주고, 총은 어깨 너머로 쏩니다. 팔을 꺾어 붙든 채로는 남은 손의 주먹이나 칼로 마우스 쪽을 때립니다. 끌어안은 맨손은 붙잡은 적의 옆머리를 때립니다
     const { t, wave, lock } = me.shield;
     if (handsFull(me.shield) || t < SHIELD.pull) return;
-    if (lock) { me.tool === 'pistol' && loaded() ? shootLocked() : jab(); return; }
+    if (lock) { gunTool(me.tool) && loaded() ? shootLocked() : jab(); return; }
     if (melee()) { if (!wave || wave.t > WAVE.again) me.shield.wave = { t: 0, dir: wave ? -wave.dir : 1 }; }
-    else if (me.tool === 'pistol') { if (me.shot) me.queued = true; else shoot(); }
+    else if (gunTool(me.tool)) { if (me.shot) me.queued = true; else shoot(); }
     else if (!me.shield.sock && !me.shield.foe.dead) me.shield.sock = { t: 0 };
     return;
   }
@@ -57,7 +57,7 @@ function strike() {
   if (acting()) { me.queued = true; return; }   // 파란 팔이 있어도 클릭은 그냥 때리기입니다. 파란 팔에는 Q(강한 반격), E(팔 꺾기), F(업어치기와 뺏기)를 씁니다
   if (aiming()) me.angle = mouseAngle();
   if (me.shot) { me.queued = true; return; }
-  if (me.tool === 'pistol') { shoot(); return; }
+  if (gunTool(me.tool)) { shoot(); return; }
   if (me.tool === 'katana') { swingWith('katana'); return; }   // 일본도는 멀리 닿는 단검입니다. 한 명만 베고, 즉발로 하나 깎고 피를 흘리게 합니다
   if (me.tool === 'bat') { swingWith('bat'); return; }
   if (me.tool === 'dagger') { swingWith('slice'); return; }

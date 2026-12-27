@@ -51,7 +51,7 @@ const roomOf = foe => HEAD_R * (1 + foe.size) + 4;
 const nearest = () => fight.foes.filter(f => !f.caught).reduce((a, b) => !a || dist(fight.me, b) < dist(fight.me, a) ? b : a, null);
 
 const RECOIL = { slow: 0.55, back: 7 };       // 총을 쏜 직후 걸음이 느려지는 배율(다음 발까지 점점 돌아옵니다), 반동에 어깨와 몸이 뒤로 밀리는 거리
-const recoilSlow = () => { const { shot } = fight.me; return shot ? mix(RECOIL.slow, 1, Ease.quadIn(Math.min(1, shot.t / GUN.gap))) : 1; };
+const recoilSlow = () => { const { shot } = fight.me; return shot ? mix(RECOIL.slow, 1, Ease.quadIn(Math.min(1, shot.t / shotGap()))) : 1; };
 function myPace() {                           // 걷는 빠르기(배). 때리는 동안에도 조금은 걷습니다. 피를 흘리는 동안은 느립니다
   return paceNow() * recoilSlow() * (fight.me.wound ? RULES.slow : 1) * (fight.me.pin ? PIN.slow : 1);   // 적의 팔을 붙잡고 끄는 동안은 느립니다
 }
@@ -91,7 +91,7 @@ function moveMe(dt) {
   if (woundOn(me, dt)) return;
   if (me.blow) strikeOn(dt);
   if (me.raise && (me.raise.t += dt) >= RAISE) me.raise = null;
-  if (me.shot && (me.shot.t += dt) >= GUN.gap) { me.shot = null; if (me.queued === true && !acting() && !holding()) next(); }
+  if (me.shot && (me.shot.t += dt) >= shotGap()) { me.shot = null; if (me.tool === 'rifle' && pointer.down && !me.queued) me.queued = true; if (me.queued === true && !acting() && !holding()) next(); }
   if (me.kick) kickOn(dt);
   const side = me.shield?.lock?.side ?? 1;
   me.wield = Math.abs(side - (me.wield ?? 1)) < 0.03 ? side : mix(me.wield ?? 1, side, easeTo(dt, 22));   // 칼이 있는 손(1 오른손, -1 왼손). 옮겨 쥐는 동안에는 두 손 사이에 있습니다
@@ -138,7 +138,7 @@ const armSide = foe => foe.open ? foe.openHand : foe.after?.hand ?? foe.hand;   
 const fistOf = foe => armsOf(foe)[armSide(foe)].hand;
 /* 반격 원: 적의 머리를 가운데로 하는 원(반지름 RING, 총 든 적은 GUN_RING)입니다. 내 가슴이 그 원 안에 있으면 그 팔을 잡을 수 있습니다 */
 const RING = 140, GUN_RING = 160;
-const ringOf = foe => (foe.type === 'gun' ? GUN_RING : RING) * foe.size;
+const ringOf = foe => (shooter(foe) ? GUN_RING : RING) * foe.size;
 const reachR = () => RULES.arm + FIST_R;
 const gapTo = foe => dist(chestOf(fight.me), foeHead(foe)) - ringOf(foe);   // 내 가슴이 반격 원 밖으로 벗어난 거리. 0보다 작으면 원 안입니다
 function blueNear(fits = () => true) {
@@ -190,12 +190,12 @@ function openUp(foe) {
 /* 저절로 열리는 팔: 적이 공격을 다 뻗은 때부터 시간을 재서(foe.after), RULES.gape가 지날 때까지 반격할 수 있습니다. 어느 적이든, 피 흘려 느려진 적도 같습니다. 팔을 거두는 시간(def.back)과는 따로입니다. 그동안 그 주먹에 손이 닿으면(reachR) 팔이 파래져서, 시간이 다 될 때까지 파랗습니다.
    공격 하나에 한 번이고, 그 공격에 내가 맞았어도 열립니다. 열린 뒤에 거리 밖으로 나가면 기회가 끝나서, 다시 들어와도 열리지 않습니다(foe.left). 이미 손을 뻗었으면 끝까지 갑니다. 붙들거나 메치느라 손이 바쁘면, 풀려난 뒤에 열립니다. 총 든 적은 재장전하는 동안에도 열립니다.
    ripeness가 돌려주는 말은 '반격 판정 보기'에 그대로 나옵니다. 판정과 표시가 어긋나지 않게 여기서만 정합니다. */
-const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
+const reloading = foe => !foe.act && shooter(foe) && foe.clip <= 0;
 const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   // 방금 다 뻗은 공격. hand는 때린 손
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
   const { me } = fight, { act, after } = foe, far = gapTo(foe), loading = false;   // 재장전하는 팔은 굽어 있어 열리지 않습니다
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug || foe.wrist || foe.bereft) return [false, '비틀거리거나 붙들림'];
-  if (foe.type === 'gun') {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
+  if (shooter(foe)) {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
     if (act?.phase === 'out') return [false, '쏘는 중'];
     if (fight.lost || me.shield || me.pin || holding()) return [false, '내 손이 바쁨'];
     if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
@@ -222,7 +222,7 @@ function ripen(foe, dt) {
   if (foe.left && foe.left !== now) foe.left = null;   // 다음 공격이나 재장전에서는 다시 열립니다
   if (foe.open && now && gapTo(foe) >= 0 && fight.me.blow?.foe !== foe && !inHands(foe)) Object.assign(foe, { open: 0, left: now });
   if (!ripeness(foe)[0]) return;
-  if (load || foe.type === 'gun') { if (!foe.open) openUp(foe); Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }   // 총 든 적은 닿아 있는 동안 계속 파랗고, 벗어나면 곧 꺼집니다
+  if (load || shooter(foe)) { if (!foe.open) openUp(foe); Object.assign(foe, { open: Math.max(foe.open, 0.1), openHand: foe.hand }); return; }   // 총 든 적은 닿아 있는 동안 계속 파랗고, 벗어나면 곧 꺼집니다
   openUp(foe);
   Object.assign(foe, { open: Math.max(0.02, RULES.gape - after.t), openHand: after.hand });
   after.opened = after.shut = after.t;        // 열려 있던 때(opened부터 shut까지)는 '반격 판정 보기'에 씁니다
