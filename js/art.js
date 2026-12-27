@@ -145,6 +145,7 @@ TOOLS.rifleSide = {                           // 바닥에 눕거나 던져져 �
   body: 'M3 20H9L30 25V33L14 40L9 44H3ZM30 26H40V31H30ZM40 24H88V36H40ZM48 36H57L53 52H44ZM60 35H80V44H60ZM66 43H79L86 68H73ZM45 16H56V24H45ZM44 15H47V24H44ZM54 15H57V24H54ZM56 24L80 24L75 8L61 8ZM88 23H130V37H88ZM110 16H126V23H110ZM98 37H105V52H98ZM130 28.500H136V32.500H130ZM136 26H160V35H136Z',
   slit: 'M58 37h3v5h-3zM66 27h12v4H66zM91 29h6v3h-6zM99 29h6v3h-6zM107 29h6v3h-6zM150 26h1.400v9H150z',
 };
+TOOLS.rifleBare = { ...TOOLS.rifleSide, body: TOOLS.rifleSide.body.replace('M66 43H79L86 68H73Z', '') };   // 다 쏜 소총을 내려놓거나 던진 옆모습: 탄창이 빠진 채입니다
 TOOLS.empty = { ...TOOLS.laid, x: 32, y: 48 };   // 손에 쥔 빈 총. 한눈에 알아보도록 옆으로 눕혀 쥡니다
 for (const t of Object.values(TOOLS)) { t.body = shapeOf(t.body); t.slit = shapeOf(t.slit); for (const key of ['base', 'port', 'hole', 'handle', 'bolt']) if (t[key]) t[key] = shapeOf(t[key]); }
 

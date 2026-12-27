@@ -166,7 +166,7 @@ const gunTool = tool => tool === 'pistol' || tool === 'rifle';   // 쏘는 무�
 const shooter = o => o.type === 'gun' || o.type === 'rifle';     // 쏘는 적
 const muzzleOf = tool => tool === 'rifle' ? RIFLE.muzzle : MUZZLE;
 const shotGap = () => fight.me.tool === 'rifle' ? RIFLE.gap : GUN.gap;
-const laidOf = tool => tool === 'rifle' ? 'rifleSide' : 'laid';   // 바닥에 눕거나 날아가는 총의 옆모습
+const laidOf = (tool, rounds = 1) => tool === 'rifle' ? (rounds > 0 || cheating('endless') ? 'rifleSide' : 'rifleBare') : 'laid';   // 바닥에 눕거나 날아가는 총의 옆모습. 다 쏜 소총은 탄창이 없습니다
 const GUN = { gap: 0.3, hold: 46, r: 3 };   // 내가 쏠 때: 다음 발까지의 시간, 가슴에서 총을 쥔 손까지의 거리, 총알 굵기의 절반
 // 반동: 확 튕겼다가, 겨눈 자리를 조금 지나쳐 돌아옵니다. t는 쏜 뒤의 시간. tiltNow는 총구가 튀는 각도로, 쏠 때마다 다릅니다
 const kickOf = t => t < 0.035 ? Ease.quadOut(t / 0.035) : 1 - Ease.backOut(Math.min(1, (t - 0.035) / 0.235));

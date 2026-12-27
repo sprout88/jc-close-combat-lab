@@ -706,13 +706,13 @@ function drawGhost({ a, b, r, age }) {        // 지나온 자리에만 남는 �
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
-const lying = o => gunTool(o.tool) ? laidOf(o.tool) : spent(o) ? BREAK[o.tool].stub : o.tool;   // 손을 떠난 총은 옆으로 눕습니다
+const lying = o => gunTool(o.tool) ? laidOf(o.tool, o.rounds) : spent(o) ? BREAK[o.tool].stub : o.tool;   // 손을 떠난 총은 옆으로 눕습니다
 function drawShot(s) {
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(s.angle + (s.spin ?? 0));
   ctx.scale(HELD_SCALE, HELD_SCALE);
-  withPen({ ink: COLOR.orange }, () => inHand(ctx, gunTool(s.tool) ? laidOf(s.tool) : s.rounds < 0 ? BREAK[s.tool].stub : s.tool, s.rounds === 0 ? 1 : 0));
+  withPen({ ink: COLOR.orange }, () => inHand(ctx, gunTool(s.tool) ? laidOf(s.tool, s.rounds) : s.rounds < 0 ? BREAK[s.tool].stub : s.tool, s.rounds === 0 ? 1 : 0));
   ctx.restore();
 }
 
