@@ -146,7 +146,7 @@ function snatchPose(w) {                      // 두 손의 자리와, 적의 �
     const r = restOf(w.tool), s = done ? Ease.cubicInOut(k(rip, end - 0.04)) : 0, twist = slant + side * (0.45 * q + 1.5 * p), home = { 1: r.at, [-1]: r.left };
     const grab = polar(hold, twist, w.tool === 'dagger' ? 3 : w.tool === 'rifle' ? RIFLE.fore : 20), off = done ? lerp(lerp(palm, shove, k(rip, rip + 0.03)), home[-side], k(rip + 0.04, end - 0.04)) : palm;
     const at = lerp(hold, r.at, s), angle = turnTo(twist, r.angle, s), crank = w.tool === 'rifle' && done ? Math.sin(Math.PI * span(t, pull - 0.05, snap + 0.07)) : 0;   // 소총은 빈손으로 장전 손잡이를 당겼다 놓습니다
-    const pulled = lerp(off, beside(at, angle, RIFLE.crank - RIFLE.pull * snatchRack(w), -side * 8), crank);
+    const pulled = lerp(off, beside(at, angle, RIFLE.crank - RIFLE.pull * snatchRack(w), RIFLE.crankSide), crank);
     return { hands: { [-side]: pulled, [side]: lerp(lerp(wind, grab, g), home[side], s) }, hold, at, angle, slide: 0, racking: false };
   }
   const free = done ? lerp(lerp(lerp(palm, shove, k(rip, rip + 0.03)), rack, k(rip + 0.04, pull)), brace, k(snap, snap + 0.08)) : palm;   // 손목을 놓으며 밀치고, 슬라이드를 당긴 뒤 총을 받쳐 쥡니다

@@ -435,7 +435,7 @@ function whipOn(dt) {
 }
 function restOf(tool) {                       // 그 무기를 쥐고 가만히 있을 때의 오른손(at)과 왼손(left), 무기의 방향
   const { me } = fight, on = (ahead, aside) => beside(chestOf(me), me.angle, ahead, aside);
-  if (tool === 'rifle') { const at = on(RIFLE.hold, RIFLE.aside); return { at, left: polar(at, me.angle, RIFLE.fore), angle: me.angle }; }   // 빈손은 총열 덮개를 받칩니다
+  if (tool === 'rifle') { const at = on(RIFLE.hold, RIFLE.aside); return { at, left: beside(at, me.angle, RIFLE.fore, -RIFLE.foreSide), angle: me.angle }; }   // 빈손은 수직 손잡이를 쥡니다
   if (gunTool(tool)) return { at: on(GUN.hold, 0), left: on(GUN.hold - 7, -10), angle: me.angle };
   const at = tool === 'katana' ? katanaRest() : tool === 'bat' ? on(36, 14) : on(32, 15), angle = steelAngle(0, tool);
   return { at, left: tool === 'katana' || tool === 'bat' ? polar(at, angle, -11) : on(32, -15), angle };

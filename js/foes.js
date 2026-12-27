@@ -71,8 +71,8 @@ function pistolOf(foe, v, hub) {              // 평소에는 총구를 내려 �
   const load = foe.reload > 0 ? clamp(Math.min(foe.reload / def.reload / 0.12, (1 - foe.reload / def.reload) / 0.1), 0, 1) : 0;   // 재장전하느라 총을 기울인 정도
   const short = Math.min(1, mix(mix(0.7, 1, up), 1, load));
   if (def.tool === 'rifle') {                 // 소총은 몸 가까이 붙여 두 손으로 쥐고, 내릴 때도 총구만 비스듬히 숙입니다
-    const a = beside(hub, foe.angle, mix(4, RIFLE.hold - 6, up) - RIFLE.kick * jolt + swayOfFoe(foe), foe.hand * mix(14, RIFLE.aside, up)), angle = foe.angle - foe.hand * mix(0.7 * (1 - up), 0.45, load) + tilt * jolt;
-    return { a, b: polar(a, angle, RIFLE.muzzle * short), angle, short };
+    const a = beside(hub, foe.angle, mix(4, RIFLE.hold - 6, up) - RIFLE.kick * jolt + swayOfFoe(foe), foe.hand * mix(18, RIFLE.aside, up)), angle = foe.angle - foe.hand * mix(0.7 * (1 - up), 0.45, load) + tilt * jolt;
+    return { a, b: beside(a, angle, RIFLE.muzzle * short, foe.hand * RIFLE.muzzleSide), angle, short };
   }
   const a = beside(hub, foe.angle, mix(26, 60, up) - 18 * jolt + swayOfFoe(foe), foe.hand * mix(14, 0, up)), angle = foe.angle - foe.hand * mix(0.9 * (1 - up), 0.55, load) + tilt * jolt;
   return { a, b: polar(a, angle, MUZZLE * short), angle, short };
@@ -152,13 +152,15 @@ function runAct(foe, dt) {
 const MUZZLE = 30;                            // 쥔 손에서 총구까지의 거리
 /* 소총(특수부대의 짧은 M4 계열 카빈): 두 손으로 쥡니다. muzzle 쥔 손에서 총구까지, hold 가슴에서 손잡이를 쥔 손까지, aside 그 손이 옆으로 비켜난 거리, fore 손잡이에서 총열 덮개를 받치는 빈손까지,
    gap 다음 발까지의 시간(누르고 있으면 이어서 쏩니다), kick 반동에 뒤로 밀리는 거리 */
-const RIFLE = { muzzle: 58, hold: 20, aside: 4, fore: 27, gap: 0.1, kick: 9, port: 17, crank: -4.4, pull: 6.2 };   // port 쥔 손에서 탄피 구멍까지, crank 장전 손잡이 날개까지, pull 손잡이를 당기는 거리(모두 그림을 쥔 크기로 잰 것)
+const RIFLE = { muzzle: 57, muzzleSide: 5, hold: 24, aside: 15.6, fore: 26.3, foreSide: 1.1, gap: 0.1, kick: 9, port: 10.9, portSide: 5.8, crank: -5.7, crankSide: 8.2, pull: 6.2, squash: 0.85 };
+/* 소총은 개머리판을 오른팔 안쪽에 붙이고, 총을 몸 오른쪽에 살짝 눕혀 듭니다. 쥔 손(권총 손잡이)에서 [앞으로, 바깥쪽으로] 잰 자리들: muzzle·muzzleSide 총구, fore·foreSide 빈손이 쥐는 수직 손잡이(몸 쪽),
+   port·portSide 탄피 구멍, crank·crankSide 장전 손잡이(바깥쪽 위), pull 손잡이를 당기는 거리. squash는 눕힌 총을 위에서 보아 납작해진 정도. 모두 그림을 쥔 크기로 잰 것 */
 // 소총의 노리쇠: 쏘는 순간 확 물러났다가 다음 발(RIFLE.gap) 전에 닫힙니다
 const boltAt = t => t < 0.015 ? t / 0.015 : 1 - Ease.quadIn(clamp((t - 0.025) / 0.045, 0, 1));
-function rifleBlast(grip, angle) {            // 소총 한 발: 오른쪽 탄피 구멍에서 탄피가 튀고, 소음기에서 가스가 치익 뿜어 나오고, 탄피 구멍에서도 연기가 조금 샙니다
-  shellAt(beside(grip, angle, RIFLE.port, 4), angle + TAU / 4 + 0.35);
-  smokeAt(polar(grip, angle, RIFLE.muzzle), angle, 5, 1);
-  smokeAt(beside(grip, angle, RIFLE.port, 5), angle + TAU / 4, 2, 0.45);
+function rifleBlast(grip, angle, hand = 1) {  // 소총 한 발: 바깥쪽 탄피 구멍에서 탄피가 튀고, 소음기에서 가스가 치익 뿜어 나오고, 탄피 구멍에서도 연기가 조금 샙니다. hand는 쥔 손의 쪽
+  shellAt(beside(grip, angle, RIFLE.port, hand * RIFLE.portSide), angle + hand * (TAU / 4 + 0.35));
+  smokeAt(beside(grip, angle, RIFLE.muzzle, hand * RIFLE.muzzleSide), angle, 5, 1);
+  smokeAt(beside(grip, angle, RIFLE.port, hand * RIFLE.portSide), angle + hand * TAU / 4, 2, 0.45);
 }
 const gunTool = tool => tool === 'pistol' || tool === 'rifle';   // 쏘는 무기
 const shooter = o => o.type === 'gun' || o.type === 'rifle';     // 쏘는 적
@@ -173,13 +175,13 @@ const shove = (o, angle, far) => Object.assign(o, { lean: polar(o.lean, angle + 
 const RAISE = 0.26;                           // 꺼내거나 주운 총을 허리에서 들어 겨누는 시간
 const aimed = foe => weaponOf({ ...foe, act: { phase: 'out' } }, -1);   // 다 겨눈 총
 function fire(foe) {
-  const aim = aimed(foe), drift = foe.def.spread && (foe.act.shots ?? 1) > 1 ? (Math.random() * 2 - 1) * foe.def.spread : 0, angle = aim.angle + drift, b = polar(aim.a, angle, dist(aim.a, aim.b)), from = vec(foe.x, foe.y),   // 소총의 둘째 발부터는 반동에 좌우로 조금씩 흔들립니다(spread)
+  const aim = aimed(foe), drift = foe.def.spread && (foe.act.shots ?? 1) > 1 ? (Math.random() * 2 - 1) * foe.def.spread : 0, angle = aim.angle + drift, b = drift ? polar(aim.a, angle, dist(aim.a, aim.b)) : aim.b, along = (b.x - foe.x) * Math.cos(angle) + (b.y - foe.y) * Math.sin(angle), from = polar(b, angle, -along),   // 줄은 총구를 지나는 겨눈 줄 그대로입니다(예고 줄과 같음). 몸 옆에 든 소총도   // 소총의 둘째 발부터는 반동에 좌우로 조금씩 흔들립니다(spread)
   tip = dist(from, b), far = wallAt(from, angle);   // 겨눈 줄은 몸의 가운데를 지납니다. 몸에서부터 살펴서, 총구보다 가까이 붙어도 맞습니다
   const ray = (at, till = far, size = 1) => rayHit(from, angle, till, foe.def.r, at, size), trail = end => { if (end > tip) trailAt(b, polar(from, angle, end), COLOR.red); };
   foe.clip--;
   Object.assign(foe.act, { tilt: tiltNow(), last: foe.act.t });
   sparkAt(b, angle, 5, COLOR.red);
-  if (foe.def.tool === 'rifle') rifleBlast(aimed(foe).a, angle);
+  if (foe.def.tool === 'rifle') rifleBlast(aim.a, angle, foe.hand);
   sound.shot();
   shove(foe, angle, 16);
   const hit = guarded() ? null : ray(headOf(fight.me));
@@ -210,7 +212,7 @@ const loaded = () => cheating('endless') || fight.me.rounds > 0;
 /* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 빈손 쪽으로 살짝 눕히고, 빈손이 탄창 쪽으로 가서(reach) 탄창을 옆으로 탁 쳐 날립니다(flick).
    새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다 */
 const DUMP = { wait: 0.12, flick: 0.16, end: 0.5, cant: 0.4 };
-const magWell = tool => tool === 'rifle' ? 11 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
+const magWell = tool => tool === 'rifle' ? 10 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
 function dumpOn(dt) {
   const { me } = fight, d = me.dump;
   if (!gunTool(me.tool) || loaded()) { me.dump = null; return; }
@@ -239,13 +241,14 @@ function shoot() {
   const me = fight.me;
   if (!loaded()) { sound.dry(); return; }
   const lock = me.shield?.lock, over = lock ? lockGun() : me.shield && shieldGun(), angle = over ? over.angle : me.angle, back = lock && dist(chestOf(me), over.at), from = lock ? polar(over.at, angle, -back) : over ? over.at : chestOf(me), tip = (lock ? back : over ? 0 : me.tool === 'rifle' ? RIFLE.hold : GUN.hold) + muzzleOf(me.tool), b = polar(from, angle, tip);   // 붙잡은 적의 어깨 너머로 쏠 때는 총을 쥔 손에서부터 나갑니다
+  const mouth = me.tool === 'rifle' && !over ? beside(gripOf(me).at, angle, RIFLE.muzzle, RIFLE.muzzleSide) : b;   // 몸 옆에 든 소총은 그 총구에서 자국이 나갑니다
   spendShot();
-  sparkAt(b, angle, 5, COLOR.orange);
+  sparkAt(mouth, angle, 5, COLOR.orange);
   sound.shot();
   let far = wallAt(from, angle), foe = null;   // 가슴에서부터 살펴서, 총구보다 가까이 붙은 적도 맞습니다
   for (const f of fight.foes) if (!f.caught) { const hit = rayHit(from, angle, far, GUN.r, foeHead(f), f.size); if (hit !== null) { far = hit; foe = f; } }   // 가장 가까운 한 명만 맞습니다
   const end = polar(from, angle, far);
-  if (far > tip) trailAt(b, end, COLOR.orange);
+  if (far > tip) trailAt(mouth, end, COLOR.orange);
   if (!foe) { sparkAt(end, angle + Math.PI, 5, COLOR.grey); return; }
   const wound = headOf(foe);
   foe.open = 0;
