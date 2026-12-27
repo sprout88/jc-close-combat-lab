@@ -43,7 +43,7 @@ function kick() {
    총: 몸을 틀어 뒤로 크게 뺐다가 한 번 후려쳐 쫓아냅니다. 발차기처럼 앞쪽(scare)의 적들이 겁먹고 물러나고, 맞은 한 명은 한 대만큼 깎이며 멀리 밀려났다가 역시 물러납니다(flee). 총탄은 쓰지 않습니다. */
 const SWING = {                               // back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도
   dagger: { back: 0.07, hit: 0.5, end: 0.64, curve: 'line', arc: 1, near: 52, far: 62, twist: 0.2, hurt: 1, stun: 0.5, push: 110, scare: 240 },
-  slice: { back: 0.04, hit: 0.13, end: 0.41, curve: 'quadOut', arc: 1.05, near: 50, far: 56, twist: 0.3, push: 8, one: true },   // 깎는 것은 출혈입니다(wound). 바로 이어서 찌를 수 있게 조금만 밉니다
+  slice: { back: 0.1, hit: 0.15, end: 0.45, curve: 'expoOut', arc: 0, near: 16, far: 68, twist: 0, push: 8, one: true },   // 이름은 slice지만 정면으로 찌릅니다(swingAt). near 뺀 손, far 찌른 손(가슴에서 앞으로). 깎는 것은 출혈입니다(wound). 바로 이어서 찌를 수 있게 조금만 밉니다
   pistol: { back: 0.12, hit: 0.23, end: 0.62, curve: 'cubicInOut', arc: 1.7, near: 48, far: 80, twist: 0.6, hurt: 1, stun: 0.4, push: 170, scare: 240, one: true, flee: true },
   katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 1, stun: 0.5, push: 60, one: true },   // 일본도의 클릭: 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐, 한 명만 벱니다
   fend: { back: 0.1, hit: 0.6, end: 0.78, curve: 'line', arc: 0.9, near: 46, far: 56, twist: 0.2, hurt: 1, stun: 0.5, push: 60, scare: 260, one: true },    // 일본도의 Q: 단검처럼 휘휘 저어 쫓아냅니다. 물러나기 전에 날에 닿으면 한 명만 베입니다
@@ -96,6 +96,9 @@ function swingAt({ angle, dir, tool, reach = 1 }, p) {   // 휘두르는 길의 
   if (tool === 'katana') {                    // 머리 위에서 앞으로 떨어진 뒤, 작은 부채꼴만큼 베어 내립니다
     const fall = Ease.quadIn(Math.min(1, p / KENDO.fall)), turn = angle + dir * mix(arc, -arc, span(p, KENDO.fall, 1));
     return { at: polar(chest, turn, mix(near, far * reach, fall)), angle: turn, tip: mix(KENDO.back, 1, fall) };
+  }
+  if (tool === 'slice') {                     // 단검의 클릭: 칼끝을 앞으로 세운 채 옆구리로 뺐다가(back) 정면으로 곧게 찌릅니다
+    return { at: beside(chest, angle, mix(near, far, p), mix(16, 3, p)), angle: angle + mix(0.25, 0, p) };
   }
   if (shooing(tool)) {
     const s = Math.sin(3 * Math.PI * p), turn = angle + dir * arc * swayOf(tool, p);
@@ -271,7 +274,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
   const { hurt, push, one } = SWING[w.tool], only = one ? clubbed(w) : null;
   if (one && !only) return;
   for (let i = 1; i <= n; i++) {
-    const p = mix(w.was, w.p, i / n), { angle } = swingAt(w, p), way = angle - w.dir * (shooing(w.tool) ? Math.sign(Math.sin(3 * Math.PI * p)) : 1) * TAU / 4;   // way는 휘두르는 쪽
+    const p = mix(w.was, w.p, i / n), { angle } = swingAt(w, p), way = w.tool === 'slice' ? w.angle : angle - w.dir * (shooing(w.tool) ? Math.sign(Math.sin(3 * Math.PI * p)) : 1) * TAU / 4;   // way는 휘두르는 쪽(찌르기는 앞)
     for (const foe of one ? [only] : [...fight.foes]) {
       if (w.hit.includes(foe) || !swingTouches(w, p, foe)) continue;
       w.hit.push(foe);

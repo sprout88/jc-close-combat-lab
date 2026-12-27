@@ -95,7 +95,7 @@ function myFist(p) {
   const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
   return polar(lerp(rest, to, p), me.angle + TAU / 4, curve('bow', 'carry', p));
 }
-/* 칼의 클릭: 언제나 쉭 긋습니다(SWING.slice). 그인 적은 한 번에 깎이지 않고 피를 흘리며 하나씩 깎이고, 그동안 느립니다(wound). */
+/* 칼의 클릭: 언제나 정면으로 찌릅니다(SWING.slice). 그인 적은 한 번에 깎이지 않고 피를 흘리며 하나씩 깎이고, 그동안 느립니다(wound). */
 function gash(foe, way, push) {               // 칼에 그인 적: 하던 것이 끊기고 비틀거리며 조금 밀려납니다. way는 칼이 지나간 쪽
   const from = aimAt(fight.me, foe);
   wound(foe);
