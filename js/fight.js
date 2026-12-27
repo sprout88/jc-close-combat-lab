@@ -82,7 +82,7 @@ const cam = vec(0, 0);
 const CAM_EASE = 10;                          // 따라가는 빠르기
 const viewSize = () => ({ w: world.w / fight.zoom, h: world.h / fight.zoom });
 function follow(k = 1) {                      // k가 1이면 곧바로 옮깁니다
-  const head = headOf(fight.me), { w, h } = viewSize(), fit = (at, view, room) => view >= room ? (room - view) / 2 : clamp(at - view / 2, 0, room - view);
+  const s = fight.me.art?.free && fight.me.art, head = s ? vec(s.o.x + s.lean.x, s.o.y + s.lean.y) : headOf(fight.me), { w, h } = viewSize(), fit = (at, view, room) => view >= room ? (room - view) / 2 : clamp(at - view / 2, 0, room - view);   // 맨손으로 때리는 동안은 몸이 실려 나가도 화면은 처음 선 자리(걸은 만큼은 따라감)를 봅니다
   Object.assign(cam, lerp(cam, vec(fit(head.x, w, HALL.w), fit(head.y, h, HALL.h)), k));
 }
 const onScreen = (p, r = 0) => { const { w, h } = viewSize(); return p.x > cam.x + r && p.y > cam.y + r && p.x < cam.x + w - r && p.y < cam.y + h - r; };
