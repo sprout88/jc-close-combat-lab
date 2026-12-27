@@ -87,7 +87,7 @@ function crackHit(w, i) {
   }
   w.done = true;                              // 놓아줍니다
   if (foe.hp <= 0) { Object.assign(foe, { held: null, open: 0 }); drop(foe, 'shot', turn); return; }
-  hurtArm(foe, side, turn, false, LAME.crack);
+  hurtArm(foe, side, turn);
 }
 
 /* 칼리(아르니스, 몽둥이로 파란 팔에 우클릭): 뺏기 전에 손부터 칩니다(뱀의 이빨 뽑기). 무기 쥔 팔을 내리쳐 떨어뜨리게 하고, 되돌아오며 그 팔을 한 번 더 치고 놓아줍니다.

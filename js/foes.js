@@ -406,7 +406,7 @@ function wound(o) {
 }
 /* 상태이상(파란 팔에 우클릭): 다친 팔(lame[side])은 영영 못 씁니다. 그 팔은 옅은 노란색으로 축 늘어져 끌리고, 다른 손으로만 때립니다. 칼과 일본도에 베였으면 피를 흘려 영영 느립니다(bleed).
    다친 직후에는 그 자리에서 팔을 움켜쥐고 아파하며 굳어 있습니다(LAME.pain). 두 팔을 다 다친 적(crippled)은 무기를 줍지도 때리지도 못하고 그 자리에 서 있습니다. */
-const LAME = { pain: 1.6, crack: 6.4, fling: 170 };   // 아파하며 굳어 있는 시간(초, crack은 팔꿈치가 꺾였을 때), 놓친 무기가 내 뒤로 떨어지는 거리(나에게서)
+const LAME = { pain: 6.4, fling: 170 };   // 아파하며 굳어 있는 시간(초, 어느 무기로 다쳤든 같습니다), 놓친 무기가 내 뒤로 떨어지는 거리(나에게서)
 const lameOn = (foe, side) => !!foe.lame?.[side];
 const crippled = foe => lameOn(foe, -1) && lameOn(foe, 1);
 function lame(foe, side, cut = false) {       // last는 방금 다친 팔
@@ -424,10 +424,10 @@ function dragArms(foe) {                      // 다친 손은 시체의 발처�
     foe.drag[side] = dist(root, hand) > far ? polar(root, aimAt(root, hand), far) : hand;
   }
 }
-function hurtArm(foe, side, way, forever = false, pain = LAME.pain) {   // 팔을 다쳐 놓아준 적. 쥐고 있던 무기는 멀리 튕겨 나가고, 비틀거리며 조금 밀려납니다
+function hurtArm(foe, side, way, forever = false) {   // 팔을 다쳐 놓아준 적. 쥐고 있던 무기는 멀리 튕겨 나가고, 비틀거리며 조금 밀려납니다
   knockAway(foe);
   lame(foe, side, forever);
-  Object.assign(foe, { held: null, open: 0, ...HALT, still: false, stun: pain, pain, rest: 0.4, vx: 0, vy: 0, flung: true, push: polar(vec(0, 0), way, 30) });
+  Object.assign(foe, { held: null, open: 0, ...HALT, still: false, stun: LAME.pain, pain: LAME.pain, rest: 0.4, vx: 0, vy: 0, flung: true, push: polar(vec(0, 0), way, 30) });
 }
 function knockAway(foe) {                     // 쥐고 있던 무기가 손을 떠나 내 뒤쪽으로 멀리 튕겨 나갑니다
   if (!foe.def.tool) return;

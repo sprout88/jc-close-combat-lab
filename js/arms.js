@@ -371,24 +371,35 @@ function cutOn(dt) {
   me.cut = null;
   next();
 }
-/* 총으로 손목 치기: 총을 쥐고 파란 팔에 우클릭를 누르면, 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 손목을 깡(one) 때리고 놓아줍니다. 총탄은 줄지 않습니다.
-   그 팔은 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). 휘두른 총은 반대쪽으로 넘어갔다가 돌아옵니다. */
-// 팔을 당기며 총을 빼 드는 때, 처음 맞는 때, 반대쪽으로 다 넘어간 때, 되돌아와 지나는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 양쪽으로 벌어지는 각도, 머리에 닿는 각도, 어깨가 틀어지는 각도
-const WHIP = { pull: 0.12, one: 0.17, over: 0.28, two: 0.34, swing: 0.43, end: 0.57, near: 98, wide: 1.05, touch: 0.3, twist: 0.28 };
+/* 총으로 손목 치기: 총을 쥐고 파란 팔에 우클릭하면, 빈손으로 그 팔을 잡아 내 옆으로 당기면서(pull) 총을 뒤로 길게 감았다가, 손목을 깡 한 번 치고(one) 놓아줍니다. 총탄은 줄지 않습니다.
+   권총은 총몸으로, 소총은 개머리판으로 칩니다. 감기는 길게, 치기는 아주 빠르게(punch, expoOut) 딜레이 없이 칩니다.
+   그 팔은 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). */
+// 팔을 당기는 때, 맞는 때, 치는 데 걸리는 시간, 맞은 채 멈춰 있다가 거두기 시작하는 때, 풀려나는 때, 끌어당긴 거리, 어깨가 틀어지는 각도
+const WHIP = { pull: 0.12, one: 0.3, punch: 0.05, hold: 0.38, end: 0.56, near: 98, twist: 0.28 };
+/* 쥔 손의 자리(가슴에서 앞, 옆; 옆은 총 쥔 손 쪽이 +)와 총의 방향(적 쪽이 0, 총 쥔 손 쪽이 +). cock 뒤로 감은 자세, hit 맞을 때 총의 방향, reach 맞는 곳(손목)이 쥔 손에서 총을 따라 떨어진 거리.
+   권총은 총몸이 손목 위에 얹히고, 소총은 개머리판 끝(reach가 -)이 손목에 꽂힙니다 */
+const CLUB = {
+  pistol: { cock: [8, 24, 0.5], hit: -1.1, reach: 12 },
+  rifle: { cock: [12, 26, 1.5], hit: 0.6, reach: -27 },
+};
 function whip(foe) {
-  const me = fight.me, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], side = foe.openHand;   // side는 총을 휘두르는 손. 잡은 팔의 반대쪽입니다
+  const me = fight.me, turn = aimAt(me, foe), { hand } = armsOf(foe)[foe.openHand], side = foe.openHand;   // side는 총을 쥔 손. 잡은 팔의 반대쪽입니다
   closeArms();     // 업어치기처럼 한 번에 한 명만 상대합니다
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
-  const near = Math.min(dist(me, foe), WHIP.near);
   Object.assign(me, { blow: null, shot: null, queued: false, hand: 1, vx: 0, vy: 0, whip: {
-    t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, near), me: vec(me.x, me.y), far: Math.max(30, near + 8 - 40), turn, side, look: foe.angle, spun: 0, done: false } });   // far는 총 쥔 손이 도는 거리. 총이 머리에 닿을 만큼입니다
+    t: 0, foe, from: hand, start: vec(foe.x, foe.y), to: polar(me, turn, Math.min(dist(me, foe), WHIP.near)), me: vec(me.x, me.y), turn, side, look: foe.angle, spun: 0, done: false } });
   sound.land();
 }
-function whipPose({ t, from, far, turn, side }) {   // 총을 쥔 손(at)과 그 방향, 잡은 손목(hold), 총이 가 있는 쪽(s가 +면 쥔 손의 바깥쪽)
-  const { pull, one, over, two, swing, end, wide, touch } = WHIP, k = (a, b) => span(t, a, b), chest = chestOf(fight.me), q = Ease.cubicOut(k(0, pull)), back = Ease.cubicInOut(k(swing, end)), out = Math.min(q, 1 - back);
-  const s = t < one ? mix(wide, touch, Ease.quadIn(k(pull, one))) : t < over ? mix(touch, -wide, Ease.cubicOut(k(one, over))) : t < two ? mix(-wide, -touch, Ease.quadIn(k(over, two))) : mix(-touch, wide, Ease.cubicOut(k(two, swing)));
-  const swung = polar(chest, turn + side * s, far), rest = polar(chest, turn, GUN.hold), wrist = polar(polar(chest, turn, 16), turn - side * TAU / 4, 40);
-  return { at: lerp(rest, swung, out), angle: turn + side * s * 1.5 * out, hold: lerp(from, wrist, q), back, q, s: s * out };
+function whipPose({ t, from, turn, side }) {   // 총을 쥔 손(at)과 그 방향, 잡은 손목(hold), 어깨가 틀어질 쪽(s: 감으면 +, 치면 -)
+  const { pull, one, punch, hold: stay, end } = WHIP, k = (a, b) => span(t, a, b), chest = chestOf(fight.me), club = CLUB[fight.me.tool === 'rifle' ? 'rifle' : 'pistol'];
+  const q = Ease.cubicOut(k(0, pull)), wind = Ease.cubicInOut(k(0, one - punch)), hit = Ease.expoOut(k(one - punch, one)), back = Ease.cubicInOut(k(stay, end));
+  const wrist = polar(polar(chest, turn, 16), turn - side * TAU / 4, 40), held = lerp(from, wrist, q);
+  const rest = { at: polar(chest, turn, GUN.hold), angle: turn };
+  const [ahead, aside, lean] = club.cock, cock = { at: beside(chest, turn, ahead, side * aside), angle: turn + side * lean };
+  const strike = turn + side * club.hit, struck = { at: polar(wrist, strike, -club.reach), angle: strike };   // 맞는 곳이 손목에 닿는 자리
+  const drawn = { at: lerp(rest.at, cock.at, wind), angle: turnTo(rest.angle, cock.angle, wind) };
+  const swung = { at: lerp(drawn.at, struck.at, hit), angle: turnTo(drawn.angle, struck.angle, hit) };
+  return { at: lerp(swung.at, rest.at, back), angle: turnTo(swung.angle, rest.angle, back), hold: held, back, q, s: (wind - 1.6 * hit) * (1 - back) };
 }
 function whipOn(dt) {
   const me = fight.me, w = me.whip, { foe, turn, side, start } = w, to = trail(w, w.to), was = w.t;

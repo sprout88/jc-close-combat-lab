@@ -301,7 +301,7 @@ function trailOf(o) {
   if (duel) return null;                      // 손목 베기는 자국 대신 drawChop을 그립니다
   if (pitch) { const { back, out } = PITCH[pitch.tool]; return [pitchPose, pitch, back, out + 0.03, out + 0.18]; }
   if (cut) return [cutPose, cut, CUT.bite, CUT.slash, CUT.end];
-  if (club) return [whipPose, club, WHIP.pull, WHIP.swing, WHIP.end];
+  if (club) return [whipPose, club, WHIP.one - WHIP.punch, WHIP.one, WHIP.one + 0.15];
   if (flow?.kind === 'kali') return [kaliPose, flow, KALI[4][0] - 0.04, FLOW.kali.out, FLOW.kali.out + 0.12];
   if (swing) { const { back, hit } = SWING[swing.tool]; return [swingPose, swing, back, hit, hit + 0.16]; }
   return null;
