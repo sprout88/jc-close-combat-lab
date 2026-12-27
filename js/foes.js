@@ -149,9 +149,9 @@ function runAct(foe, dt) {
 /* 총: 쏘는 순간 겨눈 줄에서 처음 닿는 것이 바로 맞습니다. 총알은 날아다니지 않고, 지나간 자국만 잠깐 남습니다. 총마다 남은 총탄이 있고, 빼앗거나 주우면 그대로 이어서 씁니다.
    총탄이 떨어진 적은 총을 버리고 주먹으로 싸웁니다. */
 const MUZZLE = 30;                            // 쥔 손에서 총구까지의 거리
-/* 소총(AR-16): 두 손으로 쥡니다. muzzle 쥔 손에서 총구까지, hold 가슴에서 손잡이를 쥔 손까지, aside 그 손이 옆으로 비켜난 거리, fore 손잡이에서 총열 덮개를 받치는 빈손까지,
+/* 소총(특수부대의 짧은 M4 계열 카빈): 두 손으로 쥡니다. muzzle 쥔 손에서 총구까지, hold 가슴에서 손잡이를 쥔 손까지, aside 그 손이 옆으로 비켜난 거리, fore 손잡이에서 총열 덮개를 받치는 빈손까지,
    gap 다음 발까지의 시간(누르고 있으면 이어서 쏩니다), kick 반동에 뒤로 밀리는 거리 */
-const RIFLE = { muzzle: 74, hold: 20, aside: 4, fore: 31, gap: 0.1, kick: 9 };
+const RIFLE = { muzzle: 55, hold: 20, aside: 4, fore: 30, gap: 0.1, kick: 9 };
 const gunTool = tool => tool === 'pistol' || tool === 'rifle';   // 쏘는 무기
 const shooter = o => o.type === 'gun' || o.type === 'rifle';     // 쏘는 적
 const muzzleOf = tool => tool === 'rifle' ? RIFLE.muzzle : MUZZLE;
