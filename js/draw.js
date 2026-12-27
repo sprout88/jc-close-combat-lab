@@ -501,6 +501,12 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
     if (!gun) fists();
   });
 }
+function rifleOver(o) {                      // 소총은 뺨에 붙여 겨누므로 머리 위로 한 번 더 그립니다. 개머리판이 머리에 가려지지 않습니다
+  const mine = o === fight.me;
+  if (o.down || (mine ? o.tool !== 'rifle' || spent(o) || o.gut : o.def.tool !== 'rifle' || o.hand === hiddenArm(o))) return;
+  const hands = handsOf(o, chestOf(o));
+  sized(ctx, o, () => mine ? drawMine(o, hands) : drawTheirs(o, hands, hotOf(o)));
+}
 function drawFlash(at, angle, color, p) {     // 총구에서 터지는 불꽃. 확 커졌다가(p 0.35까지) 오그라듭니다
   if (p >= 1) return;
   const size = p < 0.35 ? mix(0.7, 1.5, Ease.quadOut(p / 0.35)) : 1.5 * (1 - Ease.quadIn((p - 0.35) / 0.65)), star = new Path2D();
@@ -870,6 +876,7 @@ function drawFight() {
   const club = me.whip || me.flow?.kind === 'kali' || me.shield?.how === pummel, over = club || me.pitch;           // 휘두르는 총은 맞는 머리 위로, 치켜든 총은 내 머리 위로 보입니다
   if (up && !over) drawArms(me);
   foes.forEach(drawHead);
+  foes.forEach(rifleOver);
   if (up && club) drawArms(me);
   if (me.grab && !me.grab.toss.down) {        // 넘어가는 몸은 적들의 위를 지나가고, 메친 뒤에는 바닥에 있습니다
     const { x, y, size } = me.grab;
@@ -880,6 +887,7 @@ function drawFight() {
     for (const hand of Object.values(gripHands(chestOf(me)))) drawFist(hand, COLOR.orange);   // 움켜쥔 손은 적의 몸 위로 보입니다
   }
   if (up) drawHead(me);
+  if (up) rifleOver(me);
   if (up && me.pitch) drawArms(me);
   drawWalls();
   if (RULES.debug && play.dev) drawJudge();
