@@ -298,7 +298,7 @@ function setLab(on, set = 'game') {           // 동작 조절(game)이나 동�
   if (on) {
     lab.kept = { ...RULES };
     $('hold').hidden = true;
-    Object.assign(RULES, { rush: 0, immortal: false, endless: false });
+    Object.assign(RULES, { immortal: false, endless: false });
     fight.zoom = lab.zoom;
   } else Object.assign(RULES, lab.kept);
   lab.on = on;

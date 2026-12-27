@@ -31,7 +31,7 @@ const ROOMS = [
 ];
 /* 웨이브: 쓸 수 있는 점수(start + 웨이브 × more)를 적의 값(cost)만큼 써서 무작위로 고릅니다. from은 처음 나오는 웨이브 */
 const WAVE_FOES = { fist: { cost: 1, from: 1 }, knife: { cost: 2, from: 2 }, bat: { cost: 2, from: 3 }, gun: { cost: 3, from: 4 }, katana: { cost: 3, from: 5 }, rifle: { cost: 4, from: 7 } };
-const WAVES = { start: 1, more: 1.4, most: 9, heal: 2, gap: 2.2, first: 0.5, harder: 5, extra: 2 };   // most는 한 번에 나오는 가장 많은 수, heal은 한 웨이브를 넘길 때 돌아오는 체력, gap은 웨이브 사이의 틈(초), harder 웨이브마다 동시에 덤비는 수가 하나씩 늘고 extra까지 늡니다
+const WAVES = { start: 1, more: 1.4, most: 9, heal: 2, gap: 2.2, first: 0.5 };   // most는 한 번에 나오는 가장 많은 수, heal은 한 웨이브를 넘길 때 돌아오는 체력, gap은 웨이브 사이의 틈(초)
 const recorded = key => { try { return JSON.parse(recall(key)) ?? {}; } catch { return {}; } };
 const records = { rooms: recorded(ROOMS_KEY), best: recorded(BEST_KEY) };
 const alive = () => fight.foes.filter(f => !f.dead).length;
@@ -39,7 +39,7 @@ const clock = t => t < 60 ? `${(Math.floor(t * 10) / 10).toFixed(1)}초` : `${Ma
 const crowd = foes => Object.entries(foes).filter(([, n]) => n).map(([type, n]) => `${FOES[type].name} ${n}`).join(' · ');
 const lineupNow = () => play.mode === 'lab' ? LINEUP : play.mode === 'rooms' ? ROOMS[play.room].foes : play.mode === 'tutorial' ? lessonNow().foes ?? {} : {};
 const startTool = () => play.mode === 'lab' ? play.picked : play.mode === 'rooms' ? ROOMS[play.room].tool ?? null : play.mode === 'tutorial' ? lessonNow().tool ?? null : null;
-const rushNow = () => play.mode === 'tutorial' && !lessonNow().real ? (lessonNow().calm ? 0 : 1) : RULES.rush + (play.mode === 'endless' ? Math.min(WAVES.extra, Math.floor(play.wave / WAVES.harder)) : 0);
+const calmNow = () => lab.on || play.mode === 'tutorial' && !lessonNow().real && lessonNow().calm;   // 아무도 덤비지 않는 때: 동작 실험실과 조용한 튜토리얼
 
 /* ───────── 진행 ───────── */
 function pickWave(n) {

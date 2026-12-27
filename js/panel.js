@@ -26,7 +26,6 @@ const FOE_KNOBS = [
   { path: ['reload'], label: '재장전하는 시간', min: 0.2, max: 6, step: 0.1, unit: '초', only: ['gun', 'rifle'] },
 ];
 const RULE_KNOBS = [
-  { path: ['rush'], label: '동시에 덤비는 수', min: 0, max: 30, step: 1, unit: '명' },
   { path: ['beat'], label: '공격 사이의 간격', min: 0, max: 8, step: 0.05, unit: '초' },
   { path: ['lead'], label: '내 걸음을 내다보기', min: 0, max: 2, step: 0.05, unit: '배' },
   { path: ['slow'], label: '베인 적의 빠르기', min: 0.05, max: 1, step: 0.05, unit: '배' },

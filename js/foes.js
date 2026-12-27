@@ -399,16 +399,16 @@ function scoopOn(foe, dt) {
   if (act.t >= SCOOP.end) foe.act = null;
 }
 const scoopK = ({ t, got }) => got ? Ease.cubicInOut(span(t, SCOOP.grab, SCOOP.end)) : 0;   // 쥔 뒤에 평소의 자세로 돌아온 정도
-// 차례를 받은 적만 다가와 때리고, 나머지는 서서 기다립니다. 차례는 박자에 맞춰 하나씩 나누어 줍니다.
+// 차례를 받은 적이 다가와 때립니다. 차례는 박자(RULES.beat)에 맞춰 하나씩 나누어 주고, 결국 덤빌 수 있는 적은 모두 덤빕니다.
 function direct(dt) {
-  const { beat } = RULES, rush = rushNow(), { foes, me } = fight;
+  const { beat } = RULES, { foes, me } = fight;
   const wary = me.shield && !me.shield.lock && !me.shield.foe.dead, dares = f => !wary || !shooter(f);   // 방패 앞에서 머뭇거리는 것은 총 든 적뿐입니다. 주먹은 방패에 막히고 칼, 몽둥이, 일본도는 방패를 꿰뚫으니 그대로 덤빕니다
   if (wary) {                                 // 같은 편을 끌어안아 방패로 삼으면 총 든 적은 쏘지 못하고 겨누기만 합니다. 팔만 꺾어 붙든 동안은 몸이 가려지지 않아 평소처럼 덤비고, 시체 앞에서는 아무도 머뭇거리지 않습니다
     for (const f of foes) if (!dares(f) && f.turn && (!f.act || f.act.phase === 'wind')) Object.assign(f, { turn: false, act: null, still: false });
     if (!foes.some(f => !f.caught && dares(f))) { fight.beat = 0.3; return; }   // 풀려난 뒤에 다시 덤비기까지의 틈
   }
   fight.beat -= dt;
-  if (guarded() || fight.beat > 0 || foes.filter(f => f.turn).length >= rush) return;
+  if (calmNow() || guarded() || fight.beat > 0) return;
   const next = foes.filter(f => dares(f) && !crippled(f) && !f.lodged && !f.turn && !f.stun && f.rest <= 0 && !(f.clip <= 0) && !(f.scared > 0) && !f.goal && !f.act).sort((a, b) => dist(a, me) - dist(b, me));
   if (!next.length) return;
   next[Math.floor(Math.random() * Math.min(2, next.length))].turn = true;

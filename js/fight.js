@@ -30,7 +30,7 @@ const FOES = {
 const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0, rifle: 0 };   // 나올 적의 수
 const STUB = Object.setPrototypeOf({ name: '부러진 일본도', near: 108, stay: 170, hold: 42, bite: 'nub', stub: true }, FOES.katana);   // 부러진 일본도를 주운 적. 나머지 값은 일본도를 따르고, 닿는 거리만 아주 짧습니다
 const RULES = {
-  rush: 2, beat: 0.4,                         // 동시에 덤비는 수, 다음 공격까지의 간격(초)
+  beat: 0.4,                                  // 다음 적이 덤비기까지의 간격(초). 덤빌 수 있는 적은 모두 덤빕니다
   lead: 1,                                    // 내가 걷는 앞을 내다보고 노리는 정도
   arm: 75,                                    // 내 팔 길이. 가슴에서 다 뻗은 주먹까지입니다. 잽이 닿는 거리이자 반격할 수 있는 거리입니다(reachR)
   gape: 0.6,                                  // 빗나간 적에게 반격할 수 있는 시간(초). 다 뻗은 때부터 잽니다. 외울 수 있게 모든 적이 같고, 거두는 시간(back)과는 따로입니다
