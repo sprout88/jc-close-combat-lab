@@ -84,12 +84,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
     hands[-1] = lift(-1, lerp(hands[-1], to, p * grasp));
   }
   if (o.blow) hands[o.hand] = myFist(outOf(o.blow));
-  if (o.blow?.big && !o.blow.mode) hands[-o.hand] = heavyFree(o.blow);   // 세게 칠 때는 빈손도 움직입니다
   if (o.blow?.mode === 'hug') Object.assign(hands, mimeHands(o.blow));   // 허공 잡기는 두 손을 다 내밉니다
-  if (o.blow?.form) {                       // 칼을 쓸 때 빈손도 꼴마다 다르게 막고, 젖히고, 당깁니다
-    const p = outOf(o.blow), [far, aside] = o.blow.form.free, to = beside(chest, o.angle, far, aside);
-    hands[-1] = lerp(hands[-1], to, p);
-  }
   if (o.pitch) {                            // 던지는 손은 머리 뒤에서 앞으로 곧게 넘어오고, 빈손은 앞을 가리켰다가 가슴으로 당깁니다
     const { at, free } = pitchPose(o.pitch), { angle } = o.pitch;
     hands[1] = at;
@@ -311,21 +306,14 @@ function drawTheirs(o, hands, hot) {          // 적이 쥔 무기
 }
 /* 휘두른 무기가 지나간 자국. [자세를 구하는 함수, 동작, 자국이 시작되는 때, 끝나는 때, 다 사라지는 때] */
 function trailOf(o) {
-  const { duel, pitch, cut, whip: club, flow, swing, blow } = o;
+  const { duel, pitch, cut, whip: club, flow, swing } = o;
   if (duel) return null;                      // 손목 베기는 자국 대신 drawChop을 그립니다
   if (pitch) { const { back, out } = PITCH[pitch.tool]; return [pitchPose, pitch, back, out + 0.03, out + 0.18]; }
   if (cut) return [cutPose, cut, CUT.bite, CUT.slash, CUT.end];
   if (club) return [whipPose, club, WHIP.pull, WHIP.swing, WHIP.end];
   if (flow?.kind === 'kali') return [kaliPose, flow, KALI[4][0] - 0.04, FLOW.kali.out, FLOW.kali.out + 0.12];
   if (swing) { const { back, hit } = SWING[swing.tool]; return [swingPose, swing, back, hit, hit + 0.16]; }
-  return blow?.form ? [stabTrail, blow, 0, BLOW.hit, 0.22] : null;
-}
-function stabTrail({ t }) {                   // 찌르며 나간 길. 거두는 중에도 나갈 때의 휘어짐으로 구합니다
-  const { blow } = fight.me, { back } = blow, p = Ease.cubicOut(clamp(t / BLOW.hit, 0, 1));
-  blow.back = false;
-  const pose = { at: myFist(p), angle: bladeAngle(p) };
-  blow.back = back;
-  return pose;
+  return null;
 }
 const EDGE = { dagger: [20, 54], katana: [40, 100], bat: [38, 83] };   // 자국을 남기는 부분이 시작되고 끝나는, 손에서의 거리
 function edgeOf(o, { at, angle, lift, tip = 1 }, k) {   // 자국의 한 마디. k는 꼬리(0)에서 끝(1)까지의 어디쯤인지
@@ -375,7 +363,7 @@ function mySlant(o) {                         // 내가 쥔 무기의 방향. �
   if (gunTool(o.tool)) return gripOf(o).angle;
   if (o.gut) return gutPose(o.gut).angle;
   if (o.cut) return cutPose(o.cut).angle;
-  return o.blow && o.tool === 'dagger' ? bladeAngle(outOf(o.blow)) : restSlant();
+  return o.blow && o.tool === 'dagger' ? steelAngle(outOf(o.blow)) : restSlant();
 }
 function myGrip(o, hands) {                   // 무기를 쥔 자리. 손목을 붙드는 동작은 그 반대 손에 쥡니다
   if (o.flow) { const { at } = flowPose(o.flow); return at ?? hands[1]; }

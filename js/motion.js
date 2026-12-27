@@ -1,7 +1,7 @@
 // 동작 조절: 게임의 모든 동작을 골라, 느리게 또는 한 장면씩 넘겨 보고, 동작에 쓰인 트윈(시간과 빠르기 곡선)을 고칩니다
 /* 따로 만든 그림이 아니라 게임을 그대로 돌립니다. 동작마다 상대를 세우고 정해진 때에 키를 대신 눌러 주는 각본(play)이 있을 뿐이라, 게임의 동작을 고치면 여기서도 함께 바뀝니다.
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
-const lab = { trio: ['잽', '크로스', '팔꿈치'], still: false, on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, heavy: null, cast: [], seed: 1, stand: [], look: null, kept: null };   // heavy는 strike.js가 읽습니다(언제나 null: 세게 치기의 기본 꼴)
+const lab = { trio: ['잽', '크로스', '팔꿈치'], still: false, on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, cast: [], seed: 1, stand: [], look: null, kept: null };
 const LAB_TAIL = 50, LAB_MOST = 900;          // 각본이 끝난 뒤 더 보여 주는 장면 수, 가장 긴 장면 수
 const KEYCAPS = { tap: '클릭', kick: 'Q', hand: 'E', pick: 'F', hug: '스페이스' };
 
@@ -86,7 +86,7 @@ const reloads = type => function* () { const [foe] = stage(null, [[type, 260]]);
 
 /* ───────── 동작 ─────────
    [이름, 누르는 키, 각본]. 새 동작을 만들면 여기에 한 줄을 보탭니다. mirror는 상대가 왼손으로도 때릴 수 있는 것입니다. */
-const MIRROR = true, AIR_PUNCH = '허공에 주먹';
+const MIRROR = true;
 const MOTIONS = {
   '움직임': [
     ['걷기', 'WASD', function* () { stage(null); lookAt(0); for (const way of [0, 1.57, 3.14, 4.71]) { Object.assign(stick, vec(Math.cos(way), Math.sin(way))); yield* rest(32); } stick.x = stick.y = 0; }],
@@ -100,7 +100,7 @@ const MOTIONS = {
   '맨손': [
     ['주먹', '클릭', act(null, [['fist', 108]], 'tap', 26, 'tap', 26, 'tap')],
     ['주먹으로 쓰러뜨리기', '클릭', act(null, [['fist', 108, 0, { hp: 1 }]], 'tap')],
-    [AIR_PUNCH, '클릭', act(null, [['fist', 280]], 'tap', 30)],   // 앞에 칠 적이 없으면 세게 지릅니다(throwHeavy)
+    ['허공에 주먹', '클릭', act(null, [['fist', 280]], 'tap', 30)],   // 앞에 칠 적이 없어도 클릭은 잽을 지릅니다(artStrike)
     ['팔 붙잡기', '비켜선 뒤 스페이스', answer(null, 'fist', 'hug', 60), MIRROR],
     ['허공 붙잡기', '스페이스', act(null, [], 'hug', 30)],
     ['업어치기', '비켜선 뒤 스페이스 → 스페이스', answer(null, 'fist', 'hug', 30, 'hug'), MIRROR],
@@ -378,10 +378,10 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup']) addEventListener
 
 /* ───────── 트윈 고치기 ─────────
    지금 동작에 쓰인 트윈을 구간(시간과 빠르기 곡선)으로 보여 주고 고칩니다. 고치면 곧바로 처음부터 다시 돌립니다.
-   맨손의 클릭은 타격(STRIKES), 허공에 지르는 주먹은 세게 치기(HEAVY_FORMS), 동작 실험실의 잡기는 무술 각본(MARTIAL), 적의 공격은 그 적의 당기기, 뻗기, 거두기(FOES)입니다.
-   적의 시간은 밸런스 조절과 같은 값이라 거기에 함께 남고, 곡선과 세게 치기의 값은 따로 남깁니다(TWEAK_KEY). */
+   맨손의 클릭은 타격(STRIKES), 동작 실험실의 잡기는 무술 각본(MARTIAL), 적의 공격은 그 적의 당기기, 뻗기, 거두기(FOES)입니다.
+   적의 시간은 밸런스 조절과 같은 값이라 거기에 함께 남고, 타격과 무술의 값은 따로 남깁니다(TWEAK_KEY). */
 const TWEAK_KEY = 'jc-close-combat-lab.motion';
-const TWEAK_ROOTS = { heavy: HEAVY_FORMS, foe: FOES, art: MARTIAL, strike: STRIKES };
+const TWEAK_ROOTS = { foe: FOES, art: MARTIAL, strike: STRIKES };
 const tweakPath = id => id.split('.').map(k => /^\d+$/.test(k) ? +k : k);
 const tweakBase = Object.fromEntries(Object.entries(TWEAK_ROOTS).map(([k, o]) => [k, structuredClone(o)]));
 let tweaks = {};
@@ -414,14 +414,6 @@ function artTune(m) {                         // 무술: 열쇠 사이가 한 �
 }
 function tuneOf(m) {                          // 지금 동작의 트윈: 구간(segs)과 나머지 값(nums)
   const bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
-  if (m.name === AIR_PUNCH) {                 // 앞에 칠 적이 없을 때의 세게 치기(HEAVY_FORMS)
-    const i = HEAVY_PICK, f = HEAVY_FORMS[i], at = k => `heavy.${i}.${k}`;
-    return { title: `세게 치기: ${f.name}`, segs: [
-      { name: '준비', time: at('wind'), ease: at('windEase') },
-      { name: '지르기', time: at('hit'), ease: at('hitEase') },
-      { name: '거두기', time: at('end'), ease: at('backEase'), rest: [at('wind'), at('hit')] },   // end는 거두기를 마치는 때라, 거두는 시간은 end에서 앞의 둘을 뺀 것입니다
-    ], nums: [['준비 중 뒤로 빼는 몫', at('cock'), 0.05], ['뺀 주먹 앞뒤', at('back.0'), 1], ['뺀 주먹 옆', at('back.1'), 1], ['뻗는 거리', at('reach'), 1], ['옆으로 휘는 폭', at('bow'), 1], ['내딛는 거리', at('step'), 1]] };
-  }
   if (bare) return strikeTune(artCombo(ART_GAME.trio, false), `맨손 클릭 (한 번에 하나씩: ${ART_GAME.trio.join(', ')})`);
   if (ART_LAB[labKey(m)]) return artTune(m);
   const type = lab.who?.[0];

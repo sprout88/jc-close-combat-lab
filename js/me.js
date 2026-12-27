@@ -149,7 +149,7 @@ function swayStrike(foe) {                    // F: 무기 든 적의 파란 팔
   keepOpen();
   me.angle = aimAt(me, foe);
   me.hand = me.tool ? -1 : -me.hand;        // 무기를 쥐었으면 빈손을 뻗습니다
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', foe, at: myFist(0) };
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'sway', foe };
   sound.slip();
 }
 function haul(foe, gap) {                     // 반격할 때 나는 제자리에 서 있고, 닿지 않는 만큼 적이 끌려옵니다. 둘이 함께 움직이면 누가 무엇을 하는지 흐려집니다
@@ -160,7 +160,7 @@ function haul(foe, gap) {                     // 반격할 때 나는 제자리�
 }
 function swayHit(b) {                         // 노린 팔을 쫓아갑니다. 팔이 닿을 거리면 반드시 닿습니다
   const { me } = fight, { foe } = b, { hand } = armsOf(foe)[foe.openHand], n = 12;
-  if (!fight.foes.includes(foe) || foe.down || !foe.open) { b.done = b.back = true; return; }   // 그사이 맞았거나 그 적이 쓰러졌으면 헛손질입니다
+  if (!fight.foes.includes(foe) || foe.down || !foe.open) { b.done = true; return; }   // 그사이 맞았거나 그 적이 쓰러졌으면 헛손질입니다
   foe.open = Math.max(foe.open, 0.1);
   me.angle = aimAt(me, foe);
   const chest = chestOf(me), gap = dist(chest, hand) - handR(foe) - reachR() + 2;

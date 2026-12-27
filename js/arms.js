@@ -51,7 +51,7 @@ function pickUp(plan) {
   if (me.tool) putDown();
   Object.assign(me, { tool: null, shot: null, raise: null, lay: null, angle: aimAt(me, item), hand: 1 });
   sound.slip();
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'pick', body: item, at: myFist(0) };
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'pick', body: item };
 }
 const restSlant = () => { const { me } = fight; return gunTool(me.tool) ? gripOf(me).angle : (me.tool === 'katana' ? swordRest().angle : steelAngle(0)) + 1.2 * me.up; };   // 쥐고만 있는 무기의 그려진 방향
 function putDown(angle = restSlant()) {       // 쥔 무기를 옆에 내려놓습니다. 남은 총탄과 내구도는 그대로이고, 다시 주울 수 있습니다
@@ -86,7 +86,7 @@ function hugGrab() {
   letLoose();
   keepOpen();
   me.hand = me.tool ? -1 : 1;
-  if (!foe) { me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'hug', foe: null, at: myFist(0) }; sound.slip(); return; }
+  if (!foe) { me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'hug', foe: null }; sound.slip(); return; }
   pinGrab(foe);
 }
 /* 파란 팔 붙잡기: 돌아서지 않고 보던 쪽을 그대로 보면서, 가까운 쪽 손으로 그 팔을 붙잡습니다.
@@ -268,7 +268,7 @@ function useHand() {
   fight.shots.push({ mine: true, tool: me.tool, from, to: polar(from, me.angle, STEEL.far), angle: me.angle, t: 0, time: STEEL.fly, x: from.x, y: from.y });
   me.tool = null;
   sound.swing();
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'throw', foe: null, at: myFist(0), reach: reachOf(me) };   // reach는 두 손이 있던 자리
+  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'throw', foe: null };   // 칼을 놓은 손이 앞으로 뻗었다가 돌아옵니다
 }
 /* 크게 던지기: 당기는 동안에는(back까지) 마우스를 따라 겨누고, 팔이 앞으로 다 뻗는 순간 놓습니다(out). 옆으로 도는 휘두르기(Q)와 달리 보는 쪽의 한 줄 위에서만 움직입니다.
    총은 머리 뒤로 번쩍 치켜들었다가 위에서 아래로 곧게 내리꽂듯 뿌립니다.
@@ -317,12 +317,25 @@ function takeTool() {
   Object.assign(me, { rounds: FOES[TYPE_OF[me.tool]]?.ammo ?? 0, shot: null, raise: gunTool(me.tool) && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
 }
+/* 찌르는 법. 찌를 때마다 바로 전과 다른 하나가 무작위로 나옵니다.
+   dir은 몸에 박히는 방향, fold는 적이 꺾이는 쪽, grab은 왼손이 잡는 자리입니다. */
+const FORMS = [
+  { name: '곧게 찌르기', dir: 0, fold: 0.55, grab: -30 },
+  { name: '감아 찌르기', dir: -0.85, fold: 0.7, grab: -30 },
+  { name: '바깥으로 찌르기', dir: 0.85, fold: -0.7, grab: 24 },
+  { name: '두 번 찌르기', dir: -0.2, fold: 0.5, grab: -30, twice: true },
+  { name: '비틀어 뽑기', dir: 0.15, fold: 0.6, grab: -30, wring: true },
+];
+function nextForm() {
+  const { me } = fight, rest = FORMS.filter(f => f !== me.form);
+  return me.form = rest[Math.floor(Math.random() * rest.length)];
+}
 /* 찌르기: 적의 어깨를 잡아 확 끌어당기며 배에 끝까지 박고(sink), 적이 칼 위로 허리를 꺾은 채 멎었다가, 물린 칼을 떨며 당기다가(tug), 팍 뽑으면(hold~out) 배를 감싸고 무너집니다.
    모두 닿은 순간부터 잰 때이고, end에 풀려납니다. 그동안 발이 묶이고 무적도 아니라서, 다른 적에게 맞을 수 있습니다. */
 const GUT = { sink: 0.06, tug: 0.3, hold: 0.45, out: 0.51, end: 0.75, again: 0.27, near: 88 };   // near는 끌어당긴 뒤의 거리
 function gut(foe) {
-  const me = fight.me, far = dist(me, foe), way = aimAt(me, foe), form = me.blow?.form ?? nextForm();
-  const start = me.swing ? swingPose(me.swing) : { at: myFist(me.blow?.far ?? 1), angle: bladeAngle(me.blow?.far ?? 1) };   // 긋던 칼이 이번에 죽을 적에 닿았으면 그 자리에서 이어서 찌릅니다
+  const me = fight.me, far = dist(me, foe), way = aimAt(me, foe), form = nextForm();
+  const start = me.swing ? swingPose(me.swing) : { at: myFist(me.blow?.far ?? 1), angle: steelAngle(me.blow?.far ?? 1) };   // 긋던 칼이 이번에 죽을 적에 닿았으면 그 자리에서 이어서 찌릅니다
   Object.assign(foe, { ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   Object.assign(me, { hand: 1, vx: 0, vy: 0, queued: false, gut: {
     t: 0, foe, form, late: form.twice ? 0.12 : 0, turn: way, from: vec(foe.x, foe.y), to: polar(me, way, Math.min(far, GUT.near)),
