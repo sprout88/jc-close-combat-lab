@@ -239,6 +239,7 @@ function footOf(o, side) {                    // 발이 딛는 자리. 끌려가
   if (o.toes) return polar(o, aimAt(o, o.toes[side]), dist(o, o.toes[side]) / o.size);
   return polar(polar(polar(o, o.angle + TAU / 4, side * 17), o.angle, side * -13 * (1 - o.gait)), o.way, Math.sin(o.step) * side * o.gait * 26);
 }
+const hiddenArm = o => fight.me.pin?.foe === o ? -fight.me.pin.hand : 0;   // 팔을 붙잡힌 적은 다른 쪽 팔이 잠시 안 보입니다
 function drawTorso(o) {
   if (o.down) { drawDown(o); return; }
   const at = k => vec(o.x + o.lean.x * k, o.y + o.lean.y * k), hip = at(0.1), chest = chestOf(o), hands = handsOf(o, chest);
@@ -250,9 +251,11 @@ function drawTorso(o) {
       limbs.moveTo(root.x, root.y);
       limbs.lineTo(foot.x, foot.y);
     }
-    limbs.moveTo(shoulder.x, shoulder.y);
-    limbs.lineTo(joint.x, joint.y);
-    limbs.lineTo(hands[side].x, hands[side].y);
+    if (side !== hiddenArm(o)) {
+      limbs.moveTo(shoulder.x, shoulder.y);
+      limbs.lineTo(joint.x, joint.y);
+      limbs.lineTo(hands[side].x, hands[side].y);
+    }
     side < 0 ? body.moveTo(end.x, end.y) : body.lineTo(end.x, end.y);
   }
   if (o.kick) { body.moveTo(chest.x, chest.y); const hips = polar(o, o.angle, KICK.hip * kickBack(o.kick)); body.lineTo(hips.x, hips.y); }   // 골반을 내밀면 가슴에서 골반까지가 드러납니다
@@ -267,7 +270,7 @@ function drawTorso(o) {
       flat.lineWidth = 27 + edge;
       flat.stroke(body);
     }
-    if (!bareFists(o)) for (const side of [-1, 1]) paint(flat, disc(hands[side].x, hands[side].y, handR(o)), o.dummy ? COLOR.ochre : COLOR.limb, 4.5);
+    if (!bareFists(o)) for (const side of [-1, 1]) if (side !== hiddenArm(o)) paint(flat, disc(hands[side].x, hands[side].y, handR(o)), o.dummy ? COLOR.ochre : COLOR.limb, 4.5);
   });
   flat.setTransform(1, 0, 0, 1, 0, 0);
   const k = fight.zoom * world.scale * world.dpr, r = Math.ceil(170 * o.size * k), x = Math.round((o.x - cam.x) * k) - r, y = Math.round((o.y - cam.y) * k) - r;
@@ -479,11 +482,11 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
     for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
     if (o.lodged) drawLodged(hiltAt(o), o.lodged.angle, o.lodged.tool, o.lodged.rounds);
     if (o.open) drawOpenArm(o);
-    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : plainFill(o)); };
+    const gun = o === fight.me && o.tool === 'pistol', fists = () => { if (bareFists(o)) for (const side of [-1, 1]) if (side !== hiddenArm(o)) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : plainFill(o)); };
     const jab = o === fight.me && o.shield?.jab;
     if (jab?.swing && jab.tool !== 'bat' && !(jab.done && jab.t > JAB.swing.hit + 0.14)) drawPunchTrail(jab, chestOf(o));
     if (gun) fists();   // 위에서 보면 총이 쥔 손을 덮습니다
-    if (tool) drawTheirs(o, hands, hot);
+    if (tool && o.hand !== hiddenArm(o)) drawTheirs(o, hands, hot);   // 안 보이는 팔에 쥔 무기도 안 보입니다
     if (o === fight.me && (o.tool || o.pitch)) drawMine(o, hands);
     if (gun && o.flow?.kind === 'snatch' && snatchPose(o.flow).racking) drawFist(hands[-o.flow.side], plainFill(o));   // 슬라이드를 당기는 손은 총 위에 있습니다
     if (!gun) fists();
