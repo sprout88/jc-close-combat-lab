@@ -217,7 +217,7 @@ function pinOn(dt) {                          // moveMe가 부릅니다
     p.ratio = clamp(dist(sh, hand) / Math.max(1, dist(sh, h)), 1, 4);   // 어깨에서 손까지가 어깨에서 쥔 곳까지의 몇 배인지   // 붙잡힌 팔이 닿는 거리. 자리 잡을 때 뻗어 있던 만큼은 늘 닿아서, 그때 손이 튀지 않습니다
     p.local = [dx * ca + dy * sa, -dx * sa + dy * ca];
   }
-  const chest = chestOf(me), at = pinHold(p), far = dist(chest, at) - p.leash;
+  const s = me.art?.free && me.art, chest = s ? vec(s.o.x + s.lean.x * 0.58, s.o.y + s.lean.y * 0.58) : chestOf(me), at = pinHold(p), far = dist(chest, at) - p.leash;   // 때리는 동안은 몸이 빠졌다 쏠려도 때리기 전 자리로 재서, 붙잡힌 적이 끌려 움직이지 않습니다
   if (far <= 0) return;
   const was = vec(foe.x, foe.y), pull = polar(vec(0, 0), aimAt(at, chest), far);   // 내가 멀어진 만큼 붙잡힌 팔째로 적이 질질 끌려옵니다. 자세는 굳은 그대로입니다
   foe.x += pull.x; foe.y += pull.y;
