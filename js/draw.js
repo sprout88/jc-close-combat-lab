@@ -181,9 +181,8 @@ function gripOf(o, chest = chestOf(o)) {
   if (o.shield?.how === pummel) { const { at, angle } = pummelPose(o.shield.snap), from = shieldGun(), k = Math.min(1, o.shield.snap / PUMMEL.start); return { up: 1, at: lerp(from.at, at, k), angle: turnTo(from.angle, angle, k) }; }
   if (o.shield) { const { at, angle } = o.shield.lock ? lockGun() : shieldGun(), jolt = o.shot ? kickOf(o.shot.t) : 0; return { up: 1, at: polar(at, angle, (o.shield.lock ? -14 : -20) * jolt), angle: angle + (o.shot?.tilt ?? 0) * jolt }; }      // 내가 총을 쥔 손의 자리와 총의 방향. up은 허리(0)에서 겨눈 자리(1)까지 들어 올린 정도
   const up = o.raise ? Ease.backOut(o.raise.t / RAISE) : 1, jolt = o.shot ? kickOf(o.shot.t) : 0, sway = Math.sin(o.step) * o.gait * 2.5;
-  const cant = dumpTurn(o);   // 빈 탄창을 털어 낼 때 바깥쪽으로 휙 꺾습니다
-  if (o.tool === 'rifle') return { up, at: beside(chest, o.angle, mix(4, RIFLE.hold, up) - RIFLE.kick * jolt, mix(20, RIFLE.aside, up) + sway), angle: o.angle + 0.9 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * 0.5 * jolt + cant };   // 소총은 개머리를 어깨에 붙여 덜 튑니다
-  return { up, at: beside(chest, o.angle, mix(8, GUN.hold, up) - 20 * jolt, mix(26, 0, up) + sway), angle: o.angle + 1.5 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * jolt + cant };
+  if (o.tool === 'rifle') return { up, at: beside(chest, o.angle, mix(4, RIFLE.hold, up) - RIFLE.kick * jolt, mix(20, RIFLE.aside, up) + sway), angle: o.angle + 0.9 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * 0.5 * jolt };   // 소총은 개머리를 어깨에 붙여 덜 튑니다
+  return { up, at: beside(chest, o.angle, mix(8, GUN.hold, up) - 20 * jolt, mix(26, 0, up) + sway), angle: o.angle + 1.5 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * jolt };
 }
 // 권총의 슬라이드: 쏘는 순간 확 밀리고, 눈에 보이도록 실제보다 늦게 돌아옵니다. 다음 발(GUN.gap) 전에는 다 닫힙니다. 마지막 총탄을 쏘면 밀린 채로 멈춥니다
 const slideAt = t => t < 0.03 ? t / 0.03 : 1 - Ease.quadIn(clamp((t - 0.13) / 0.15, 0, 1));
@@ -472,6 +471,7 @@ function drawMine(o, hands) {                 // 내가 쥔 무기와 그 자국
   ctx.scale(up * tip, up);
   if (stuck) ctx.translate(6, 0);             // 박힌 동안은 자루만 보입니다
   if (o.tool === 'rifle') ctx.scale(1, -RIFLE.squash);   // 눕혀 든 소총: 조준경이 바깥쪽, 손잡이와 탄창이 몸 쪽
+  if (o.dump) ctx.scale(1, rollSquash(o));   // 빈 탄창을 버릴 때 총열을 축으로 드릴처럼 돌립니다
   withPen({ ink: COLOR.orange }, () => inHand(ctx, stuck ? 'hilt' : heldAs(o), gun ? slideOf(o) : 0, o.tool === 'rifle' ? rackOf(o) : 0));
   ctx.restore();
   if (o.tool === 'katana' && !o.swing && !o.pitch && encased(o) > 0) drawSheath(o);

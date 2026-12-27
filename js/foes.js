@@ -209,11 +209,12 @@ function reloadOn(foe, dt, to) {
   if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
 }
 const loaded = () => cheating('endless') || fight.me.rounds > 0;
-/* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 살짝 반대로 감았다가(coil), 바깥쪽으로 휙 스냅하며 꺾어(snap) 그 힘으로 빈 탄창을 멀리 튕겨 보냅니다. 그러고는 천천히 돌아옵니다(end).
-   새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다. 각도는 쥔 손을 축으로 돕니다 */
-const DUMP = { wait: 0.12, coil: 0.09, snap: 0.05, end: 0.55, back: 0.2, flick: 0.9, far: 150 };
+/* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 살짝 반대로 비틀었다가(coil), 총열을 축으로 드릴처럼 휙 돌려(snap) 그 힘으로 빈 탄창을 바깥쪽 멀리 튕겨 보냅니다. 그러고는 되돌려 쥡니다(end).
+   새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다. 위에서 보면 돌아가는 총이 납작해졌다가 뒤집힙니다(rollSquash) */
+const DUMP = { wait: 0.12, coil: 0.09, snap: 0.06, end: 0.55, back: 0.35, flick: Math.PI, far: 150 };
 const magWell = tool => tool === 'rifle' ? 10 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
-function dumpTurn(o) {                        // 탄창을 털어 내느라 총을 돌린 각도(+는 바깥쪽)
+const rollSquash = o => { const c = Math.cos(dumpTurn(o)); return Math.sign(c || 1) * Math.max(0.25, Math.abs(c)); };   // 총열을 축으로 돌린 총을 위에서 본 위아래 크기(뒤집히면 음수)
+function dumpTurn(o) {                        // 탄창을 털어 내느라 총열을 축으로 돌린 각도
   const t = o.dump?.t ?? 0, { coil, snap, end, back, flick } = DUMP;
   if (t <= 0) return 0;
   if (t < coil) return -back * Ease.cubicOut(t / coil);
