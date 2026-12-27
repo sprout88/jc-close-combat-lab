@@ -238,7 +238,7 @@ function slantOf(foe) {                       // 적이 쥔 무기의 그려진 
   if (p?.foe === foe && p.lock && p.slant !== undefined && foe.hand === p.hand) return turnTo(p.slant, foe.angle + p.hand * 1.9, Ease.cubicOut(Math.min(1, p.t / SHIELD.pull)));   // 팔꺾기 모양으로 붙잡힌 손의 무기는 바깥쪽을 봅니다
   if (fight.me.duel?.foe === foe) return fight.me.duel.slant;
   const w = fight.me.flow;
-  if (w?.foe === foe && !w.done && (w.kind === 'snatch' || w.kind === 'crack')) return flowPose(w).angle;
+  if (w?.foe === foe && !w.done && (w.kind === 'snatch' || w.kind === 'wrest' || w.kind === 'crack')) return flowPose(w).angle;
   if (foe.act?.got) return turnTo(foe.act.item.angle, weaponOf(foe).angle, scoopK(foe.act));   // 막 집은 무기
   return foe.stun ? foe.angle + 0.8 : weaponOf(foe).angle;
 }
