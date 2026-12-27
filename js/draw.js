@@ -134,9 +134,6 @@ function theirHands(o, chest, hands) {
         hands[side] = polar(hiltAt(o), out, 5 + strain);
       }
     }
-  } else if (o.wound && !o.act && !o.stun && o.type !== 'katana') {   // 피 흘리는 동안: 무기를 쥐지 않은 손으로 베인 곳을 부여잡고 떱니다
-    const side = -o.hand, shake = Math.sin(o.wound.t * 40) * 1.4;
-    if (!lameOn(o, side)) hands[side] = beside(chest, o.angle, 14 + shake, side * 3);
   }
   if (o.toss > 0 && !lameOn(o, -o.hand)) {    // 뽑은 칼을 어깨 너머 뒤로 휙 던진 손
     const k = Math.sin(Math.PI * (1 - o.toss / LODGE.toss));

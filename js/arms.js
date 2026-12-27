@@ -432,7 +432,7 @@ function cutOn(dt) {
   if (!w.done && w.t >= CUT.slash) {
     w.done = true;
     wound(foe);                               // 칼에 베인 것과 같이 즉발로 하나 깎고 피를 흘리게 합니다
-    if ((foe.hp -= BLADE_HURT) <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); }
+    if ((foe.hp -= BLADE_HURT) <= 0) drop(foe, 'sever', foe.angle);
     else hurtArm(foe, side, turn, true);      // 손목을 찢고 놓아줍니다. 그 팔은 영영 못 씁니다
   }
   if (w.t < CUT.end) return;

@@ -105,7 +105,7 @@ function callFoes() {                         // 고른 적과 처음부터 다�
     hand: 1, sweep: 1, queued: false,   // 다음에 내지를 손과 휘두를 쪽, 하던 것이 끝나면 나갈 것
     blow: null, swing: null, pitch: null,       // 손발을 뻗거나 거두는 동작
     grab: null, flow: null, gut: null, cut: null, whip: null, duel: null,   // 발이 묶이는 동작(holding)
-    lay: null, wound: null,
+    lay: null,
     shot: null, raise: null, steady: 0, up: 0,           // 쏜 뒤의 반동, 총을 들어 겨누는 동안, 항복하느라 손을 든 정도
   };
   Object.assign(fight, { foes: [], shots: [], bodies: [], knives: [], ghosts: [], on: false, rested: false, lost: false, wait: 0, hurt: 0, beat: 0.15 });

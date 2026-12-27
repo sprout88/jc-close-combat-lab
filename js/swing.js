@@ -219,6 +219,6 @@ function cutWrist({ foe, side, mark }) {      // 손목을 벤 적은 단검처�
   splashAt(mark, turn + side * 0.8, 12);
   sound.cut();
   wound(foe);
-  if ((foe.hp -= BLADE_HURT) <= 0) { foe.wound = null; drop(foe, 'sever', foe.angle); } else hurtArm(foe, side, turn, true);
+  if ((foe.hp -= BLADE_HURT) <= 0) drop(foe, 'sever', foe.angle); else hurtArm(foe, side, turn, true);
   wear();
 }

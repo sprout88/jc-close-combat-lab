@@ -424,32 +424,10 @@ function foresee(foe) {
   return to + clamp(side / far * time, -LEAD, LEAD) * RULES.lead;
 }
 const paceOf = foe => foe.bleed ? RULES.slow : 1;   // 손목을 베인 적은 걷고 때리는 것이 모두 느립니다
-/* 베임: 칼에 베이면 피가 확 솟고, 깎는 것은 부른 쪽이 즉발로 합니다. 손목을 베인 적(bleed)은 영영 느리고 피를 흘립니다.
-   예전의 출혈(o.wound에 남은 수를 두고 BLEED.tick마다 하나씩 깎던 것)은 뺐습니다. 이제 o.wound는 늘 비어 있고, woundOn과 BLEED는 다른 파일이 아직 부르기만 합니다 */
-const BLEED = { tick: 1 };
+/* 베임: 칼에 베이면 피가 확 솟고, 깎는 것은 부른 쪽이 즉발로 합니다. 손목을 베인 적(bleed)은 영영 느리고 피를 흘립니다 */
 function wound(o) {
   const head = o === fight.me ? headOf(o) : foeHead(o);
   for (let i = 0; i < 3; i++) splashAt(head, Math.random() * TAU, 9);
-}
-function woundOn(o, dt) {                     // 하나씩 깎습니다. 다 깎여 쓰러지면 true
-  const w = o.wound;
-  if (!w || (w.t += dt) < BLEED.tick) return false;
-  w.t -= BLEED.tick;
-  if (--w.left <= 0) o.wound = null;
-  o.flash = 0.12;
-  splashAt(o === fight.me ? headOf(o) : foeHead(o), Math.random() * TAU, 5);
-  if (o === fight.me) {
-    if (!cheating('immortal')) o.hp = Math.max(0, o.hp - 1);
-    if (o.hp > 0) { sound.hurt(); return false; }
-    o.wound = null;
-    fallDown();
-    return true;
-  }
-  o.hp -= 1;
-  if (o.hp > 0) return false;
-  o.wound = null;
-  drop(o, 'shot', o.angle + Math.PI);
-  return true;
 }
 /* 상태이상(파란 팔에 Q): 다친 팔(lame[side])은 영영 못 씁니다. 그 팔은 옅은 노란색으로 축 늘어져 끌리고, 다른 손으로만 때립니다. 칼과 일본도에 베였으면 피를 흘려 영영 느립니다(bleed).
    다친 직후에는 그 자리에서 팔을 움켜쥐고 아파하며 굳어 있습니다(LAME.pain). 두 팔을 다 다친 적(crippled)은 무기를 줍지도 때리지도 못하고 그 자리에 서 있습니다. */

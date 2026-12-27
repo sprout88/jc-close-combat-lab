@@ -43,7 +43,7 @@ function myFist(p) {
   const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
   return lerp(guard, to, p);
 }
-/* 칼의 클릭: 언제나 정면으로 찌릅니다(SWING.slice). 그인 적은 즉발로 깎이고 피를 흘리며, 그동안 느립니다(wound). */
+/* 칼의 클릭: 언제나 정면으로 찌릅니다(SWING.slice). 그인 적은 즉발로 깎이고 피가 튑니다(wound). */
 function gash(foe, way, push) {               // 칼에 그인 적: 하던 것이 끊기고 비틀거리며 조금 밀려납니다. way는 칼이 지나간 쪽
   const from = aimAt(fight.me, foe);
   wound(foe);
@@ -51,7 +51,7 @@ function gash(foe, way, push) {               // 칼에 그인 적: 하던 것�
   jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   splashAt(foeHead(foe), way, 12);
   sound.cut();
-  if (foe.hp <= 0) { foe.wound = null; drop(foe, 'shot', way); return; }
+  if (foe.hp <= 0) { drop(foe, 'shot', way); return; }
   if (foe.down) topple(foe, foe.down.angle);
 }
 const outOf = b => { const { hit, end } = blowTimes(b); return b.t < hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, hit, end))); };
