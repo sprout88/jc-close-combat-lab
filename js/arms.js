@@ -7,7 +7,6 @@
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.gut || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 걷거나 때리지 못합니다
 const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 지금 두 손이 있는 자리(몸에서 본 자리). 다음 동작이 거기서 이어집니다
-const guarded = () => false;                  // 맞지 않는 동작은 이제 없습니다. 업어치기도, 뺏기도, 파란 팔에 Q도 다른 적에게 그대로 드러납니다
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const edged = () => bladed(fight.me.tool);
 const melee = () => !!fight.me.tool && !gunTool(fight.me.tool);   // 칼이나 몽둥이를 쥐었는지

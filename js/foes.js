@@ -77,7 +77,7 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
     const k = i / n, w = weaponOf({ ...foe, x: mix(was.x, foe.x, k), y: mix(was.y, foe.y, k), act: { phase: 'out' } }, mix(v0, v1, k));
     if (i === n && !(w.short < 0.5)) fight.ghosts.push({ a: w.bite ?? w.a, b: w.b, r: def.r, age: 0 });
     const hits = (at, r = HEAD_R, part = def.bite) => part === 'tip' && w.short < 0.95 ? false : def.tool ? touchesTool(at, part, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
-    if (foe.act.done || guarded()) continue;               // 공격 하나는 한 번만 맞습니다
+    if (foe.act.done) continue;               // 공격 하나는 한 번만 맞습니다
     if (!foe.act.pierced && coverOf().some(c => hits(c.at, c.r, heldAs(foe)))) {   // 팔을 붙잡힌 적이 대신 맞습니다. 몽둥이는 손잡이까지 걸립니다
       coverHit(foe.angle, def.hurt);
       if (!def.tool) { foe.act.done = true; continue; }   // 주먹은 붙든 적에게서 멈춥니다
@@ -161,7 +161,7 @@ function fire(foe) {
   if (foe.def.tool === 'rifle') rifleBlast(aim.a, angle, foe.hand);
   sound.shot();
   shove(foe, angle, 16);
-  const hit = guarded() ? null : ray(headOf(fight.me));
+  const hit = ray(headOf(fight.me));
   const cover = coverOf().map(c => ray(c.at, hit ?? far, c.r / HEAD_R)).filter(d => d !== null);
   if (cover.length) {                         // 팔을 붙잡힌 적이 앞에 있으면 대신 맞습니다
     trail(Math.min(...cover));
@@ -382,7 +382,7 @@ const scoopK = ({ t, got }) => got ? Ease.cubicInOut(span(t, SCOOP.grab, SCOOP.e
 function direct(dt) {
   const { beat } = RULES, { foes, me } = fight;
   fight.beat -= dt;
-  if (calmNow() || guarded() || fight.beat > 0) return;
+  if (calmNow() || fight.beat > 0) return;
   const next = foes.filter(f => !crippled(f) && !f.lodged && !f.turn && !f.stun && f.rest <= 0 && !(f.clip <= 0) && !f.goal && !f.act).sort((a, b) => dist(a, me) - dist(b, me));
   if (!next.length) return;
   next[Math.floor(Math.random() * Math.min(2, next.length))].turn = true;
@@ -523,7 +523,7 @@ function moveFoe(foe, dt) {
     foe.rest -= dt * pace;
     foe.angle = turnTo(foe.angle, foe.turn ? foresee(foe) : to, easeTo(dt, 8));
     const seen = lab.on || onScreen(foe, 20);   // 보이지 않는 곳에서는 공격하지 않고 더 다가옵니다
-    if (foe.turn && seen && far < def.near && !guarded() && !(foe.open && !shooter(foe)) && !crowded(foe)) {   // 다른 적의 원 안에서는 먼저 걸어 나옵니다   // 팔이 파란 적은 새 공격을 시작하지 않습니다. 늘 파란 총 든 적만 빼고
+    if (foe.turn && seen && far < def.near && !(foe.open && !shooter(foe)) && !crowded(foe)) {   // 다른 적의 원 안에서는 먼저 걸어 나옵니다   // 팔이 파란 적은 새 공격을 시작하지 않습니다. 늘 파란 총 든 적만 빼고
       foe.act = { phase: 'wind', t: 0, from: vec(foe.x, foe.y), ...(def.arc && { step: strideOf(foe) }) };
       foe.angle = foresee(foe);
       foe.slant = Math.atan2(HIP, far + 10);   // 허리에서 내 자리를 지나는 직선

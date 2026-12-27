@@ -54,7 +54,7 @@ function runBodies(dt) {
 }
 function takeHit(angle, hurt, cut = false) {  // hurt는 깎이는 수. 적의 무기마다 다릅니다. cut이면 칼에 베인 것이라 피가 솟습니다. 맞았으면 true
   const me = fight.me;
-  if (guarded() || fight.lost) return false;
+  if (fight.lost) return false;
   if (cut) wound(me);
   if (!cheating('immortal')) me.hp = Math.max(0, me.hp - hurt);
   fight.hurt++;
