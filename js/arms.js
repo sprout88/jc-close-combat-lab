@@ -133,6 +133,8 @@ function soreHands(o, chest = chestOf(o)) {
 function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p;
   p.t += dt;
+  if (me.flow?.foe === foe) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는 중입니다
+  if (p.broke && fight.foes.includes(foe) && !foe.dead) { me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); return; }   // 다 꺾고 나면 그 팔을 놓습니다. 뿌리칠 힘은 없습니다
   if (!fight.foes.includes(foe) || foe.dead || foe.down || foe.fly || foe.caught || me.stagger) { pinFree(); return; }
   const chest = chestOf(me), at = pinAt(p), far = dist(chest, at) - p.leash;
   if (far <= 0) return;
