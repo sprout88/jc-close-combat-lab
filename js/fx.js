@@ -46,7 +46,7 @@ function drawSmoke() {
   ctx.globalAlpha = 1;
 }
 /* 빈 탄창: 옆으로 튕겨 나가 빙글 돌며 한 번 튀고 바닥에 남습니다. 보이기만 합니다. 소총의 탄창은 더 크고 살짝 휘었습니다 */
-const MAG = { pistol: [22, 9], rifle: [26, 10] };
+const MAG = { pistol: [22, 9], rifle: [32, 11] };
 /* 글록 탄창의 옆모습(길이 22, 머리가 -x). 앞뒤는 나란하고 위아래 끝은 비스듬한 평행사변형 몸통, 바닥에 넓게 튀어나온 바닥판, 뒤쪽의 작은 구멍. 머리 끝의 탄 받침 턱은 단순하게 하느라 뺐습니다 */
 const GLOCK_MAG = new Path2D('M-11 -4.500L9 -4.500L11.500 4L-8.500 4ZM8.400 -5.800H11.200L13.600 5.400H10.800Z'), GLOCK_HOLE = new Path2D('M-2 -3.300h1.800v2.200H-2z');
 function magAt(at, angle, tool, far = 56) {   // far만큼 날아가 떨어집니다. 멀리 튕겨 보낼수록 오래 날고 빨리 돕니다
