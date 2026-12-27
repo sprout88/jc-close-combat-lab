@@ -152,8 +152,8 @@ function runAct(foe, dt) {
 const MUZZLE = 30;                            // 쥔 손에서 총구까지의 거리
 /* 소총(특수부대의 짧은 M4 계열 카빈): 두 손으로 쥡니다. muzzle 쥔 손에서 총구까지, hold 가슴에서 손잡이를 쥔 손까지, aside 그 손이 옆으로 비켜난 거리, fore 손잡이에서 총열 덮개를 받치는 빈손까지,
    gap 다음 발까지의 시간(누르고 있으면 이어서 쏩니다), kick 반동에 뒤로 밀리는 거리 */
-const RIFLE = { muzzle: 67, muzzleSide: 0, hold: 24, aside: 15.6, fore: 24, foreSide: 0, gap: 0.1, kick: 9, port: 19.1, portSide: 2.8, crank: -5.1, crankSide: -6, pull: 7.2 };
-/* 소총은 개머리판을 오른팔 안쪽에 붙이고, 몸 오른쪽에 듭니다(위에서 본 그림). 쥔 손(권총 손잡이)에서 [앞으로, 바깥쪽으로] 잰 자리들: muzzle·muzzleSide 총구, fore·foreSide 빈손이 쥐는 레일,
+const RIFLE = { muzzle: 67, muzzleSide: 0, hold: 22, aside: 12, fore: 42, foreSide: 0, twist: 0.9, gap: 0.1, kick: 9, port: 19.1, portSide: 2.8, crank: -5.1, crankSide: -6, pull: 7.2 };
+/* 소총은 개머리판을 오른팔 안쪽에 붙이고, 몸 오른쪽에 듭니다(위에서 본 그림). 쥔 손(권총 손잡이)에서 [앞으로, 바깥쪽으로] 잰 자리들: muzzle·muzzleSide 총구, fore·foreSide 빈손이 쥐는 레일의 앞끝(앞팔을 쭉 뻗어 총열 쪽을 쥡니다), twist 앞 어깨를 내미는 각도,
    port·portSide 바깥쪽 탄피 구멍, crank·crankSide 빈손이 당기는 장전 손잡이 날개, pull 손잡이를 당기는 거리. 모두 그림을 쥔 크기로 잰 것 */
 // 소총의 노리쇠: 쏘는 순간 확 물러났다가 다음 발(RIFLE.gap) 전에 닫힙니다
 const boltAt = t => t < 0.015 ? t / 0.015 : 1 - Ease.quadIn(clamp((t - 0.025) / 0.045, 0, 1));

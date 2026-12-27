@@ -202,7 +202,7 @@ function rackOf(o) {                          // 소총의 장전 손잡이를 �
 const heldAs = o => o === fight.me ? (emptySide(o) ? (o.tool === 'rifle' ? 'rifleEmpty' : 'empty') : spent(o) ? BREAK[o.tool].stub : o.tool) : o.def.stub ? 'stump' : o.def.tool;   // 마지막 발의 반동이 끝나면 눕힙니다
 const handR = o => o.def?.tool ? 9.5 : FIST_R;   // 무기를 쥔 손은 주먹보다 조금 작습니다
 function armsOf(o, chest = chestOf(o), hands = handsOf(o, chest)) {   // 두 팔의 어깨, 팔꿈치, 손. 그림과 판정이 함께 씁니다
-  const stance = gunStance(o), twist = lockOf(o) || fight.me.pin?.foe === o && fight.me.pin.lock ? 0 : stance ? stance * GRIP.twist : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
+  const stance = gunStance(o), twist = lockOf(o) || fight.me.pin?.foe === o && fight.me.pin.lock ? 0 : stance ? stance * ((o === fight.me ? o.tool : o.def?.tool) === 'rifle' ? RIFLE.twist : GRIP.twist) : clamp((dist(hands[-1], chest) - dist(hands[1], chest)) / 90, -0.6, 0.6), arms = { twist };   // 뻗는 쪽 어깨가 앞으로 나갑니다. 권총은 거꾸로 빈손 쪽 어깨가 나갑니다(위버 자세). 팔을 꺾여 붙들린 적은 떠는 팔에 어깨가 흔들리지 않게 틀지 않습니다
   for (const side of [-1, 1]) {
     const shoulder = polar(chest, o.angle + TAU / 4 + twist, side * 24);
     const lock = lockOf(o), bent = elbow(shoulder, hands[side], side), crack = fight.me.flow?.kind === 'crack' && fight.me.flow.foe === o && side === o.openHand && fight.me.flow.broke;   // 주먹에 맞아 거꾸로 접힌 팔꿈치
