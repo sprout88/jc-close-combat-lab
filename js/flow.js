@@ -60,7 +60,7 @@ function crackHit(w, i) {
     return;
   }
   w.done = true;
-  hurtArm(foe, side, turn);
+  hurtArm(foe, side, turn, false, LAME.crack);
 }
 /* 밀어내며 치기: 한 손을 뻗은 팔의 팔꿈치 안쪽에 대고 옆으로 밀어내면서, 비는 얼굴로 다른 주먹을 뻗습니다. 다 밀어낸 순간이 곧 맞는 순간입니다. 손은 때릴 때까지 팔꿈치에서 떨어지지 않습니다.
    한 번에 끝나지 않습니다. 주먹 두 대만큼 깎고 멀리 밀어내며, 적은 무기를 쥔 채 뒤로 넘어졌다가 일어납니다.
