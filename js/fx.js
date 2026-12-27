@@ -47,8 +47,8 @@ function drawSmoke() {
 }
 /* 빈 탄창: 옆으로 튕겨 나가 빙글 돌며 한 번 튀고 바닥에 남습니다. 보이기만 합니다. 소총의 탄창은 더 크고 살짝 휘었습니다 */
 const MAG = { pistol: [11, 4.5], rifle: [17, 6.5] };
-function magAt(at, angle, tool) {
-  fx.mags.push({ a: at, b: polar(at, angle + (Math.random() - 0.5) * 0.5, 46 + Math.random() * 20), turn: angle + TAU / 4, spin: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 5), age: 0, life: 0.55, tool, rang: false });
+function magAt(at, angle, tool, far = 56) {   // far만큼 날아가 떨어집니다. 멀리 튕겨 보낼수록 오래 날고 빨리 돕니다
+  fx.mags.push({ a: at, b: polar(at, angle + (Math.random() - 0.5) * 0.4, far * (0.85 + Math.random() * 0.3)), turn: angle + TAU / 4, spin: (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 5) * far / 56, age: 0, life: 0.4 + far / 400, tool, rang: false });
   if (fx.mags.length > 30) fx.mags.shift();
 }
 function drawMags() {

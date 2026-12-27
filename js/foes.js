@@ -209,27 +209,29 @@ function reloadOn(foe, dt, to) {
   if (now >= 1) Object.assign(foe, { clip: def.clip, reload: 0 });
 }
 const loaded = () => cheating('endless') || fight.me.rounds > 0;
-/* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 빈손 쪽으로 살짝 눕히고, 빈손이 탄창 쪽으로 가서(reach) 탄창을 옆으로 탁 쳐 날립니다(flick).
-   새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다 */
-const DUMP = { wait: 0.12, flick: 0.16, end: 0.5, cant: 0.4 };
+/* 빈 탄창 버리기(내 권총과 소총): 마지막 발의 반동이 가라앉으면(wait) 총을 살짝 반대로 감았다가(coil), 바깥쪽으로 휙 스냅하며 꺾어(snap) 그 힘으로 빈 탄창을 멀리 튕겨 보냅니다. 그러고는 천천히 돌아옵니다(end).
+   새 탄창을 끼우지는 않습니다. 총알이 다 떨어졌다는 표시입니다. 각도는 쥔 손을 축으로 돕니다 */
+const DUMP = { wait: 0.12, coil: 0.09, snap: 0.05, end: 0.55, back: 0.2, flick: 0.9, far: 150 };
 const magWell = tool => tool === 'rifle' ? 10 : 0;   // 쥔 손에서 탄창이 꽂힌 곳까지
+function dumpTurn(o) {                        // 탄창을 털어 내느라 총을 돌린 각도(+는 바깥쪽)
+  const t = o.dump?.t ?? 0, { coil, snap, end, back, flick } = DUMP;
+  if (t <= 0) return 0;
+  if (t < coil) return -back * Ease.cubicOut(t / coil);
+  if (t < coil + snap) return mix(-back, flick, Ease.expoOut((t - coil) / snap));
+  return flick * (1 - Ease.cubicInOut(span(t, coil + snap + 0.04, end)));
+}
 function dumpOn(dt) {
   const { me } = fight, d = me.dump;
   if (!gunTool(me.tool) || loaded()) { me.dump = null; return; }
   d.t += dt;
-  if (!d.out && d.t >= DUMP.flick) {
+  if (!d.out && d.t >= DUMP.coil + DUMP.snap * 0.6) {   // 스냅이 가장 빠를 때 탄창이 빠져 날아갑니다
     d.out = true;
     const { at, angle } = gripOf(me);
-    magAt(beside(at, angle, magWell(me.tool), -3), angle - TAU / 4 - 0.25, me.tool);   // 빈손 쪽으로, 조금 뒤로
+    magAt(beside(at, angle, magWell(me.tool), 0), angle + TAU / 4 - 0.2, me.tool, DUMP.far);
     sound.shed();
+    sound.swing();
   }
   if (d.t >= DUMP.end) me.dump = null;
-}
-const dumpCant = o => o.dump?.t > 0 ? Math.sin(Math.PI * span(o.dump.t, 0, DUMP.end)) : 0;   // 탄창을 털어 내느라 총을 눕힌 정도
-function dumpHand(o, at, angle, rest) {       // 탄창을 쳐 날리는 빈손: 탄창으로 갔다가, 옆으로 쳐 내고, 제자리로 돌아옵니다
-  const { t } = o.dump, well = beside(at, angle, magWell(o.tool), -2), out = beside(at, angle, magWell(o.tool) - 6, -36);
-  const p = Ease.cubicOut(span(t, 0, DUMP.flick)), q = Ease.expoOut(span(t, DUMP.flick - 0.02, DUMP.flick + 0.06)), back = Ease.cubicInOut(span(t, DUMP.flick + 0.1, DUMP.end));
-  return lerp(lerp(lerp(rest, well, p), out, q), rest, back);
 }
 function spendShot() {                         // 한 발을 쓰고, 총이 튀기 시작합니다
   if (!cheating('endless')) fight.me.rounds--;

@@ -73,8 +73,7 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   if (gunTool(o.tool)) {                // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
     const { at, angle, up } = gripOf(o, chest), rifle = o.tool === 'rifle', to = rifle ? beside(at, angle, RIFLE.fore, -RIFLE.foreSide) : cupAt(at, angle, 1), p = rifle ? 1 : Math.min(1, up);   // 소총은 빈손이 늘 총열 덮개를 받칩니다
     hands[1] = lift(1, at);
-    hands[-1] = lift(-1, lerp(hands[-1], to, p));
-    if (o.dump?.t > 0 && !o.shield) hands[-1] = dumpHand(o, at, angle, hands[-1]);
+    hands[-1] = lift(-1, lerp(hands[-1], to, p * (rifle ? 1 - 0.8 * clamp(dumpTurn(o) / DUMP.flick, 0, 1) : 1)));   // 소총을 휙 꺾을 때는 앞손을 잠깐 놓습니다
   }
   if (o.shield) holdHands(o, chest, hands);
   if (o.hurl?.from) { const p = Ease.cubicInOut(span(o.hurl.t, 0.1, HURL.end)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], side === o.hurl.loose ? Ease.cubicOut(Math.min(1, o.hurl.t / 0.09)) : p); }   // 쥐었던 자리에서 거둡니다
@@ -182,7 +181,7 @@ function gripOf(o, chest = chestOf(o)) {
   if (o.shield?.how === pummel) { const { at, angle } = pummelPose(o.shield.snap), from = shieldGun(), k = Math.min(1, o.shield.snap / PUMMEL.start); return { up: 1, at: lerp(from.at, at, k), angle: turnTo(from.angle, angle, k) }; }
   if (o.shield) { const { at, angle } = o.shield.lock ? lockGun() : shieldGun(), jolt = o.shot ? kickOf(o.shot.t) : 0; return { up: 1, at: polar(at, angle, (o.shield.lock ? -14 : -20) * jolt), angle: angle + (o.shot?.tilt ?? 0) * jolt }; }      // 내가 총을 쥔 손의 자리와 총의 방향. up은 허리(0)에서 겨눈 자리(1)까지 들어 올린 정도
   const up = o.raise ? Ease.backOut(o.raise.t / RAISE) : 1, jolt = o.shot ? kickOf(o.shot.t) : 0, sway = Math.sin(o.step) * o.gait * 2.5;
-  const cant = -DUMP.cant * dumpCant(o);   // 빈 탄창을 털어 낼 때 빈손 쪽으로 눕힙니다
+  const cant = dumpTurn(o);   // 빈 탄창을 털어 낼 때 바깥쪽으로 휙 꺾습니다
   if (o.tool === 'rifle') return { up, at: beside(chest, o.angle, mix(4, RIFLE.hold, up) - RIFLE.kick * jolt, mix(20, RIFLE.aside, up) + sway), angle: o.angle + 0.9 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * 0.5 * jolt + cant };   // 소총은 개머리를 어깨에 붙여 덜 튑니다
   return { up, at: beside(chest, o.angle, mix(8, GUN.hold, up) - 20 * jolt, mix(26, 0, up) + sway), angle: o.angle + 1.5 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * jolt + cant };
 }
