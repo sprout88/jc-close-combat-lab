@@ -71,7 +71,8 @@ function moveMe(dt) {
   me.flash = Math.max(0, me.flash - dt);
   me.steady = Math.max(0, me.steady - dt);
   me.up = Math.max(0, me.up - dt / LOWER);
-  if (fight.lost) { artStop(); return; }
+  if (fight.lost) { artStop(); pinFree(); return; }
+  if (me.pin) pinOn(dt);
   if (me.combo && !me.art && (me.combo.left -= dt) <= 0) me.combo = null;   // 맨손 타격을 이어 칠 수 있는 동안
   if (me.art) {                               // 무술 시험판을 하는 동안은 그 각본만 따릅니다
     const s = me.art;
