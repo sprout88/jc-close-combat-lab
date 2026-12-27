@@ -108,7 +108,7 @@ function moveMe(dt) {
   if (me.hurl && (me.hurl.t += dt) >= HURL.end) { me.hurl = null; next(); }
   if (!holding() && !me.shield?.lock && ![me.kick, me.swing, me.pitch, !me.blow?.done && me.blow].some(Boolean)) {   // 지르는 동안은 방향이 정해져 있고, 거둘 때부터 다시 마우스를 봅니다
     if (pointer.touch) { const foe = nearest(); if (foe) me.angle = turnTo(me.angle, aimAt(me, foe), easeTo(dt, 16)); }
-    else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.shield ? 10 : me.hurl?.from ? 6 : 30));   // 적을 붙잡고는, 또 마무리하고 손을 거둘 때는 천천히 돕니다
+    else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.shield ? 10 : me.pin ? PIN.turn : me.hurl?.from ? 6 : 30));   // 팔을 붙잡고는 적을 끌고 도느라 더 천천히, 적을 붙잡고는, 또 마무리하고 손을 거둘 때는 천천히 돕니다
   }
   else if (me.shield?.lock && aiming() && !holding()) lockTurn(dt);   // 팔을 꺾어 붙든 채로는 방패보다 더 천천히 마우스 쪽으로 돕니다
   const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * myPace();
