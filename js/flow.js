@@ -29,9 +29,8 @@ function flowOn(dt) {
   const { me } = fight, w = me.flow, { foe, kind } = w, was = w.t, { hits, end, slap } = FLOW[kind];
   w.t += dt;
   me.angle = w.turn + flowTwist(w);
-  if (!w.done) {                              // 적을 끌어당겨 붙들어 둡니다. 내가 걸으면(팔꺾기) 같이 끌려옵니다
-    const to = vec(w.to.x + me.x - w.me.x, w.to.y + me.y - w.me.y);
-    Object.assign(foe, blend(w.start, to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
+  if (!w.done) {                              // 적을 끌어당겨 붙들어 둡니다. 내가 걸으면 같이 끌려옵니다
+    Object.assign(foe, blend(w.start, trail(w, w.to), Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
     foe.held = flowPose(w).hold;
   }
   hits.forEach((at, i) => { if (was < at && w.t >= at) flowHit(w, i); });

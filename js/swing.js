@@ -185,7 +185,7 @@ function duel(foe) {
   Object.assign(foe, { held: vec(hand.x, hand.y), open: 1, ...HALT, still: false, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   const { shoulder, joint } = armsOf(foe)[side], chest = chestOf(me), line = Array.from({ length: 41 }, (_, i) => i <= 20 ? blend(hand, joint, i / 20) : blend(joint, shoulder, i / 20 - 1));   // 손목에서 어깨까지
   const mark = line.find(p => dist(p, hand) >= 14 && dist(p, chest) >= KOTE.near + (stub ? KOTE.nub : KOTE.blade)) ?? line.reduce((a, b) => dist(b, chest) > dist(a, chest) ? b : a);   // 벨 자리: 손목 바로 위. 너무 가까우면 날이 닿는 데까지 팔뚝을 따라 올라갑니다
-  Object.assign(me, { blow: null, queued: false, hand: 1, shot: null, raise: null, vx: 0, vy: 0, duel: { t: 0, kind, stub, foe, side, slant, mark, from: vec(foe.x, foe.y), to, look: me.angle, start: inBody(me, at), edge: angle - me.angle, done: false }, sheath: 0, noto: 0 });
+  Object.assign(me, { blow: null, queued: false, hand: 1, shot: null, raise: null, vx: 0, vy: 0, duel: { t: 0, kind, stub, foe, side, slant, mark, from: vec(foe.x, foe.y), to, me: vec(me.x, me.y), look: me.angle, start: inBody(me, at), edge: angle - me.angle, done: false }, sheath: 0, noto: 0 });
   sound.heave();
 }
 function duelPose(w) {                        // 칼 쥔 손의 자리(at)와 칼의 방향, 세워서 짧아 보이는 정도(tip)
@@ -201,7 +201,7 @@ function duelOn(dt) {
   w.t += dt;
   const p = Ease.cubicOut(Math.min(1, w.t / (hit * 0.8)));   // 적의 자리. 멀지 않으면 from과 to가 같습니다
   if (!w.done) {                              // 벨 자리와 손목도 함께 옮깁니다
-    const at = blend(from, to, p), x = at.x - foe.x, y = at.y - foe.y;
+    const at = blend(from, trail(w, to), p), x = at.x - foe.x, y = at.y - foe.y;
     for (const o of new Set([foe, foe.held, w.mark])) if (o) Object.assign(o, { x: o.x + x, y: o.y + y });
   }
   me.angle = turnTo(look, aimAt(me, foe), Math.min(1, p * 1.5));
