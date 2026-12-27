@@ -194,7 +194,7 @@ const reloading = foe => !foe.act && foe.type === 'gun' && foe.clip <= 0;
 const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   // 방금 다 뻗은 공격. hand는 때린 손
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
   const { me } = fight, { act, after } = foe, far = gapTo(foe), loading = false;   // 재장전하는 팔은 굽어 있어 열리지 않습니다
-  if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug || foe.wrist) return [false, '비틀거리거나 붙들림'];
+  if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug || foe.wrist || foe.bereft) return [false, '비틀거리거나 붙들림'];
   if (foe.type === 'gun') {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
     if (act?.phase === 'out') return [false, '쏘는 중'];
     if (fight.lost || me.shield || me.pin || holding()) return [false, '내 손이 바쁨'];
@@ -237,7 +237,7 @@ function slantOf(foe) {                       // 적이 쥔 무기의 그려진 
   if (p?.foe === foe && p.lock && p.slant !== undefined && foe.hand === p.hand) return turnTo(p.slant, foe.angle + p.hand * 1.9, Ease.cubicOut(Math.min(1, p.t / SHIELD.pull)));   // 팔꺾기 모양으로 붙잡힌 손의 무기는 바깥쪽을 봅니다
   if (fight.me.duel?.foe === foe) return fight.me.duel.slant;
   const w = fight.me.flow;
-  if (w?.foe === foe && !w.done && (w.kind === 'wrench' || w.kind === 'snatch' || w.kind === 'crack')) return flowPose(w).angle;
+  if (w?.foe === foe && !w.done && (w.kind === 'snatch' || w.kind === 'crack')) return flowPose(w).angle;
   if (foe.act?.got) return turnTo(foe.act.item.angle, weaponOf(foe).angle, scoopK(foe.act));   // 막 집은 무기
   return foe.stun ? foe.angle + 0.8 : weaponOf(foe).angle;
 }

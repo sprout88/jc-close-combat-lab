@@ -492,6 +492,8 @@ function moveFoe(foe, dt) {
     return;
   }
   if (foe.wrist && (foe.caught || foe.fly || foe.down || foe.dead)) foe.wrist = null;
+  if (foe.bereft && (foe.caught || foe.fly || foe.down || foe.dead)) foe.bereft = null;
+  if (foe.bereft) { bereftOn(foe, dt); return; }   // 무기를 뺏기고 허탈해하는 동안은 움직이지도 싸우지도 않습니다(flow.js)
   if (foe.wrist) { soreOn(foe, dt); return; }  // 손목을 부여잡고 아파하는 동안은 움직이지도 싸우지도 않습니다(arms.js)
   if (foe.caught) { foe.flash = Math.max(0, foe.flash - dt); if (foe.bleed || foe.wound) bleed(foe, dt); woundOn(foe, dt); return; }   // 붙잡힌 적은 내가 움직입니다(carry)
   if (foe.fly) { flyOn(foe, dt); return; }
