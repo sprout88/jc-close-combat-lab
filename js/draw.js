@@ -288,8 +288,8 @@ function aimNow() {
   if (fight.lost || me.shield || holding()) return null;
   return blow?.foe && !blow.done ? blow.foe : blueNear();
 }
-const openBase = foe => foe.type === 'gun' ? COLOR.teal : COLOR.blue;   // 빗나간 팔(반격)은 파랑, 늘 겨누고 있는 총을 뺏을 수 있는 팔은 청록입니다
-const openInk = foe => foe === aimedAt || inHands(foe) ? openBase(foe) : `color-mix(in srgb, ${openBase(foe)} ${PALE}%, ${COLOR.white})`;
+const openBase = foe => foe.pinned ? COLOR.orange : foe.type === 'gun' ? COLOR.teal : COLOR.blue;   // 빗나간 팔(반격)은 파랑, 늘 겨누고 있는 총을 뺏을 수 있는 팔은 청록입니다   // 붙잡힌 팔은 주황으로 진하게 떱니다
+const openInk = foe => foe === aimedAt || inHands(foe) || foe.pinned ? openBase(foe) : `color-mix(in srgb, ${openBase(foe)} ${PALE}%, ${COLOR.white})`;
 function drawOpenArm(o) {                     // 빗나간 팔. 파란 동안 반격이 닿습니다
   const { shoulder, joint, hand } = armsOf(o)[o.openHand];
   ctx.lineCap = ctx.lineJoin = 'round';

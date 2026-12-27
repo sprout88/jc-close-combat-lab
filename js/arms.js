@@ -101,6 +101,7 @@ function pinGrab(foe) {
   const { me } = fight, hand = armSide(foe), at = armsOf(foe)[hand].hand, mine = handsOf(me, chestOf(me));
   me.pin = { foe, hand, side: dist(mine[1], at) < dist(mine[-1], at) ? 1 : -1, t: 0 };
   Object.assign(foe, { freeze: 1e9, pinned: true });   // 굳어 있는 동안은 공격 예고도 가려집니다
+  for (const f of fight.foes) if (f !== foe && f.open) f.open = 0;   // 붙잡고 있는 동안은 다른 팔이 파래지지 않습니다(ripeness)
   sound.slip();
 }
 function pinFree() {

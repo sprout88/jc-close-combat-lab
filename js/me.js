@@ -197,7 +197,7 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
   if (foe.caught || foe.fly || foe.down || foe.stun || foe.shrug) return [false, '비틀거리거나 붙들림'];
   if (foe.type === 'gun') {                   // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
     if (act?.phase === 'out') return [false, '쏘는 중'];
-    if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
+    if (fight.lost || me.shield || me.pin || holding()) return [false, '내 손이 바쁨'];
     if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
     return [true, '겨눈 팔'];
   }
@@ -209,7 +209,7 @@ function ripeness(foe) {                      // [지금 열리는지, 까닭]
     if (after.struck) return [false, '내가 맞아서 반격 불가'];
     if (after.opened !== undefined || after.t >= RULES.gape) return [false, '반격 시간 지남'];
   }
-  if (fight.lost || me.shield || holding()) return [false, '내 손이 바쁨'];
+  if (fight.lost || me.shield || me.pin || holding()) return [false, '내 손이 바쁨'];
   if (far >= 0) return [false, `멀음 (${Math.floor(far) + 1} 더 가까이)`];
   return [true, '반격 가능'];
 }
