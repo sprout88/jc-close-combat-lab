@@ -16,9 +16,9 @@ const LESSONS = [
   { id: 'dodge', part: '기본', title: '비켜서기', text: '바닥에 붉은 자리가 차오르면 그리로 공격이 옵니다. 옆이나 뒤로 벗어나세요. 아슬아슬하게 피하면 적의 팔이 파래집니다.', foes: { fist: 1 }, goals: [goal('WASD', '공격이 빗나가게 하기', missed)] },
 
   { id: 'toss', part: '파란 팔', title: '붙잡고 업어치기', text: '파란 팔에 스페이스를 누르면 붙잡고, 한 번 더 누르면 업어 메칩니다.', foes: { fist: 2 }, goals: [goal('스페이스 두 번', '파란 팔을 붙잡아 업어치기', () => !!mine().grab)] },
-  { id: 'smash', part: '파란 팔', title: '팔 못 쓰게 하기', text: '파란 팔에 Q를 누르면 그 팔을 못 쓰게 만듭니다. 쥐고 있던 무기는 떨어집니다.', foes: { fist: 2 }, goals: [goal('Q', '팔꿈치 꺾기', () => flowing('crack'))] },
-  { id: 'pin', part: '파란 팔', title: '붙잡은 채 싸우기', text: '팔을 붙잡은 채 클릭하면 때리고, Q를 누르면 팔을 꺾고 놓아줍니다. 내가 맞으면 놓칩니다.', foes: { fist: 3 },
-    goals: [goal('스페이스', '팔 붙잡기', pinning), goal('클릭', '붙잡은 채 때리기', () => play.struck && pinning()), goal('Q', '붙잡은 팔 꺾기', () => pinning() && flowing('crack'))] },
+  { id: 'smash', part: '파란 팔', title: '팔 못 쓰게 하기', text: '파란 팔을 우클릭하면 그 팔을 못 쓰게 만듭니다. 쥐고 있던 무기는 떨어집니다.', foes: { fist: 2 }, goals: [goal('우클릭', '팔꿈치 꺾기', () => flowing('crack'))] },
+  { id: 'pin', part: '파란 팔', title: '붙잡은 채 싸우기', text: '팔을 붙잡은 채 클릭하면 때리고, 우클릭하면 팔을 꺾고 놓아줍니다. 내가 맞으면 놓칩니다.', foes: { fist: 3 },
+    goals: [goal('스페이스', '팔 붙잡기', pinning), goal('클릭', '붙잡은 채 때리기', () => play.struck && pinning()), goal('우클릭', '붙잡은 팔 꺾기', () => pinning() && flowing('crack'))] },
 
   { id: 'pick', part: '무기', title: '줍고 던지기', text: '파래진 무기에 F를 누르면 줍습니다. E를 누르면 마우스 쪽으로 던집니다.', foes: { fist: 2 }, calm: true, floor: ['dagger', 'katana', 'bat', 'dagger'],
     goals: [goal('F', '무기 줍기', () => picking()), goal('E', '던져 맞히기', () => play.struck && play.flying)] },

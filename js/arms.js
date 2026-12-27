@@ -1,7 +1,7 @@
 // 무기: 줍고 바꾸고 던지고 뺏기, 칼과 총으로 파란 팔을 받아치기
 
 /* 팔이 파란 적에게는 누구든 똑같습니다. 스페이스는 그 팔을 붙잡고(pinGrab), 붙잡은 채 다시 누르면 메칩니다(pinToss).
-   Q는 쥔 것에 따라 그 팔을 꺾거나 베거나 칩니다(maimArm). F는 무기를 든 적이면 뺏고(counter), 붙잡은 채로는 그 손의 무기와 맞바꿉니다(pinTrade).
+   우클릭은 쥔 것에 따라 그 팔을 꺾거나 베거나 칩니다(maimArm). F는 무기를 든 적이면 뺏고(counter), 붙잡은 채로는 그 손의 무기와 맞바꿉니다(pinTrade).
    E는 쥔 무기를 마우스 쪽으로 던집니다(useHand). 던진 칼은 벤 것만큼 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다(lodge). 던진 총은 한 대, 던진 몽둥이는 둘을 깎고 무기를 놓치게 합니다.
    쓰러진 적에게 꽂힌 칼, 빗나간 무기, 쓰러진 적이 놓친 무기는 가까이서 F로 집어 다시 씁니다(pickUp). 집을 것이 없으면 쥔 무기를 옆에 내려놓습니다(layDown). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
@@ -212,7 +212,7 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   const { me } = fight, p = me.pin, { foe } = p, before = p.t;
   p.t += dt;
   if (p.trade) pinTradeOn(p, dt);
-  if ([me.flow, me.duel, me.cut, me.whip].some(w => w?.foe === foe)) { p.broke = true; return; }   // 붙잡은 채 Q로 그 팔을 꺾는(무기를 들었으면 베거나 치는) 중입니다
+  if ([me.flow, me.duel, me.cut, me.whip].some(w => w?.foe === foe)) { p.broke = true; return; }   // 붙잡은 채 우클릭으로 그 팔을 꺾는(무기를 들었으면 베거나 치는) 중입니다
   if (p.broke && fight.foes.includes(foe)) { unpin(foe); shed(foe); return; }   // 다 꺾고 나면 그 팔을 놓습니다
   if (!fight.foes.includes(foe) || foe.down) { pinFree(); return; }
   if (before < PIN.grab && p.t >= PIN.grab) { foe.jolt = { ...polar(vec(0, 0), aimAt(foe, me), PIN.jerk), t: 0, off: 0 }; sound.wrest(); }   // 손목이 잡히는 순간 고개가 내 쪽으로 쏠렸다 돌아옵니다(artSnap)
@@ -269,7 +269,7 @@ function useHand() {
   sound.swing();
   me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'throw', foe: null };   // 칼을 놓은 손이 앞으로 뻗었다가 돌아옵니다
 }
-/* 크게 던지기: 당기는 동안에는(back까지) 마우스를 따라 겨누고, 팔이 앞으로 다 뻗는 순간 놓습니다(out). 옆으로 도는 휘두르기(Q)와 달리 보는 쪽의 한 줄 위에서만 움직입니다.
+/* 크게 던지기: 당기는 동안에는(back까지) 마우스를 따라 겨누고, 팔이 앞으로 다 뻗는 순간 놓습니다(out). 옆으로 도는 휘두르기(우클릭)와 달리 보는 쪽의 한 줄 위에서만 움직입니다.
    총은 머리 뒤로 번쩍 치켜들었다가 위에서 아래로 곧게 내리꽂듯 뿌립니다.
    몽둥이는 어깨 뒤로 뺐다가 빙글빙글 돌게 뿌립니다. 맞은 적은 총에 맞은 것처럼 무기를 놓치고, 더 멀리 밀려납니다.
    일본도는 칼끝을 앞으로 둔 채 팔을 어깨 뒤로 훅 빼며 몸을 틀었다가, 창처럼 온몸으로 던집니다. 몽둥이와 일본도는 던질 때마다 내구도가 하나 답니다. */
@@ -316,7 +316,7 @@ function takeTool() {
   Object.assign(me, { rounds: FOES[TYPE_OF[me.tool]]?.ammo ?? 0, shot: null, raise: gunTool(me.tool) && !stopped() ? { t: 0 } : null, queued: false });
   sound.ready();
 }
-/* 손목 찢기: 칼을 쥐고 파란 팔에 Q를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
+/* 손목 찢기: 칼을 쥐고 파란 팔에 우클릭를 누르면, 빈손으로 손목을 잡아 옆으로 쭉 당겨 칼을 대고(pull),
    버티는 것을 부들부들 끌다가(bite), 확 찢어 끊고 놓아줍니다(slash). 칼에 베인 것과 같이 깎이고 피를 흘리며(wound), 그 팔은 영영 못 씁니다(hurtArm).
    업어치기와 달리 다른 적의 파란 팔은 꺼지지 않아 이어서 그을 수 있습니다. */
 const CUT = { pull: 0.13, bite: 0.31, slash: 0.38, end: 0.52, stand: 0.32, near: 100 };   // 팔을 당겨 칼을 대는 때, 버티던 것이 터지는 때, 다 찢는 때, 풀려나는 때, 적이 팔을 움켜쥐고 버티는 시간, 끌어당긴 거리
@@ -370,7 +370,7 @@ function cutOn(dt) {
   me.cut = null;
   next();
 }
-/* 총으로 손목 치기: 총을 쥐고 파란 팔에 Q를 누르면, 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 손목을 깡(one) 때리고 놓아줍니다. 총탄은 줄지 않습니다.
+/* 총으로 손목 치기: 총을 쥐고 파란 팔에 우클릭를 누르면, 빈손으로 그 팔을 잡아당기며(pull) 쥔 것으로 손목을 깡(one) 때리고 놓아줍니다. 총탄은 줄지 않습니다.
    그 팔은 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm). 휘두른 총은 반대쪽으로 넘어갔다가 돌아옵니다. */
 // 팔을 당기며 총을 빼 드는 때, 처음 맞는 때, 반대쪽으로 다 넘어간 때, 되돌아와 지나는 때, 다 휘두르는 때, 풀려나는 때, 끌어당긴 거리, 양쪽으로 벌어지는 각도, 머리에 닿는 각도, 어깨가 틀어지는 각도
 const WHIP = { pull: 0.12, one: 0.17, over: 0.28, two: 0.34, swing: 0.43, end: 0.57, near: 98, wide: 1.05, touch: 0.3, twist: 0.28 };

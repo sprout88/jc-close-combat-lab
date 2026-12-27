@@ -25,7 +25,7 @@ function strike() {
   if (me.art) { if (me.art.free) me.art.queued = true; return; }   // 맨손 타격 중에 누르면 꽂은 뒤 다음 타격이 나갑니다
   if (me.flow?.kind === 'snatch') { me.queued = true; return; }   // 총을 뺏는 동안 누르면 겨누자마자 쏩니다
   if (holding()) return;                      // 업어치거나 칼을 뺏는 동안 누른 것은 쌓아 두지 않습니다
-  if (acting()) { me.queued = true; return; }   // 파란 팔이 있어도 클릭은 그냥 때리기입니다. 파란 팔에는 Q(팔을 못 쓰게 만들기)와 F(뺏기)를 씁니다
+  if (acting()) { me.queued = true; return; }   // 파란 팔이 있어도 클릭은 그냥 때리기입니다. 파란 팔에는 우클릭(팔을 못 쓰게 만들기)와 F(뺏기)를 씁니다
   if (aiming()) me.angle = mouseAngle();
   if (me.shot) { me.queued = true; return; }
   if (gunTool(me.tool)) { shoot(); return; }
@@ -56,7 +56,7 @@ function gash(foe, way, push) {               // 칼에 그인 적: 하던 것�
 }
 const outOf = b => { const { hit, end } = blowTimes(b); return b.t < hit && !b.done ? b.p : b.far * (1 - Ease.cubicInOut(span(b.t, hit, end))); };
 // 팔이 파란 적이 있을 때 누르면, 거두던 손발을 기다리지 않고 반대쪽 손이 바로 나갑니다
-const grabNow = o => { const { queued } = fight.me; return o.done && ['kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };   // Q와 F만 거두기를 기다리지 않습니다. 이어 누른 잽은 다 거둔 뒤에 나갑니다
+const grabNow = o => { const { queued } = fight.me; return o.done && ['kick', 'rob'].includes(queued) && fight.foes.some(f => f.open); };   // 우클릭과 F만 거두기를 기다리지 않습니다. 이어 누른 잽은 다 거둔 뒤에 나갑니다
 function strikeOn(dt) {
   const me = fight.me, b = me.blow, before = b.p, { hit, end } = blowTimes(b);
   b.t += dt;
@@ -165,7 +165,7 @@ function flipped(turn, grip) {
   const long = Math.sin(turn * TAU), lie = Math.min(1, turn / 0.2), { torso, head, arms, legs } = blend(STAND, LAID, lie), held = [[10, grip * 11], [25, grip * 8]], k = mix(1, long, lie), shrink = ([x, y]) => [x * k, y];
   return { torso: torso.map(x => x * k), head: shrink(head), arms: arms.map((a, i) => (i === (grip > 0 ? 1 : 0) ? held : a).map(shrink)), legs: legs.map(a => a.map(shrink)) };
 }
-// 때리는 도중에 누른 것은 끝나자마자 나갑니다. queued는 클릭이면 true, Q면 'kick', E면 'hand', 스페이스면 'hug', F면 'rob'(뺏기)이나 'pick'(줍기)이나 'lay'(내려놓기)
+// 때리는 도중에 누른 것은 끝나자마자 나갑니다. queued는 클릭이면 true, 우클릭이면 'kick', E면 'hand', 스페이스면 'hug', F면 'rob'(뺏기)이나 'pick'(줍기)이나 'lay'(내려놓기)
 function next() {
   const { me } = fight, { queued } = me;
   me.queued = false;

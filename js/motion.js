@@ -3,7 +3,7 @@
    난수를 늘 같은 순서로 내어 주므로 같은 동작은 언제나 똑같이 나옵니다. 그래서 뒤로 갈 때는 처음부터 그 장면까지 소리 없이 다시 돌립니다. */
 const lab = { trio: ['잽', '크로스', '팔꿈치'], still: false, on: false, set: 'game', at: {}, i: 0, n: 0, end: 1, rest: 0, play: true, speed: 1, zoom: 1.4, left: false, chain: false, marks: [], script: null, cast: [], seed: 1, stand: [], look: null, kept: null };
 const LAB_TAIL = 50, LAB_MOST = 900;          // 각본이 끝난 뒤 더 보여 주는 장면 수, 가장 긴 장면 수
-const KEYCAPS = { tap: '클릭', kick: 'Q', hand: 'E', pick: 'F', hug: '스페이스' };
+const KEYCAPS = { tap: '클릭', kick: '우클릭', hand: 'E', pick: 'F', hug: '스페이스' };
 
 /* ───────── 각본에 쓰는 말 ─────────
    각본은 한 장면마다 한 번씩 멈추는(yield) 함수입니다. */
@@ -104,9 +104,9 @@ const MOTIONS = {
     ['팔 붙잡기', '비켜선 뒤 스페이스', answer(null, 'fist', 'hug', 60), MIRROR],
     ['허공 붙잡기', '스페이스', act(null, [], 'hug', 30)],
     ['업어치기', '비켜선 뒤 스페이스 → 스페이스', answer(null, 'fist', 'hug', 30, 'hug'), MIRROR],
-    ['팔꿈치 꺾기', '비켜선 뒤 Q', answer(null, 'fist', 'kick', 2), MIRROR],
-    ['팔꿈치 꺾기 (단검 든 적)', '비켜선 뒤 Q', answer(null, 'knife', 'kick', 2)],
-    ['붙잡은 채 팔꿈치 꺾기', '비켜선 뒤 스페이스 → Q', answer(null, 'fist', 'hug', 30, 'kick', 2), MIRROR],
+    ['팔꿈치 꺾기', '비켜선 뒤 우클릭', answer(null, 'fist', 'kick', 2), MIRROR],
+    ['팔꿈치 꺾기 (단검 든 적)', '비켜선 뒤 우클릭', answer(null, 'knife', 'kick', 2)],
+    ['붙잡은 채 팔꿈치 꺾기', '비켜선 뒤 스페이스 → 우클릭', answer(null, 'fist', 'hug', 30, 'kick', 2), MIRROR],
     ['붙잡은 채 앞 때리기', '비켜선 뒤 스페이스 → 클릭', pinned(null, [['fist', 105, 1.1]], 1.1, 'tap', 35)],
     ['붙잡은 적 때리기', '비켜선 뒤 스페이스 → 클릭', pinned(null, [], 'foe', 'tap', 24, 'tap', 30)],
     ['붙잡은 적이 총알 막기', '비켜선 뒤 스페이스', function* () {   // 붙잡은 적 너머에 총 든 적을 세웁니다
@@ -127,7 +127,7 @@ const MOTIONS = {
   ],
   '단검': [
     ['찌르기', '클릭', act('dagger', [['fist', 112]], 'tap')],
-    ['손목 긋기', '비켜선 뒤 Q', answer('dagger', 'fist', 'kick', 2), MIRROR],
+    ['손목 긋기', '비켜선 뒤 우클릭', answer('dagger', 'fist', 'kick', 2), MIRROR],
     ['단검 던지기', 'E', act('dagger', [['fist', 260]], 'hand', 40)],
     ['단검 버리고 권총 뺏기', '비켜선 뒤 F', answer('dagger', 'gun', 'pick', 60)],
     ['쥔 채 팔 붙잡기', '비켜선 뒤 스페이스', answer('dagger', 'fist', 'hug', 55), MIRROR],
@@ -139,7 +139,7 @@ const MOTIONS = {
   ],
   '일본도': [
     ['내려치기', '클릭', act('katana', [['fist', 120]], 'tap')],
-    ['손목 베기', '비켜선 뒤 Q', answer('katana', 'fist', 'kick', 2), MIRROR],
+    ['손목 베기', '비켜선 뒤 우클릭', answer('katana', 'fist', 'kick', 2), MIRROR],
     ['쥔 채 팔 붙잡기', '비켜선 뒤 스페이스', answer('katana', 'fist', 'hug', 55), MIRROR],
     ['붙잡은 채 일본도로 찌르기', '비켜선 뒤 스페이스 → 클릭', pinned('katana', [['fist', 165, 2.2]], 2.2, 'tap', 50)],
     ['붙잡은 적 꿰찌르기', '비켜선 뒤 스페이스 → 클릭', pinned('katana', [], 'foe', 'tap', 60)],
@@ -151,7 +151,7 @@ const MOTIONS = {
   ],
   '몽둥이': [
     ['크게 휘두르기', '클릭', act('bat', [['fist', 130, -0.7], ['fist', 135, 0], ['fist', 130, 0.7]], 'tap', 45)],
-    ['칼리', '비켜선 뒤 Q', answer('bat', 'fist', 'kick', 2), MIRROR],
+    ['칼리', '비켜선 뒤 우클릭', answer('bat', 'fist', 'kick', 2), MIRROR],
     ['몽둥이 던지기', 'E', act('bat', [['fist', 260]], 'hand', 60)],
     ['몽둥이가 부러짐', '클릭', actOn('bat', { rounds: 1 }, [['fist', 135, -0.3], ['fist', 135, 0.5]], 'tap', 18)],
     ['몽둥이 버리고 일본도 뺏기', '비켜선 뒤 F', answer('bat', 'katana', 'pick', 75)],
@@ -163,7 +163,7 @@ const MOTIONS = {
   '권총': [
     ['쏘기', '클릭', act('pistol', [['fist', 230]], 'tap', 25)],
     ['다 쏘고 탄창 털기', '클릭', emptied('pistol')],
-    ['손목 내리치기', '비켜선 뒤 Q', answer('pistol', 'fist', 'kick', 2), MIRROR],
+    ['손목 내리치기', '비켜선 뒤 우클릭', answer('pistol', 'fist', 'kick', 2), MIRROR],
     ['총 던지기', 'E', act('pistol', [['fist', 260]], 'hand', 45)],
     ['총 버리고 일본도 뺏기', '비켜선 뒤 F', answer('pistol', 'katana', 'pick', 75)],
     ['한 손으로 붙잡고 쏘기', '비켜선 뒤 스페이스 → 클릭', pinned('pistol', [['fist', 260, 2.4]], 2.4, 14, 'tap', 40)],
@@ -173,7 +173,7 @@ const MOTIONS = {
   '소총': [
     ['이어 쏘기', '클릭 누른 채', function* () { stage('rifle', [['fist', 260, -0.15], ['fist', 280, 0.15]]); yield* rest(12); yield* holdFire(40); yield* rest(30); }],
     ['다 쏘고 탄창 털기', '클릭 누른 채', emptied('rifle')],
-    ['손목 내리치기', '비켜선 뒤 Q', answer('rifle', 'fist', 'kick', 2)],
+    ['손목 내리치기', '비켜선 뒤 우클릭', answer('rifle', 'fist', 'kick', 2)],
     ['소총 던지기', 'E', act('rifle', [['fist', 260]], 'hand', 45)],
     ['한 손으로 붙잡고 쏘기', '비켜선 뒤 스페이스 → 클릭', pinned('rifle', [['fist', 260, 2.4]], 2.4, 14, 'tap', 40)],
   ],
@@ -413,7 +413,7 @@ function artTune(m) {                         // 무술: 열쇠 사이가 한 �
   })) };
 }
 function tuneOf(m) {                          // 지금 동작의 트윈: 구간(segs)과 나머지 값(nums)
-  const bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|Q|E/.test(m.keys.split('→')[0]);
+  const bare = m.group === '맨손' && /클릭/.test(m.keys) && !/스페이스|F|우클릭|E/.test(m.keys.split('→')[0]);
   if (bare) return strikeTune(artCombo(ART_GAME.trio, false), `맨손 클릭 (한 번에 하나씩: ${ART_GAME.trio.join(', ')})`);
   if (ART_LAB[labKey(m)]) return artTune(m);
   const type = lab.who?.[0];

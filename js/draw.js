@@ -788,11 +788,11 @@ function drawSight({ x, y }) {
 /* ───────── 상태 띠와 도구 ───────── */
 /* 지금 쓸 수 있는 조작. 쥔 무기와 붙잡은 적, 가까운 기회에 따라 바뀝니다. [이름, 상태]에서 상태는 'hot'이면 지금만 되는 기회(파랑), 'off'면 지금은 안 되는 것(흐림).
    누르고 있는 키는 파랗게 켜집니다(pressing) */
-const MOVES = ['클릭', 'Q', 'E', 'F', '스페이스'];   // 차례는 KEY_ROWS와 같습니다
+const MOVES = ['클릭', '우클릭', 'E', 'F', '스페이스'];   // 차례는 KEY_ROWS와 같습니다
 const lootName = item => ({ dagger: '단검', pistol: '총', rifle: '소총', katana: spent(item) ? '부러진 일본도' : '일본도', bat: '몽둥이' }[kindOf(item)]);
 const withName = name => { const c = name.charCodeAt(name.length - 1) - 0xAC00, end = c >= 0 && c < 11172 ? c % 28 : 0; return name + (end && end !== 8 ? '으로' : '로'); };   // 받침이 있으면(ㄹ 빼고) '으로': '총으로', '단검으로', '일본도로'
 const NONE = ['—', 'off'];
-const MAIMS = { dagger: '손목 긋기', katana: '손목 베기', bat: '손목 치기', pistol: '손목 치기', rifle: '손목 치기' };   // 파란 팔에 Q의 이름
+const MAIMS = { dagger: '손목 긋기', katana: '손목 베기', bat: '손목 치기', pistol: '손목 치기', rifle: '손목 치기' };   // 파란 팔에 우클릭의 이름
 const THROWS = { dagger: '단검 던지기', pistol: '총 던지기', rifle: '소총 던지기', bat: '몽둥이 던지기', katana: '일본도 던지기' };
 const throwMove = () => fight.me.tool ? [THROWS[fight.me.tool]] : NONE;   // E. 맨손이면 아무것도 하지 않습니다
 const lootOf = foe => armed(foe) && lootName({ tool: foe.def.tool, rounds: foe.rounds });

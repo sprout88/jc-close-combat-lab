@@ -5,11 +5,11 @@ const MOVE_KEYS = {                           // e.code 기준, [가로, 세로]
   ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0],
 };
 const held = new Set();                       // 누르고 있는 이동 키
-const KEY_ROWS = ['Click', 'KeyQ', 'KeyE', 'KeyF', 'Space'];   // 아래 띠의 조작 칸 차례(MOVES)
+const KEY_ROWS = ['Click', 'RightClick', 'KeyE', 'KeyF', 'Space'];   // 아래 띠의 조작 칸 차례(MOVES)
 const pressed = { on: new Set(), until: {} };   // 누르고 있는 조작 키와, 톡 눌러도 잠깐은 켜 두는 때(ms). 아래 띠에서 파랗게 켜집니다
 const press = code => { pressed.on.add(code); pressed.until[code] = performance.now() + 150; };
 const pressing = code => code === 'Click' && pointer.down || pressed.on.has(code) || performance.now() < (pressed.until[code] ?? 0);
-const trigger = { tap: false, kick: false, hand: false, pick: false, hug: false };   // 이번 장면에 누른 키: 클릭 때리기, Q 파란 팔 꺾기, E 던지기, F 뺏기와 줍기와 맞바꾸기, 스페이스 붙잡기와 메치기
+const trigger = { tap: false, kick: false, hand: false, pick: false, hug: false };   // 이번 장면에 누른 키: 클릭 때리기, 우클릭 파란 팔 꺾기, E 던지기, F 뺏기와 줍기와 맞바꾸기, 스페이스 붙잡기와 메치기
 const pointer = { at: { x: 0, y: 0 }, seen: false, inside: false, touch: false, down: false };   // 마우스의 자리(확대하지 않은 게임 단위)와, 왼쪽 단추를 누르고 있는지(누르고 있으면 주먹이 이어서 나갑니다)
 const aiming = () => !pointer.touch && pointer.seen;   // 마우스로 겨누는 중인지. 손가락으로 할 때는 가까운 적을 봅니다
 const mouseSpot = () => vec(pointer.at.x / fight.zoom + cam.x, pointer.at.y / fight.zoom + cam.y);   // 마우스가 가리키는 싸움터의 자리
@@ -38,8 +38,7 @@ addEventListener('keydown', e => {
   if (e.code in MOVE_KEYS) { held.add(e.code); e.preventDefault(); return; }
   if (KEY_ROWS.includes(e.code)) press(e.code);
   if (e.repeat) return;
-  if (e.code === 'KeyQ') trigger.kick = true;
-  else if (e.code === 'KeyE') trigger.hand = true;
+  if (e.code === 'KeyE') trigger.hand = true;
   else if (e.code === 'KeyF') trigger.pick = true;
   else if (e.code === 'KeyR') again();
   else if (e.code === 'Space') { if (!goOn()) trigger.hug = true; e.preventDefault(); }   // 비운 방이나 쓰러진 뒤가 아니면 파란 팔을 붙잡습니다(붙잡은 채면 메칩니다)
@@ -64,6 +63,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   document.activeElement?.blur();             // 이제부터 키보드는 단추가 아니라 게임의 것입니다
   if (e.pointerType === 'touch') { touchDown(e); return; }
+  if (e.button === 2) { Object.assign(pointer, { at: spot(e), seen: true, inside: true, touch: false }); press('RightClick'); trigger.kick = true; return; }   // 우클릭: 파란 팔 꺾기
   if (e.button) return;
   Object.assign(pointer, { at: spot(e), seen: true, inside: true, touch: false, down: true });
   press('Click');
@@ -73,7 +73,7 @@ addEventListener('pointermove', e => {        // 싸움터 밖에서도 그쪽�
   if (e.pointerType === 'touch') { touchMove(e); return; }
   Object.assign(pointer, { at: spot(e), seen: true, inside: e.target === canvas, touch: false });
 });
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerType === 'touch') touchUp(e); else if (!e.button) pointer.down = false; });
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerType === 'touch') touchUp(e); else if (e.button === 2) pressed.on.delete('RightClick'); else if (!e.button) pointer.down = false; });
 
 /* ───────── 터치 ───────── */
 function touchDown(e) {

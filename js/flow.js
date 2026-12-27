@@ -1,6 +1,6 @@
-// 이어지는 반격: 팔 부러뜨리기와 칼리 막대기(파란 팔에 Q), 무기 뺏기(F)
+// 이어지는 반격: 팔 부러뜨리기와 칼리 막대기(파란 팔에 우클릭), 무기 뺏기(F)
 
-/* 파란 팔에 Q를 누르면 맨손은 crack, 몽둥이는 kali가 나가고(maimArm), F를 누르면 snatch가, 소총 든 적에게는 wrest가 나갑니다(counter).
+/* 파란 팔에 우클릭를 누르면 맨손은 crack, 몽둥이는 kali가 나가고(maimArm), F를 누르면 snatch가, 소총 든 적에게는 wrest가 나갑니다(counter).
    무적이 아니라서, 그동안 다른 적에게 맞으면 체력이 줄지만 끝까지 갑니다. F는 뺏기만 하고 깎지 않습니다.
    side는 먼저 때리는 내 손의 쪽입니다. 적의 뻗은 팔은 그 반대쪽에 있어서, 반대쪽 손(-side)이 그 팔을 다룹니다.
    자리는 모두 가슴에서 적 쪽으로 앞(ahead), 때리는 손 쪽으로 옆(aside)입니다. */
@@ -20,7 +20,7 @@ function flowInto(foe, kind) {
   Object.assign(foe, { held: hand, open: 1, ...HALT, stun: 9, vx: 0, vy: 0, push: vec(0, 0) });
   const flow = {
     t: 0, kind, foe, turn, slant, side: foe.openHand, from: hand, reach, start: vec(foe.x, foe.y),
-    to: polar(me, turn, Math.min(dist(me, foe), FLOW[kind].near)), look: foe.angle, tool: foe.def.tool, gun: shooter(foe), done: false,
+    to: polar(me, turn, Math.min(dist(me, foe), FLOW[kind].near)), me: vec(me.x, me.y), look: foe.angle, tool: foe.def.tool, gun: shooter(foe), done: false,
   };
   Object.assign(me, { blow: null, shot: null, raise: null, queued: false, hand: 1, vx: 0, vy: 0, angle: turn, sheath: 0, noto: 0, flow });
   if (kind === 'kali') sound.land();
@@ -29,8 +29,9 @@ function flowOn(dt) {
   const { me } = fight, w = me.flow, { foe, kind } = w, was = w.t, { hits, end, slap } = FLOW[kind];
   w.t += dt;
   me.angle = w.turn + flowTwist(w);
-  if (!w.done) {                              // 적을 끌어당겨 붙들어 둡니다
-    Object.assign(foe, blend(w.start, w.to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
+  if (!w.done) {                              // 적을 끌어당겨 붙들어 둡니다. 내가 걸으면(팔꺾기) 같이 끌려옵니다
+    const to = vec(w.to.x + me.x - w.me.x, w.to.y + me.y - w.me.y);
+    Object.assign(foe, blend(w.start, to, Ease.cubicOut(Math.min(1, w.t / slap))), { open: 1, angle: turnTo(foe.angle, w.look + (w.spun ?? 0), easeTo(dt, kind === 'kali' ? 30 : 10)) });
     foe.held = flowPose(w).hold;
   }
   hits.forEach((at, i) => { if (was < at && w.t >= at) flowHit(w, i); });
@@ -46,7 +47,7 @@ function flowTwist(w) {                       // 내 어깨가 적 쪽에서 틀
   return 0;
 }
 
-/* 팔 부러뜨리기(맨손으로 파란 팔에 Q): 뻗은 팔 쪽 손(-side)으로 손목을 낚아채(grab), 활시위를 당기듯 내 옆으로 쭉 잡아당겨 팔을 팽팽하게 펴고(pull),
+/* 팔 부러뜨리기(맨손으로 파란 팔에 우클릭): 뻗은 팔 쪽 손(-side)으로 손목을 낚아채(grab), 활시위를 당기듯 내 옆으로 쭉 잡아당겨 팔을 팽팽하게 펴고(pull),
    그동안 다른 주먹(side)을 뒤로 뺐다가, 팽팽해진 팔의 한가운데(팔꿈치)를 주먹으로 쳐서 두둑 꺾습니다(snap). 꺾인 팔꿈치는 친 쪽으로 꺾여 들어간 채 잠깐 붙들려 있다가 놓여납니다(free).
    꺾는 순간 하나 깎고, 다 깎였으면 놓아줄 때 쓰러집니다. 버티면 그 팔을 영영 못 쓰고, 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다(hurtArm).
    원칙: 준비(손목을 당기며 주먹을 뒤로 빼기)는 길게, 꺾기는 아주 빠르게 딜레이 없이, 그 순간 적도 같이 움직입니다.
@@ -90,7 +91,7 @@ function crackHit(w, i) {
   hurtArm(foe, side, turn, false, LAME.crack);
 }
 
-/* 칼리(아르니스, 몽둥이로 파란 팔에 Q): 뺏기 전에 손부터 칩니다(뱀의 이빨 뽑기). 무기 쥔 팔을 내리쳐 떨어뜨리게 하고, 되돌아오며 그 팔을 한 번 더 치고 놓아줍니다.
+/* 칼리(아르니스, 몽둥이로 파란 팔에 우클릭): 뺏기 전에 손부터 칩니다(뱀의 이빨 뽑기). 무기 쥔 팔을 내리쳐 떨어뜨리게 하고, 되돌아오며 그 팔을 한 번 더 치고 놓아줍니다.
    그 뒤 막대기를 머리 위로 한 바퀴 돌려(레돈도) 자세로 돌아옵니다. 빈손은 내내 적의 팔을 눌러 둡니다. 깎지 않고, 그 팔은 잠깐 못 씁니다.
    KALI는 막대기를 쥔 손과 방향의 열쇠: [때, 앞, 옆, 막대기의 방향, 떠오른 높이, 다가가는 곡선]. 방향은 적 쪽이 0이고, 때리는 손 쪽이 +입니다. 마지막에 한 바퀴(TAU)를 돌아옵니다 */
 const KALI_TIP = 62;                         // 손에서 굵은 끝 한가운데까지의 거리

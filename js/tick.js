@@ -101,7 +101,7 @@ function tickFight(dt) {
   const { x, y } = walking();
   if (!x && !y) fight.rested = true;          // 누르고 있던 키로는 새 대치가 깨지지 않습니다
   else if (fight.rested && !fight.lost && !paused) fight.on = true;
-  if ((tap || foot || hand || pick || hug) && !fight.lost && !paused) fight.on = true;   // 클릭, Q, E, F, 스페이스로도 싸움이 시작됩니다
+  if ((tap || foot || hand || pick || hug) && !fight.lost && !paused) fight.on = true;   // 클릭, 우클릭, E, F, 스페이스로도 싸움이 시작됩니다
   if (!fight.on && !fight.away && !fight.tuning) faceOff(dt);
   if (stopped()) return;
   runFx(dt);
