@@ -15,7 +15,6 @@ const LESSONS = [
   { id: 'walk', part: '기본', title: '움직이기', text: '몸은 언제나 마우스 쪽을 봅니다. 주황색이 나입니다.', goals: [goal('WASD', '걷기', () => play.walked > 450, 1)] },
   { id: 'punch', part: '기본', title: '때리기', text: '마우스 쪽 가까이에 적이 있으면 클릭 한 번에 잽, 크로스, 팔꿈치를 이어 넣습니다. 한 대마다 하나씩 깎습니다. 적이 멀면 그냥 주먹을 지릅니다. 머리의 검은 원이 남은 체력입니다.', foes: { fist: 1 }, calm: true, goals: [goal('클릭', '적 맞히기', () => play.struck)] },
   { id: 'dodge', part: '기본', title: '비켜서기', text: '바닥에 붉은 자리가 차오르면 곧 그리로 공격이 옵니다. 옆이나 뒤로 벗어나세요. 가까이서 빗나가게 하면 적의 팔이 잠깐 파래집니다.', foes: { fist: 1 }, goals: [goal('WASD', '공격이 빗나가게 하기', missed)] },
-  { id: 'shoo', part: '기본', title: '쫓아내기', text: '둘러싸이면 Q를 누르세요. 팔이 파랗지 않아도 됩니다. 앞쪽의 적들이 하던 공격을 거두고 물러납니다. 무기를 쥐었으면 휘저어 쫓습니다.', foes: { fist: 3 }, goals: [goal('Q', '적들을 물러나게 하기', () => !!(mine().kick || mine().swing) && fight.foes.some(f => f.scared > 0))] },
 
   { id: 'toss', part: '파란 팔', title: '업어치기', text: '파란 팔에 스페이스를 누르면 그 팔을 붙잡고, 한 번 더 누르면 업어 메칩니다. 한 번에 끝나지만, 메치는 동안 다른 적에게 맞을 수 있습니다.', foes: { fist: 2 }, goals: [goal('스페이스 두 번', '파란 팔을 붙잡아 업어치기', () => !!mine().grab)] },
   { id: 'smash', part: '파란 팔', title: '팔 못 쓰게 하기', text: '파란 팔에 Q를 누르면 그 팔을 못 쓰게 만듭니다. 맨손은 팔을 꺾어 부러뜨리고, 몽둥이와 총은 손목을 때리고, 단검과 일본도는 손목을 그어 피를 흘리게 합니다. 다친 팔은 영영 못 쓰고, 두 팔을 다 다친 적은 그 자리에 서서 아무것도 못 합니다. 쥐고 있던 무기는 내 뒤로 튕겨 나갑니다.', foes: { fist: 2 }, goals: [goal('Q', '파란 팔 부러뜨리기', () => mine().flow?.kind === 'crack')] },

@@ -16,7 +16,7 @@ function maimArm(foe) {
   else flowInto(foe, 'crack');
 }
 function kick() {
-  const me = fight.me, foe = nearest();
+  const me = fight.me;
   if (fight.lost) return;
   fight.on = true;
   if (me.shield?.foe.dead) { if (!me.shield.spin && !me.shield.cast && !me.shield.trade) castAway(); return; }   // 시체는 옆으로 휙 치웁니다
@@ -26,15 +26,7 @@ function kick() {
   if (target) letLoose();
   if (acting()) { me.queued = 'kick'; return; }
   if (target) { maimArm(target); return; }
-  if (aiming()) me.angle = mouseAngle();
-  else if (foe) me.angle = aimAt(me, foe);
-  keepOpen();
-  if (me.tool && !target) { swingWith({ katana: 'fend', bat: 'stir' }[me.tool] ?? me.tool); return; }
-  me.leg *= -1;                               // 두 다리를 번갈아 씁니다
-  me.kick = { t: 0, p: 0, far: 1, done: false, angle: me.angle, side: me.leg };
-  me.kick.at = kickFoot(0);
-  sound.swing();
-  scare(me.angle, KICK.scare);
+  // 평소의 Q(무기 휘두르기, 총 후려치기, 발차기)는 뺐습니다. Q는 파란 팔과 붙든 적에게만 씁니다
 }
 /* 무기를 쥐고 누른 Q. 갈 때와 올 때를 번갈아 휘두르고, 무적은 아닙니다. 단검과 몽둥이는 지나가는 길에 닿은 적이 모두 맞고, 일본도와 총은 한 명만 맞습니다(one). slice는 칼의 클릭으로, 짧고 빠르게 한 명만 긋습니다.
    칼: 앞에서 휘휘 세 번 저어 쫓아냅니다. 앞쪽(scare)에 있는 적은 하던 공격을 거두고 물러납니다. 물러나기 전에 날에 닿으면 한 대만큼 깎이고 밀려나며, 그때부터 피를 흘리며 느려집니다(RULES.slow).
