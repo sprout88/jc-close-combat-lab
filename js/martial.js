@@ -22,16 +22,16 @@ const MARTIAL = [
    near는 게임에서 그 타격이 닿는 몸끼리의 거리(더 멀면 준비하며 파고듭니다), fall은 이 타격으로 끝날 때 적이 쓰러지는 자세(p는 마지막 자리에서 더 밀리는 만큼)입니다. 준비할 때는 늘 두 사람의 손을 정해, 앞 타격의 손이 남지 않게 합니다 */
 const STRIKES = {
   '잽': { kind: 'far', near: 100, step: 0, push: 0, fall: { p: [24, 0], h: [-28, 0] }, keys: [
-    { n: '잽 준비 (주먹 빼기)', dt: 0.25, e: 'cubicOut', me: { l: [-2, -26], r: 'g', h: [4, -2], a: 0.15, p: [-4, 0] }, foe: { h: [6, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '잽', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [78, 16], h: [14, 0], a: -0.3, p: [10, 0] }, foe: { h: [-6, 4] } },
+    { n: '잽 준비 (주먹 빼기)', dt: 0.25, e: 'cubicOut', me: { l: [-2, -26], r: 'g', h: [2, -2], a: 0.15, p: [-4, 0] }, foe: { h: [6, 0], r: 'g', l: 'g', p: [0, 0] } },
+    { n: '잽', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { l: [78, 16], h: [20, 0], a: -0.3, p: [10, 0] }, foe: { h: [-6, 4] } },
   ] },
   '크로스': { kind: 'far', near: 100, step: 6, push: 4, fall: { p: [24, 4], h: [-30, 0] }, keys: [
-    { n: '크로스 준비 (몸 틀기)', dt: 0.25, e: 'cubicOut', me: { l: 'g', r: [-2, 28], a: -0.3, h: [6, 3], p: [-6, 0] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '크로스', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [80, -20], a: 0.45, h: [16, -2], p: [16, 0] }, foe: { h: [-14, -6], p: [4, 0] } },
+    { n: '크로스 준비 (몸 틀기)', dt: 0.25, e: 'cubicOut', me: { l: 'g', r: [-2, 28], a: -0.3, h: [2, 3], p: [-6, 0] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
+    { n: '크로스', dt: 0.03, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [80, -20], a: 0.45, h: [24, -2], p: [16, 0] }, foe: { h: [-14, -6], p: [4, 0] } },
   ] },
   '팔꿈치': { kind: 'close', near: 64, step: 12, push: 0, fall: { p: [16, 14], a: PI + 0.7, h: [-18, 22] }, keys: [
-    { n: '팔꿈치 준비 (등 뒤로)', dt: 0.25, e: 'cubicOut', me: { l: 'g', r: [-16, 36], a: 0.55, p: [-4, 0], h: [6, 5] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
-    { n: '팔꿈치', dt: 0.04, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [52, 7], a: -0.45, h: [24, -8], p: [14, 0] }, foe: { h: [-10, 18] } },
+    { n: '팔꿈치 준비 (등 뒤로)', dt: 0.25, e: 'cubicOut', me: { l: 'g', r: [-16, 36], a: 0.55, p: [-4, 0], h: [2, 5] }, foe: { h: [4, 0], r: 'g', l: 'g', p: [0, 0] } },
+    { n: '팔꿈치', dt: 0.04, e: 'expoOut', go: 'swing', fx: 'hit', me: { r: [52, 7], a: -0.45, h: [26, -8], p: [14, 0] }, foe: { h: [-10, 18] } },
   ] },
   '흘리며 치기': { near: 100, step: 6, push: 0, fall: { p: [28, 0], h: [-28, 0] }, keys: [   // 적의 주먹을 왼손으로 맞이했다가, 흘리는 그 순간 오른손으로 얼굴을 칩니다
     { n: '적 주먹 맞이하기', dt: 0.25, e: 'quadOut', fx: 'swing', me: { l: [44, -16], r: 'g', a: 0, h: [8, 0], p: [0, 0] }, foe: { r: [60, 0], l: 'g', h: [16, 0], p: [-6, 0] } },
@@ -188,7 +188,7 @@ function artPlace(s) {                        // 지금 때의 두 사람의 발
   for (const [o, who] of s.free ? [[fight.me, 'me']] : [[fight.me, 'me'], [s.foe, 'foe']]) {   // free에서는 나만 움직이고 머리는 내밀지 않습니다
     const A = k0[who], B = k1[who];
     Object.assign(o, artWorld(s, [mix(A.p[0], B.p[0], u), mix(A.p[1], B.p[1], u)]), { angle: s.a + mix(A.a, B.a, u) }, !s.free && { gait: 0 });   // free에서는 걷는 다리를 stride가 젓습니다
-    o.lean = s.free ? vec(s.lean.x, s.lean.y) :   // free에서 머리는 때리기 시작할 때 있던 자리 그대로입니다
+    o.lean = s.free ? (({ x, y }) => vec(s.lean.x + x, s.lean.y + y))(beside(vec(0, 0), o.angle, mix(A.h[0], B.h[0], u) - 10, mix(A.h[1], B.h[1], u))) :   // free에서는 때리기 시작할 때의 숙임에서 각본의 h(기본 10)만큼 몸통이 더 기울었다 돌아옵니다
       beside(vec(0, 0), o.angle, mix(A.h[0], B.h[0], u), mix(A.h[1], B.h[1], u));
   }
 }
