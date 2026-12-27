@@ -982,7 +982,7 @@ function hud() {
   put($('left'), alive());
   const why = fight.lost ? play.mode !== 'lab' ? '' : '쓰러졌습니다. 클릭하거나 R을 누르면 다시 합니다'
     : fight.tuning ? '고치는 동안 멈춰 있습니다'
-    : fight.away ? '클릭하면 이어서 합니다' : !fight.on ? play.mode === 'endless' ? '움직이거나 때리면 첫 웨이브가 옵니다' : (pointer.touch ? '움직이거나 때리면 싸움이 시작됩니다' : '먼저 움직이거나 때리면 싸움이 시작됩니다') : '';
+    : fight.away ? '클릭하면 이어서 합니다' : !fight.on ? play.mode === 'endless' ? '움직이거나 클릭, F, 스페이스를 누르면 첫 웨이브가 옵니다' : (pointer.touch ? '움직이거나 때리면 싸움이 시작됩니다' : '움직이거나 클릭, F, 스페이스를 누르면 싸움이 시작됩니다') : '';
   $('hold').hidden = !why;
   put($('hold'), why);
 }
