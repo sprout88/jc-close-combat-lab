@@ -4,7 +4,7 @@
 const HEAD_R = 21, FIST_R = 11.5;             // 머리와 주먹의 반지름. 그림과 판정이 같은 값을 씁니다
 const ME = { hp: 10, speed: 250 };
 /* 깎는 수: 주먹과 몽둥이는 1, 날붙이(단검, 일본도)는 즉발 2에 출혈 1, 총은 4. 나와 적이 같습니다 */
-const BLADE_HURT = 2, GUN_HURT = 4;
+const BLADE_HURT = 2, GUN_HURT = 2;
 
 /* 적의 종류마다 공격은 하나입니다.
      hp 버티는 수    hurt 내가 맞으면 깎이는 수    daze 맞으면 경직되는 시간    walk 걷는 속도(때리러 갈 때는 80 더 빠름)    stay 기다리며 서는 거리    near 이 안에 들어오면 공격    step 때리며 내딛는 거리
