@@ -149,20 +149,20 @@ TOOLS.rifleBare = { ...TOOLS.rifleSide, body: TOOLS.rifleSide.body.replace('M66 
 TOOLS.empty = { ...TOOLS.laid, x: 32, y: 48 };   // 손에 쥔 빈 총. 한눈에 알아보도록 옆으로 눕혀 쥡니다
 for (const t of Object.values(TOOLS)) { t.body = shapeOf(t.body); t.slit = shapeOf(t.slit); for (const key of ['base', 'port', 'hole', 'handle', 'bolt']) if (t[key]) t[key] = shapeOf(t[key]); }
 
-const THIN = 2.4;                               // 총 안쪽의 얇은 선(그림 칸 안에서)
+const THIN = 2.4;                             // 총 안쪽의 얇은 선(그림 칸 안에서)
 const SLIDE = 22;                             // 권총의 슬라이드가 밀리는 거리(그림 칸 안에서)
 const BOLT = 10, HANDLE = 12;                 // 소총의 노리쇠와 장전 손잡이가 뒤로 빠지는 거리(그림 칸 안에서)
 function inHand(g, id, back = 0, rack = 0) {  // (0, 0)이 손입니다. back은 슬라이드나 노리쇠가 뒤로 밀린 정도(0~1), rack은 소총의 장전 손잡이를 당긴 정도(0~1)
-  const t = TOOLS[id];
+  const t = TOOLS[id], edge = 2.4 / t.k;      // 흰 테의 굵기. 무기의 크기(k)와 상관없이 같습니다
   g.save();
   g.scale(t.k, t.k);
   g.translate(-t.x, -t.y);
   if (t.bolt) {                               // 소총: 장전 손잡이는 몸통 아래에 깔려 양 날개만 보이고, 당기면 뒤로 빠져나옵니다
     g.save();
     g.translate(-HANDLE * rack, 0);
-    paint(g, t.handle, pen.ink, 2.4 / t.k);
+    paint(g, t.handle, pen.ink, edge);
     g.restore();
-    paint(g, t.body, pen.ink, 2.4 / t.k);
+    paint(g, t.body, pen.ink, edge);
     paint(g, t.slit, pen.paper, 0);
     const open = Math.max(back, rack);        // 장전 손잡이를 당겨도 노리쇠가 함께 뒤로 옵니다
     if (open > 0.01) {                        // 탄피 구멍이 열리고, 뒤로 물러난 노리쇠 앞으로 빈 약실이 보입니다
@@ -182,9 +182,9 @@ function inHand(g, id, back = 0, rack = 0) {  // (0, 0)이 손입니다. back은
   if (t.base) {                               // 흰 테는 총 전체의 바깥에만 두르고, 총열과 슬라이드 사이는 얇은 선으로 가릅니다
     g.save();
     g.translate(-SLIDE * back, 0);
-    paint(g, t.body, pen.ink, 2.4 / t.k);
+    paint(g, t.body, pen.ink, edge);
     g.restore();
-    paint(g, t.base, pen.ink, 2.4 / t.k);
+    paint(g, t.base, pen.ink, edge);
     if (t.hole) paint(g, t.hole, pen.paper, 0);
     g.translate(-SLIDE * back, 0);
     paint(g, t.body, pen.ink, THIN * 2);
@@ -194,7 +194,7 @@ function inHand(g, id, back = 0, rack = 0) {  // (0, 0)이 손입니다. back은
     g.globalAlpha *= back;
     paint(g, t.port, pen.paper, 0);
     g.restore();
-  } else paint(g, t.body, pen.ink, 2.4 / t.k);
+  } else paint(g, t.body, pen.ink, edge);
   paint(g, t.slit, pen.paper, 0);
   g.restore();
 }

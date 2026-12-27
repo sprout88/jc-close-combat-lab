@@ -3,12 +3,22 @@
 const flat = document.createElement('canvas').getContext('2d');   // 한 덩이로 그린 뒤 옅게 얹을 때 쓰는 밑종이
 
 // 두 손의 자리. o.hand가 때리는 손입니다
-const guardAt = (o, side, chest) => { const dazed = o.stun && !o.pinned; return beside(chest, o.angle, dazed ? 24 : 32, side * (dazed ? 34 : 15)); };   // 붙잡힌 적은 맞아도 자세가 바뀌지 않습니다
+const dazedOf = o => o.stun && !o.pinned;      // 붙잡힌 적은 맞아도 자세가 바뀌지 않습니다
+const guardAt = (o, side, chest) => { const dazed = dazedOf(o); return beside(chest, o.angle, dazed ? 24 : 32, side * (dazed ? 34 : 15)); };
 function handsOf(o, chest) {
-  const hands = handsBare(o, chest);
-  const pin = fight.me.pin && [fight.me.flow, fight.me.duel, fight.me.cut, fight.me.whip, fight.me.gut].some(w => w?.foe === fight.me.pin.foe) ? null : fight.me.pin;   // 붙잡은 팔을 꺾는 동안은 꺾기 동작이 두 사람의 손을 정합니다
-  if (pin && o === pin.foe) { const { hand, grip, t, lock } = pin, s = pinShake(pin), at = pin.local ? pinFollow(pin, o) : lock ? lerp(grip, beside(chestOf(o), o.angle, 40, hand * 28), Ease.cubicOut(Math.min(1, t / SHIELD.pull))) : hands[hand]; hands[hand] = vec(at.x + s.x, at.y + s.y); }   // 팔꺾기 모양이면 손목이 비틀려 제 가슴 앞 옆에 옵니다. 그 팔만 떱니다   // 붙잡힌 팔만 팔꺾기 때처럼 부들부들 떱니다. 몸은 그대로입니다
-  if (o === fight.me && pin) { const { side, t } = o.pin; hands[side] = o.pin.local ? pinHold(o.pin) : lerp(hands[side], pinHold(o.pin), Ease.expoOut(Math.min(1, t / PIN.grab))); if (o.pin.trade) pinReach(o.pin, hands); }   // 붙잡는 손은 확 뻗어 적의 손에 붙고, 그 뒤로는 붙어 있습니다
+  const hands = handsBare(o, chest), { me } = fight;
+  const pin = me.pin && [me.flow, me.duel, me.cut, me.whip, me.gut].some(w => w?.foe === me.pin.foe) ? null : me.pin;   // 붙잡은 팔을 꺾는 동안은 꺾기 동작이 두 사람의 손을 정합니다
+  if (!pin) return hands;
+  if (o === pin.foe) {                        // 붙잡힌 팔만 부들부들 떱니다. 몸은 그대로입니다. 팔꺾기 모양이면 손목이 비틀려 제 가슴 앞 옆에 옵니다
+    const { hand, grip, t, lock } = pin, s = pinShake(pin);
+    const at = pin.local ? pinFollow(pin, o) : lock ? lerp(grip, beside(chestOf(o), o.angle, 40, hand * 28), Ease.cubicOut(Math.min(1, t / SHIELD.pull))) : hands[hand];
+    hands[hand] = vec(at.x + s.x, at.y + s.y);
+  }
+  if (o === me) {                             // 붙잡는 손은 확 뻗어 적의 손에 붙고, 그 뒤로는 붙어 있습니다
+    const { side, t } = pin;
+    hands[side] = pin.local ? pinHold(pin) : lerp(hands[side], pinHold(pin), Ease.expoOut(Math.min(1, t / PIN.grab)));
+    if (pin.trade) pinReach(pin, hands);
+  }
   return hands;
 }
 function handsBare(o, chest) {
@@ -70,10 +80,13 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   }
   if (o.tool === 'katana') { const { at, angle } = swordRest(), k = Math.max(o.sheath ?? 0, encased(o)), grip = polar(at, angle, -11), mouth = polar(hipOf(o).at, hipOf(o).angle, 16); hands[1] = lift(1, at); hands[-1] = lift(-1, lerp(grip, mouth, k)); }
   if (o.tool === 'bat') { const { at, left } = restOf('bat'); hands[1] = lift(1, at); hands[-1] = lift(-1, left); }
-  if (gunTool(o.tool)) {                // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
-    const { at, angle, up } = gripOf(o, chest), rifle = o.tool === 'rifle', to = rifle ? beside(at, angle, emptySide(o) ? RIFLE.outFore : RIFLE.fore, -RIFLE.foreSide) : cupAt(at, angle, 1), p = rifle ? 1 : Math.min(1, up);   // 소총은 빈손이 늘 총열 덮개를 받칩니다
+  if (gunTool(o.tool)) {                      // 총 쥔 팔만 곧게 뻗어 겨누고, 빈팔은 굽혀 가슴께에 붙입니다. 쏘면 반동으로 밀립니다
+    const { at, angle, up } = gripOf(o, chest), rifle = o.tool === 'rifle', bare = rifle && emptySide(o);
+    const to = rifle ? beside(at, angle, bare ? RIFLE.outFore : RIFLE.fore, -RIFLE.foreSide) : cupAt(at, angle, 1), p = rifle ? 1 : Math.min(1, up);   // 소총은 빈손이 늘 총열 덮개를 받칩니다
+    const grasp = bare ? 1 - Ease.cubicOut(o.dump ? span(o.dump.t, DUMP_SWAP, DUMP_END) : 1)   // 바깥으로 멀리 비켜 든 빈 소총은 앞손이 닿지 않아 한 손으로 듭니다
+      : rifle && o.dump?.t > DUMP.coil ? 0.2 : 1;                                             // 소총을 휙 돌릴 때는 앞손을 잠깐 놓았다가 다시 쥡니다
     hands[1] = lift(1, at);
-    hands[-1] = lift(-1, lerp(hands[-1], to, p * (rifle && emptySide(o) ? 1 - Ease.cubicOut(o.dump ? span(o.dump.t, DUMP_SWAP, DUMP_END) : 1) : rifle && o.dump?.t > DUMP.coil ? 0.2 : 1)));   // 바깥으로 멀리 비켜 든 빈 소총은 앞손이 닿지 않아 한 손으로 듭니다   // 소총을 휙 돌릴 때는 앞손을 잠깐 놓았다가 다시 쥡니다
+    hands[-1] = lift(-1, lerp(hands[-1], to, p * grasp));
   }
   if (o.shield) holdHands(o, chest, hands);
   if (o.hurl?.from) { const p = Ease.cubicInOut(span(o.hurl.t, 0.1, HURL.end)); for (const side of [-1, 1]) hands[side] = blend(offBody(o, o.hurl.from[side]), hands[side], side === o.hurl.loose ? Ease.cubicOut(Math.min(1, o.hurl.t / 0.09)) : p); }   // 쥐었던 자리에서 거둡니다
@@ -101,8 +114,8 @@ function myHands(o, chest, hands) {           // 하는 동작마다 그 자세�
   return hands;
 }
 function holdHands(o, chest, hands) {         // 적을 붙든 두 손. 끌어안으면 왼손은 어깨를 움켜쥐고, 오른팔은 목을 감습니다
-  const { shield } = o;
-  const { t, foe } = shield, p = Ease.cubicOut(Math.min(1, t / SHIELD.pull)), at = { [-1]: polar(polar(chestOf(foe), o.angle, -3), o.angle - TAU / 4, 28), 1: gunTool(o.tool) ? hands[1] : beside(foeHead(foe), o.angle, o.tool ? 25 : 21, o.tool ? 24 : 12) };
+  const { shield } = o, { t, foe } = shield, p = Ease.cubicOut(Math.min(1, t / SHIELD.pull));
+  const at = { [-1]: polar(polar(chestOf(foe), o.angle, -3), o.angle - TAU / 4, 28), 1: gunTool(o.tool) ? hands[1] : beside(foeHead(foe), o.angle, o.tool ? 25 : 21, o.tool ? 24 : 12) };
   if (shield.lock) { const { side } = shield.lock, { joint, hand } = armsOf(foe)[side]; at[-side] = blend(hand, joint, 0.5); at[side] = freeHand(o, chest); }   // 한 손만 뻗어 비튼 손목을 쥐고, 다른 손은 내려 두었다가 클릭하면 때립니다
   for (const side of [-1, 1]) hands[side] = shield.trade && side === shield.lock.side ? tradePose(shield).at : blend(offBody(o, shield.reach[side]), at[side], p);   // 무기를 맞바꿀 때 남은 손은 비틀린 손까지 갔다가 옵니다
   if (shield.how === pummel && o.tool === 'bat') hands[1] = blend(hands[1], pummelPose(shield.snap).at, Math.min(1, shield.snap / PUMMEL.start));
@@ -125,7 +138,7 @@ function freeHand(o, chest) {                 // 팔을 꺾어 붙드는 동안 
   return jab ? jabFist(jab, jabOut(jab)) : polar(chest, o.angle + TAU / 4, lock.side * 36);
 }
 function theirHands(o, chest, hands) {
-  const dazed = o.stun && !o.pinned;
+  const dazed = dazedOf(o);
   if (!dazed && (o.act || o.def.tool)) hands[o.hand] = weaponOf(o).a;
   if (o.type === 'katana' && fight.me.duel?.foe === o) hands[-o.hand] = polar(o.held, fight.me.duel.slant, -11);
   else if (o.type === 'katana' && !dazed) { const { a, angle } = weaponOf(o); hands[-o.hand] = polar(a, angle, -11); }   // 두 손으로 쥡니다
@@ -173,17 +186,18 @@ function theirHands(o, chest, hands) {
   if (o.shrug > 0) for (const side of [-1, 1]) if (o.type === 'fist' && !o.act || o.type !== 'katana' && side !== o.hand) hands[side] = blend(hands[side], beside(chest, o.angle, 42, side * 52), shrugOf(o));   // 때리거나 무기를 쥔 손은 빼고 뿌리칩니다
   return hands;
 }
-function gripOf(o, chest = chestOf(o)) {
+function gripOf(o, chest = chestOf(o)) {     // 내가 총을 쥔 손의 자리와 총의 방향. up은 허리(0)에서 겨눈 자리(1)까지 들어 올린 정도
+  const jolt = o.shot ? kickOf(o.shot.t) : 0, tilt = o.shot?.tilt ?? 0;
   if (o.shield?.how === headshot) {            // 총구를 붙잡은 적의 관자놀이에 댑니다
-    const { foe, snap } = o.shield, k = Ease.cubicOut(clamp(snap / HEADSHOT.raise, 0, 1)), from = shieldGun(), way = foe.angle - TAU / 4, jolt = o.shot ? kickOf(o.shot.t) : 0, to = polar(foe, way + Math.PI, 56 + 20 * jolt);
-    return { up: 1, at: lerp(from.at, to, k), angle: turnTo(from.angle, way, k) + (o.shot?.tilt ?? 0) * jolt };
+    const { foe, snap } = o.shield, k = Ease.cubicOut(clamp(snap / HEADSHOT.raise, 0, 1)), from = shieldGun(), way = foe.angle - TAU / 4, to = polar(foe, way + Math.PI, 56 + 20 * jolt);
+    return { up: 1, at: lerp(from.at, to, k), angle: turnTo(from.angle, way, k) + tilt * jolt };
   }
   if (o.shield?.how === pummel) { const { at, angle } = pummelPose(o.shield.snap), from = shieldGun(), k = Math.min(1, o.shield.snap / PUMMEL.start); return { up: 1, at: lerp(from.at, at, k), angle: turnTo(from.angle, angle, k) }; }
-  if (o.shield) { const { at, angle } = o.shield.lock ? lockGun() : shieldGun(), jolt = o.shot ? kickOf(o.shot.t) : 0; return { up: 1, at: polar(at, angle, (o.shield.lock ? -14 : -20) * jolt), angle: angle + (o.shot?.tilt ?? 0) * jolt }; }      // 내가 총을 쥔 손의 자리와 총의 방향. up은 허리(0)에서 겨눈 자리(1)까지 들어 올린 정도
-  const up = o.raise ? Ease.backOut(o.raise.t / RAISE) : 1, jolt = o.shot ? kickOf(o.shot.t) : 0, sway = Math.sin(o.step) * o.gait * 2.5;
+  if (o.shield) { const { at, angle } = o.shield.lock ? lockGun() : shieldGun(); return { up: 1, at: polar(at, angle, (o.shield.lock ? -14 : -20) * jolt), angle: angle + tilt * jolt }; }
+  const up = o.raise ? Ease.backOut(o.raise.t / RAISE) : 1, sway = Math.sin(o.step) * o.gait * 2.5;
   const out = o.tool === 'rifle' && emptySide(o) ? RIFLE.out * (o.dump ? Ease.cubicOut(span(o.dump.t, DUMP_SWAP, DUMP_END)) : 1) : 0;   // 눕혀 든 빈 소총은 몸에 파고들지 않게 바깥으로 비켜 듭니다
-  if (o.tool === 'rifle') return { up, at: beside(chest, o.angle, mix(4, RIFLE.hold, up) - RIFLE.kick * jolt, mix(20, RIFLE.aside, up) + sway + out), angle: o.angle + 0.9 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * 0.5 * jolt };   // 소총은 개머리를 어깨에 붙여 덜 튑니다
-  return { up, at: beside(chest, o.angle, mix(8, GUN.hold, up) - 20 * jolt, mix(26, 0, up) + sway), angle: o.angle + 1.5 * (1 - up) + 0.9 * o.up + (o.shot?.tilt ?? 0) * jolt };
+  if (o.tool === 'rifle') return { up, at: beside(chest, o.angle, mix(4, RIFLE.hold, up) - RIFLE.kick * jolt, mix(20, RIFLE.aside, up) + sway + out), angle: o.angle + 0.9 * (1 - up) + 0.9 * o.up + tilt * 0.5 * jolt };   // 소총은 개머리를 어깨에 붙여 덜 튑니다
+  return { up, at: beside(chest, o.angle, mix(8, GUN.hold, up) - 20 * jolt, mix(26, 0, up) + sway), angle: o.angle + 1.5 * (1 - up) + 0.9 * o.up + tilt * jolt };
 }
 // 권총의 슬라이드: 쏘는 순간 확 밀리고, 눈에 보이도록 실제보다 늦게 돌아옵니다. 다음 발(GUN.gap) 전에는 다 닫힙니다. 마지막 총탄을 쏘면 밀린 채로 멈춥니다
 const slideAt = t => t < 0.03 ? t / 0.03 : 1 - Ease.quadIn(clamp((t - 0.13) / 0.15, 0, 1));
@@ -226,12 +240,7 @@ const hotOf = o => o.act && o.act.phase !== 'back' && o.act.phase !== 'pick';
    모든 사람의 같은 겹을 함께 그려서, 머리는 누구의 몸에도 가려지지 않습니다. */
 const BODY_ALPHA = 0.55, FIST_ALPHA = 0.72;   // 몸과 맨주먹의 진하기. 겹치면 아래 것이 비쳐 보입니다
 const bareFists = o => o === fight.me || o.type === 'fist';   // 주먹으로 때리는 사람. 나머지의 손은 판정이 없어 몸과 함께 그립니다
-const plainFill = o => o === fight.me ? COLOR.orange : o.dead ? COLOR.dead : o.flash || o.stun ? COLOR.grey : COLOR.ink;   // 주먹은 피 흘려도 깜빡이지 않습니다. 빨간 주먹은 곧 때릴 손이라 헷갈리지 않게 합니다
-const fillOf = o => o.wound && !o.dead ? bleedInk(o, plainFill(o)) : plainFill(o);
-function bleedInk(o, base) {                  // 피 흘리는 동안 몸이 붉게 부드럽게 켜졌다 꺼집니다. 하나씩 깎이는 때에 맞춰 가장 붉습니다
-  const glow = 0.5 + 0.5 * Math.cos(o.wound.t / BLEED.tick * TAU);   // 베인 순간부터 가장 붉게 시작합니다
-  return `color-mix(in srgb, ${COLOR.red} ${Math.round(25 + 60 * glow)}%, ${base})`;
-}
+const fistFill = o => o === fight.me ? COLOR.orange : o.dead ? COLOR.dead : o.flash || o.stun ? COLOR.grey : COLOR.ink;   // 맨주먹의 색. 피 흘려도 붉게 깜빡이지 않습니다. 빨간 주먹은 곧 때릴 손이라 헷갈리지 않게 합니다
 function sized(g, o, draw) {                  // 몸집(size)이 큰 사람은 발을 중심으로 크게 그립니다
   g.save();
   if (o.size > 1) { g.translate(o.x, o.y); g.scale(o.size, o.size); g.translate(-o.x, -o.y); }
@@ -296,7 +305,7 @@ function drawTorso(o) {
   flat.clearRect(0, 0, flat.canvas.width, flat.canvas.height);
 }
 const TRAIL_N = 12;                           // 휘두른 자국을 이루는 마디의 수
-/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 그 팔이 쥔 무기도 함께입니다. 색을 가리기 어려운 사람도 알아보도록, 노리는 적의 파란 손에는 작은 점을 찍습니다. 반격할 수 있는 거리도 그 손까지 잽니다(gapTo). */
+/* 지금 누르면 반격할 적(aimed)의 팔은 진하게, 반격할 수 있는 나머지 적의 팔은 연하게 칠합니다. 그 팔이 쥔 무기도 함께입니다. 반격할 수 있는 거리도 그 손까지 잽니다(gapTo). */
 const PALE = 40;                              // 연한 팔에 섞는 색의 비율(%)
 let aimedAt = null;                           // 한 장면에 한 번만 찾습니다
 function aimNow() {
@@ -304,19 +313,19 @@ function aimNow() {
   if (fight.lost || me.shield || holding()) return null;
   return blow?.foe && !blow.done ? blow.foe : blueNear();
 }
-const openBase = foe => foe.pinned ? COLOR.orange : shooter(foe) ? COLOR.teal : COLOR.blue;   // 빗나간 팔(반격)은 파랑, 늘 겨누고 있는 총을 뺏을 수 있는 팔은 청록입니다   // 붙잡힌 팔은 주황으로 진하게 떱니다
+const openBase = foe => foe.pinned ? COLOR.orange : shooter(foe) ? COLOR.teal : COLOR.blue;   // 빗나간 팔(반격)은 파랑, 늘 겨누고 있는 총을 뺏을 수 있는 팔은 청록, 붙잡힌 팔은 주황입니다
 const openInk = foe => foe === aimedAt || inHands(foe) || foe.pinned ? openBase(foe) : `color-mix(in srgb, ${openBase(foe)} ${PALE}%, ${COLOR.white})`;
-function drawOpenArm(o) {                     // 빗나간 팔. 파란 동안 반격이 닿습니다
-  const { shoulder, joint, hand } = armsOf(o)[o.openHand];
+function drawLimb(o, side, ink) {             // 색을 칠해 따로 보이는 팔: 빗나간 팔(파란 동안 반격이 닿습니다)과 못 쓰는 팔
+  const { shoulder, joint, hand } = armsOf(o)[side];
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [edge, color] of [[5, pen.paper], [0, openInk(o)]]) {
+  for (const [edge, color] of [[5, pen.paper], [0, ink]]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = ARM_R * 2 + edge;
     ctx.beginPath();
     for (const p of [shoulder, joint, hand]) ctx.lineTo(p.x, p.y);
     ctx.stroke();
   }
-  paint(ctx, disc(hand.x, hand.y, handR(o)), openInk(o), 0);
+  paint(ctx, disc(hand.x, hand.y, handR(o)), ink, 0);
 }
 const PAIN_INK = { glow: '#ffe98a', beat: 2.4 };   // 아파하는 팔의 옅은 노란색과, 1초에 켜졌다 꺼지는 횟수
 function lameInk(o, side) {                   // 못 쓰는 팔은 옅은 노란색입니다. 방금 다쳐 아파하는 동안은 그 색이 부드럽게 켜졌다 꺼집니다
@@ -332,18 +341,6 @@ function drawLodged(at, angle, tool, rounds) { // 몸에 꽂힌 내 단검이나
   ctx.scale(HELD_SCALE, HELD_SCALE);
   withPen({ ink: COLOR.orange }, () => inHand(ctx, id));
   ctx.restore();
-}
-function drawLameArm(o, side) {
-  const { shoulder, joint, hand } = armsOf(o)[side], ink = lameInk(o, side);
-  ctx.lineCap = ctx.lineJoin = 'round';
-  for (const [edge, color] of [[5, pen.paper], [0, ink]]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = ARM_R * 2 + edge;
-    ctx.beginPath();
-    for (const p of [shoulder, joint, hand]) ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-  }
-  paint(ctx, disc(hand.x, hand.y, handR(o)), ink, 0);
 }
 function drawPunchTrail(jab, chest) {         // 크게 휘두른 주먹이 지나간 자리. 꼬리로 갈수록 가늘어집니다
   const top = jab.done ? jab.far : jab.p, trail = Array.from({ length: TRAIL_N }, (_, i) => [jabFist(jab, Math.max(0, top - 0.5 * (1 - i / (TRAIL_N - 1)))), i / (TRAIL_N - 1)]), edge = way => trail.map(([at, k]) => polar(at, aimAt(chest, at), way * 11 * k));
@@ -492,16 +489,18 @@ function drawArms(o) {                        // 판정이 있는 맨주먹과 �
   }
   const hands = handsOf(o, chestOf(o)), hot = hotOf(o), tool = o.def?.tool;
   sized(ctx, o, () => {
-    for (const side of [-1, 1]) if (lameOn(o, side)) drawLameArm(o, side);
+    for (const side of [-1, 1]) if (lameOn(o, side)) drawLimb(o, side, lameInk(o, side));
     if (o.lodged) drawLodged(hiltAt(o), o.lodged.angle, o.lodged.tool, o.lodged.rounds);
-    if (o.open) drawOpenArm(o);
-    const gun = o === fight.me && gunTool(o.tool), fists = () => { if (bareFists(o)) for (const side of [-1, 1]) if (side !== hiddenArm(o)) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : plainFill(o)); };
+    if (o.open) drawLimb(o, o.openHand, openInk(o));
+    const gun = o === fight.me && gunTool(o.tool), fists = () => {
+      if (bareFists(o)) for (const side of [-1, 1]) if (side !== hiddenArm(o)) drawFist(hands[side], o.open && side === o.openHand ? openInk(o) : lameOn(o, side) ? lameInk(o, side) : hot && side === o.hand ? COLOR.red : fistFill(o));
+    };
     const jab = o === fight.me && o.shield?.jab;
     if (jab?.swing && jab.tool !== 'bat' && !(jab.done && jab.t > JAB.swing.hit + 0.14)) drawPunchTrail(jab, chestOf(o));
     if (gun) fists();   // 위에서 보면 총이 쥔 손을 덮습니다
     if (tool && o.hand !== hiddenArm(o)) drawTheirs(o, hands, hot);   // 안 보이는 팔에 쥔 무기도 안 보입니다
     if (o === fight.me && (o.tool || o.pitch)) drawMine(o, hands);
-    if (gun && o.flow?.kind === 'snatch' && snatchPose(o.flow).racking) drawFist(hands[-o.flow.side], plainFill(o));   // 슬라이드를 당기는 손은 총 위에 있습니다
+    if (gun && o.flow?.kind === 'snatch' && snatchPose(o.flow).racking) drawFist(hands[-o.flow.side], fistFill(o));   // 슬라이드를 당기는 손은 총 위에 있습니다
     if (!gun) fists();
   });
 }
@@ -682,15 +681,10 @@ function drawTell(foe) {
     drawZone(road, def.r, locked ? mix(0.8, 1, full) : mix(0.2, 0.5, full));
     return;
   }
-  if (SWINGS[foe.style]) {                     // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
-    const list = sweepOf(foe).filter(w => !(w.short < (def.bite === 'tip' ? 0.95 : 0.5)));
-    drawZone(list, def.r, 0.16);
-    if (winding) drawZone(list.slice(0, Math.ceil(full * list.length)), def.r, 0.26);
-    return;
-  }
-  if (def.arc) { drawFan(foe, 1, 0.2); if (winding) drawFan(foe, full, 0.3); return; }
-  if (foe.type === 'knife') { drawLine(foe, 1, 0.3); if (winding) drawLine(foe, full, 0.5); return; }
-  const list = sweepOf(foe);
+  const tried = SWINGS[foe.style];             // 시험하는 휘두르는 법은 무기가 지나갈 자리를 그대로 칠합니다. 높이 들려 닿지 않는 자리는 빼고
+  if (!tried && def.arc) { drawFan(foe, 1, 0.2); if (winding) drawFan(foe, full, 0.3); return; }
+  if (!tried && foe.type === 'knife') { drawLine(foe, 1, 0.3); if (winding) drawLine(foe, full, 0.5); return; }
+  const list = tried ? sweepOf(foe).filter(w => !(w.short < (def.bite === 'tip' ? 0.95 : 0.5))) : sweepOf(foe);
   drawZone(list, def.r, 0.16);
   if (winding) drawZone(list.slice(0, Math.ceil(full * list.length)), def.r, 0.26);
 }
@@ -841,6 +835,7 @@ function drawSpacing() {
 function drawFight() {
   pickable = stuckKnife();
   aimedAt = aimNow();
+  if (flat.canvas.width !== canvas.width || flat.canvas.height !== canvas.height) Object.assign(flat.canvas, { width: canvas.width, height: canvas.height });   // 밑종이는 화면과 같은 크기입니다
   const k = world.scale * world.dpr, { me, foes } = fight;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.fillStyle = BRICK.face;                 // 방이 화면보다 좁으면 그 바깥은 모두 벽입니다
@@ -857,7 +852,6 @@ function drawFight() {
   const litter = litterAlpha();                // 웨이브 사이에 옅어지며 사라집니다
   ctx.globalAlpha = litter;
   for (const o of fight.bodies) if (!o.toss || o.toss.down) drawBody(o, o.t < DROP_TIME ? COLOR.grey : COLOR.dead);
-  if (flat.canvas.width !== canvas.width || flat.canvas.height !== canvas.height) Object.assign(flat.canvas, { width: canvas.width, height: canvas.height });
   for (const o of fight.knives) if (!o.hop) drawItem(o);
   ctx.globalAlpha = 1;
   fight.ghosts.forEach(drawGhost);
