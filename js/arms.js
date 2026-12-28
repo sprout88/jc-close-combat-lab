@@ -132,6 +132,11 @@ function pinGrab(foe) {                       // 내 두 손 가운데 그 팔�
   sound.slip();
 }
 const unpin = foe => { fight.me.pin = null; Object.assign(foe, { freeze: 0, pinned: false }); };   // 그냥 손을 놓습니다. 뿌리칠 힘이 없는 적입니다
+const pinHeld = () => { const p = fight.me.pin; return p && !p.broke && !p.foe.down && fight.foes.includes(p.foe) ? p : null; };   // 아직 꺾지 않고 붙잡고 있는 팔
+function pinKeep() {                          // 붙잡은 팔은 놓을 때까지 우클릭이 듣습니다. 그 적을 때리거나 내가 맞으면 팔이 모두 꺼지므로(closeArms, land, clout), 한 걸음이 끝날 때마다 다시 켭니다
+  const p = !fight.lost && pinHeld();
+  if (p) Object.assign(p.foe, { open: p.foe.open || 0.1, openHand: p.hand });
+}
 function pinFree() {                          // 붙잡은 팔을 놓습니다. 놓여난 적은 팔을 뿌리치고, 아픈 손목을 부여잡고 잠시 못 싸웁니다
   const { me } = fight, p = me.pin;
   if (!p) return;

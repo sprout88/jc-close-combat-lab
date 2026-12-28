@@ -117,6 +117,7 @@ function tickFight(dt) {
   runShots(dt);
   runDecor(dt);
   runBodies(dt);
+  pinKeep();
   runWounds(dt);
   runMode(dt);
   follow(easeTo(dt, CAM_EASE));

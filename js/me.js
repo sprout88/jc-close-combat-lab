@@ -136,6 +136,8 @@ const ringOf = foe => (shooter(foe) ? GUN_RING : RING) * foe.size;
 const reachR = () => RULES.arm + FIST_R;
 const gapTo = foe => dist(chestOf(fight.me), foeHead(foe)) - ringOf(foe);   // 내 가슴이 반격 원 밖으로 벗어난 거리. 0보다 작으면 원 안입니다
 function blueNear(fits = () => true) {
+  const held = pinHeld();
+  if (held) return fits(held.foe) ? held.foe : null;   // 붙잡고 있으면 거리와 상관없이 그 팔입니다
   const head = headOf(fight.me), off = foe => dist(head, fistOf(foe)) - handR(foe);   // 마우스가 어디에 있든, 내 머리에서 가장 가까운 파란 손입니다
   return fight.foes.filter(f => f.open && !f.down && gapTo(f) < 0 && fits(f)).map(f => [off(f), f]).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
 }
