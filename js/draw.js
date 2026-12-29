@@ -26,14 +26,9 @@ function handsBare(o, chest) {
   if (o.wrist) return soreHands(o, chest);     // 붙잡혔다 놓여나 손목을 부여잡은 적
   if (o.bereft) return bereftHands(o, chest);   // 무기를 뺏기고 빈손을 내려다보는 적
   const hands = placeHands(o, chest);
-  if (o !== fight.me) return o.act?.phase === 'pick' ? scoopHands(o, hands, chest) : hands;
+  if (o !== fight.me) return hands;
   if (o.lay && !(o.blow && o.hand === 1)) return layHands(o.lay, hands);
   return hands;
-}
-function scoopHands(o, hands, chest) {       // 무기를 집는 적: 한 손을 바닥으로 뻗었다가, 쥐고 평소의 자세로 가져옵니다
-  const { t, spot, got } = o.act, k = scoopK(o.act), { hand } = o;
-  if (!got) return { ...hands, [hand]: blend(hands[hand], spot, Ease.cubicInOut(Math.min(1, t / SCOOP.grab))) };
-  return { [hand]: blend(spot, hands[hand], k), [-hand]: blend(guardAt(o, -hand, chest), hands[-hand], k) };
 }
 /* 권총 파지(위버 자세): 총 쥔 팔은 곧게 뻗고, 빈손은 팔꿈치를 굽혀 총을 감싸 쥡니다. 총 쥔 쪽 어깨를 뒤로 빼고 빈손 쪽 어깨를 앞으로 내밀어서, 뻗은 팔과 굽힌 팔이 또렷이 갈립니다.
    뻗은 팔이 반격할 수 있는 팔입니다. gunStance는 총 쥔 손의 쪽(1 오른손, -1 왼손)이고, 그 자세가 아니면 0입니다 */
@@ -178,7 +173,7 @@ function elbow(a, b, side) {                  // 팔꿈치는 바깥으로 굽�
 }
 
 // 빨강은 탄입니다. 당기기 시작할 때 물들고, 거둘 때 풀립니다
-const hotOf = o => o.act && o.act.phase !== 'back' && o.act.phase !== 'pick';
+const hotOf = o => o.act && o.act.phase !== 'back';
 /* 사람은 세 겹으로 나누어 그립니다: 몸(판정 없음, 반투명) → 주먹과 무기 → 머리.
    모든 사람의 같은 겹을 함께 그려서, 머리는 누구의 몸에도 가려지지 않습니다. */
 const BODY_ALPHA = 0.55, FIST_ALPHA = 0.72;   // 몸과 맨주먹의 진하기. 겹치면 아래 것이 비쳐 보입니다
@@ -287,7 +282,7 @@ function drawTheirs(o, hands, hot) {          // 적이 쥔 무기
   const hold = hands[o.hand];
   ctx.translate(hold.x, hold.y);
   ctx.rotate(slantOf(o));
-  ctx.scale(HELD_SCALE * (o.stun ? 1 : mix(1, weaponOf(o).short ?? 1, o.act?.got ? scoopK(o.act) : 1)), HELD_SCALE);
+  ctx.scale(HELD_SCALE * (o.stun ? 1 : weaponOf(o).short ?? 1), HELD_SCALE);
   if (tool === 'rifle') ctx.scale(1, o.hand);   // 왼손에 든 소총은 탄피 구멍이 바깥쪽을 보게 뒤집습니다
   const blue = o.open && o.openHand === o.hand;   // 파란 팔이 쥔 무기는 팔과 같은 색입니다. F로 뺏을 수 있는 무기입니다
   withPen(hot && !bite ? { ink: COLOR.red } : blue ? { ink: openInk(o) } : {}, () => inHand(ctx, heldAs(o), gunTool(tool) ? slideOf(o) : 0, tool === 'rifle' ? rackOf(o) : 0));
@@ -436,17 +431,11 @@ function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }, color) {
   circle(hp, color, 1);
   ctx.globalAlpha = 1;
 }
-const PICK_INK = { glow: '#2ecc71', beat: 2 };   // 무기를 줍는 적의 머리가 켜졌다 꺼지는 초록색과, 1초에 깜빡이는 횟수
-function pickInk(o, base) {                   // 줍는 동안 머리가 초록색으로 부드럽게 켜졌다 꺼져, 지금 때리면 무기를 놓친다는 것을 알립니다
-  const glow = 0.5 - 0.5 * Math.cos(o.act.t * TAU * PICK_INK.beat);
-  return `color-mix(in srgb, ${PICK_INK.glow} ${Math.round(45 + 55 * glow)}%, ${base})`;
-}
 function drawHead(o) {
-  const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead, picking = !mine && o.act?.phase === 'pick';
+  const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead;
   sized(ctx, o, () => {
-    const ink = picking ? pickInk(o, color) : color;
-    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash ? hit : ink, 6.5);
-    drawLife(o, head, ink);   // 체력이 깎인 적은 안쪽 원도 함께 깜빡입니다
+    paint(ctx, disc(head.x, head.y, HEAD_R), o.flash ? hit : color, 6.5);
+    drawLife(o, head, color);
   });
 }
 

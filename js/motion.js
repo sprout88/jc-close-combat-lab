@@ -187,7 +187,6 @@ const MOTIONS = {
     ['소총 이어 쏘기', '', foeHits('rifle', 320)],
     ['권총 재장전', '', reloads('gun')],
     ['소총 재장전', '', reloads('rifle')],
-    ['바닥의 무기 줍기', '', function* () { const [foe] = stage(null, [['fist', 220]]); drops('dagger', 120, 0.5); lab.stand = []; yield* till(() => foe.type === 'knife'); }],
     ['넘어졌다 일어나기', '', function* () { const [foe] = stage('bat', [['gun', 130]]); yield* rest(12); yield* push('tap'); yield* till(() => foe.down); yield* till(() => !foe.down); }],   // 몽둥이에 맞은 총 든 적은 넘어집니다
   ],
 };

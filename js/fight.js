@@ -31,7 +31,7 @@ const FOES = {
 };
 // 패널에서 고치는 값
 const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0, rifle: 0 };   // 나올 적의 수
-const STUB = Object.setPrototypeOf({ name: '부러진 일본도', near: 108, stay: 170, hold: 42, bite: 'nub', stub: true }, FOES.katana);   // 부러진 일본도를 주운 적. 나머지 값은 일본도를 따르고, 닿는 거리만 아주 짧습니다
+const STUB = Object.setPrototypeOf({ name: '부러진 일본도', near: 108, stay: 170, hold: 42, bite: 'nub', stub: true }, FOES.katana);   // 부러진 일본도를 쥔 적(맞바꾸기로 쥐여 준 것). 나머지 값은 일본도를 따르고, 닿는 거리만 아주 짧습니다
 const RULES = {
   beat: 0.4,                                  // 다음 적이 덤비기까지의 간격(초). 덤빌 수 있는 적은 모두 덤빕니다
   lead: 1,                                    // 내가 걷는 앞을 내다보고 노리는 정도
@@ -131,8 +131,8 @@ function placeFoe(type) {                     // 처음부터 다 보이도록, 
     const room = Math.min(dist(p, fight.me) - NEAREST, ...fight.foes.map(o => dist(o, p) - apart(o, { size }) - 14));
     if (room > best) { at = p; best = room; }
   }
-  const foe = { ...stander(at.x, at.y, aimAt(at, fight.me)), type, def, hp: def.hp, full: def.hp, size, level: 1, goal: null,
-    turn: false, rest: 0.1 + Math.random() * 0.3, still: false, act: null, swept: null, round: 0, stuck: 0, stun: 0, hand: 1, open: 0, openHand: 1, rounds: def.ammo, clip: def.clip, reload: 0, bleed: 0 };   // open은 업어칠 수 있는 남은 시간, openHand는 그때 내지른 팔, level은 대치하며 총을 겨눈 정도, full은 처음 버티던 수, goal은 주우러 가는 무기
+  const foe = { ...stander(at.x, at.y, aimAt(at, fight.me)), type, def, hp: def.hp, full: def.hp, size, level: 1,
+    turn: false, rest: 0.1 + Math.random() * 0.3, still: false, act: null, swept: null, round: 0, stuck: 0, stun: 0, hand: 1, open: 0, openHand: 1, rounds: def.ammo, clip: def.clip, reload: 0, bleed: 0 };   // open은 업어칠 수 있는 남은 시간, openHand는 그때 내지른 팔, level은 대치하며 총을 겨눈 정도, full은 처음 버티던 수
   foe.lean = polar(vec(0, 0), foe.angle, shooter(foe) ? 6 : 10);
   fight.foes.push(foe);
 }
@@ -144,5 +144,5 @@ function faceOff(dt) {                        // 대치하는 동안: 손을 든
 }
 
 const HALT = { act: null, swept: null, turn: false };   // 하던 공격을 그만두는 적
-const jolt = (foe, more) => (fumble(foe), Object.assign(foe, { flash: 0.12, ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, ...more }));   // 맞은 적: 하던 것이 끊기고 그 자리에 멈춥니다. more는 비틀거리는 시간(stun)과 밀리는 쪽(push) 같은 것
+const jolt = (foe, more) => Object.assign(foe, { flash: 0.12, ...HALT, still: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0, ...more });   // 맞은 적: 하던 것이 끊기고 그 자리에 멈춥니다. more는 비틀거리는 시간(stun)과 밀리는 쪽(push) 같은 것
 const closeArms = () => { for (const foe of fight.foes) foe.open = 0; };   // 파란 팔이 모두 꺼집니다

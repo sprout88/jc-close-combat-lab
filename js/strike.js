@@ -87,7 +87,6 @@ function punchHit() {                         // 나와 적이 다 움직인 뒤
    한 명을 계속 때려 묶어 둘 수 있지만, 그동안 다른 적은 막지 못합니다. */
 function land(foe, angle, cut = null) {       // cut은 던진 무기나 총에 맞은 것('thrown', 'shot')
   const at = headOf(foe);
-  fumble(foe);                                // 줍던 무기는 놓칩니다
   foe.hp = cut === 'shot' ? foe.hp - GUN_HURT : cut ? 0 : foe.hp - 1;   // 총은 둘 깎고(두 발에 쓰러짐), 던진 무기는 끝냅니다
   foe.flash = 0.12;
   if (foe.act?.phase !== 'out' && !foe.pinned) {   // 주먹(잽)은 밀어내지 않고 그 자리에서 움찔하게 합니다. 붙잡힌 적은 뻗은 팔 그대로입니다

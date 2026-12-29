@@ -76,7 +76,6 @@ function startArt(tech, foe, still = false, slow = 1, ease = null, game = false,
   } else if (game) { a = aimAt(me, foe); o = polar(foe, a, -tech.d); from = tech.d - dist(me, foe); }
   const local = p => { const dx = p.x - o.x, dy = p.y - o.y, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, -dx * s + dy * c]; };
   const start = hands && { r: { w: local(hands[1]) }, l: { w: local(hands[-1]) }, a: bend(a, me.angle) };
-  if (game === true) fumble(foe);             // 무기를 줍던 적은 놓칩니다
   me.art = { tech, still, game, free, lean: vec(me.lean.x, me.lean.y), keys: artFill(tech, still, slow, ease, from, start), t: 0, foe, o, a, fired: 1 };
   if (free) me.art.keys.at(-1).me.p = [0, 0];   // 꽂을 때 몸이 실려 나갔다가(체중 이동, 머리도 같이), 자세를 거두며 제자리로 돌아옵니다
   if (!free) Object.assign(foe, { art: me.art, act: null, stun: 0, open: 0, after: null, left: null, vx: 0, vy: 0 });
@@ -145,7 +144,6 @@ function artLand(s, k) {                      // free에서 꽂는 순간: 내 �
   const foe = fight.foes.filter(f => reach(f) < FIST_R + HEAD_R * f.size + ART_GAME.slack).sort((a, b) => reach(a) - reach(b))[0];
   if (!foe) return;
   const way = aimAt(me, foe);
-  fumble(foe);
   foe.hp -= ART_GAME.damage;
   foe.flash = 0.12;
   sparkAt(foeHead(foe), way, 7, COLOR.ink);

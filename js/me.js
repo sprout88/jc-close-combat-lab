@@ -224,6 +224,5 @@ function slantOf(foe) {                       // 적이 쥔 무기의 그려진 
   if (fight.me.duel?.foe === foe) return fight.me.duel.slant;
   const w = fight.me.flow;
   if (w?.foe === foe && !w.done && w.kind !== 'kali') return flowPose(w).angle;   // 칼리는 첫 대에 무기를 쳐 떨어뜨립니다
-  if (foe.act?.got) return turnTo(foe.act.item.angle, weaponOf(foe).angle, scoopK(foe.act));   // 막 집은 무기
   return foe.stun ? foe.angle + 0.8 : weaponOf(foe).angle;
 }
