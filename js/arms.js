@@ -277,7 +277,7 @@ function useHand() {
 }
 /* 크게 던지기: 당기는 동안에는(back까지) 마우스를 따라 겨누고, 팔이 앞으로 다 뻗는 순간 놓습니다(out). 옆으로 도는 휘두르기(우클릭)와 달리 보는 쪽의 한 줄 위에서만 움직입니다.
    총은 머리 뒤로 번쩍 치켜들었다가 위에서 아래로 곧게 내리꽂듯 뿌립니다.
-   몽둥이는 어깨 뒤로 뺐다가 빙글빙글 돌게 뿌립니다. 맞은 적은 총에 맞은 것처럼 무기를 놓치고, 더 멀리 밀려납니다.
+   몽둥이는 어깨 뒤로 뺐다가 빙글빙글 돌게 뿌립니다. 맞은 적은 총에 맞은 것처럼 굳고(총이 아닌 무기는 놓칩니다), 더 멀리 밀려납니다.
    일본도는 칼끝을 앞으로 둔 채 팔을 어깨 뒤로 훅 빼며 몸을 틀었다가, 창처럼 온몸으로 던집니다. 몽둥이와 일본도는 던질 때마다 내구도가 하나 답니다. */
 const PITCH = {                               // end 풀려나는 때, twist 어깨가 틀어지는 각도, fly 날아가는 시간, path 다 당긴 손, 놓는 손, 놓고 난 손의 자리(앞으로, 옆으로)
   pistol: { back: 0.2, out: 0.27, end: 0.6, twist: 0.3, fly: 0.7, path: [[-44, 25], [80, 4], [58, -6]] },
@@ -444,8 +444,8 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     if (!foe) continue;
     s.gone = true;
     foe.open = 0;
-    if (gunTool(s.tool) || s.tool === 'bat') {   // 한 대만큼 깎이고, 무기를 놓치며 밀려납니다
-      disarm(foe, true);
+    if (gunTool(s.tool) || s.tool === 'bat') {   // 한 대만큼 깎이며 밀려납니다. 총 든 적은 총을 쥔 채 굳었다가 다시 쏘고, 나머지는 무기를 놓칩니다
+      if (!shooter(foe)) disarm(foe); else if (!foe.pinned) Object.assign(foe, HALT);
       if (s.tool === 'bat') foe.hp -= 1;        // 던진 몽둥이는 둘을 깎습니다
       land(foe, s.angle);
       if (foe.hp > 0) Object.assign(foe, { stun: Math.max(THROWN_STUN, foe.def.daze), push: polar(vec(0, 0), s.angle, s.tool === 'bat' ? SWING.bat.push : 130), flung: true });
@@ -454,7 +454,6 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
       return;
     }
     const wound = headOf(foe);
-    if (shooter(foe)) disarm(foe, true);
     if (bladed(s.tool) && foe.hp > bladeHurt(s.tool)) { lodge(foe, s); return; }   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다. 누워 있어도 같고, 일어난 뒤에 뽑습니다
     land(foe, s.angle, 'thrown');
     if (s.rounds < 0) { Object.assign(fight.bodies.at(-1), { stuck: 'katana', rounds: 0 }); sound.stab(); splashAt(wound, s.angle, 12); return; }   // 부러진 일본도도 가슴에 꽂힌 채 남습니다

@@ -250,16 +250,13 @@ function rayHit(from, angle, far, r, head, size = 1) {   // 굵기가 r인 줄�
   return at < far ? at : null;
 }
 const bared = () => ({ type: 'fist', def: FOES.fist, rounds: undefined, clip: undefined, reload: 0, still: false });   // 무기를 잃고 맨주먹이 된 적. 탄창도 함께 잊어야, 재장전하던 총을 잃은 적이 다시 덤빕니다
-const BOUNCE = 165;                           // 튀어 온 총이 떨어지는, 나와의 거리. 손이 닿는 거리(STEEL.pull)보다 멀어서 걸어가 주워야 합니다
 function letFall(foe, from, to, hop = false) {   // 쥐고 있던 무기가 from에서 to로 떨어집니다. hop이면 튀어 가며 돕니다
   fence(to);
-  layKnife({ x: from.x, y: from.y, angle: foe.angle + 0.8, from, to, t: 0, tool: foe.def.tool, rounds: foe.rounds, ...(hop && { hop: 0.3 + dist(from, to) / 1400, turn: foe.angle + 0.8 }) });   // hop은 튀어 오는 시간
+  layKnife({ x: from.x, y: from.y, angle: foe.angle + 0.8, from, to, t: 0, tool: foe.def.tool, rounds: foe.rounds, ...(hop && { hop: 0.3 + dist(from, to) / 1400, turn: foe.angle + 0.8 }) });   // hop은 튀어 가는 시간
 }
-function disarm(foe, bounce = false) {        // 쥐고 있던 무기를 옆에 떨어뜨리고 맨주먹이 됩니다. 칼과 총은 주울 수 있습니다. bounce면 총은 내 쪽으로 튀어, 몇 걸음 앞에 떨어집니다. 가까운 적의 총은 비스듬히 옆으로 튑니다
-  const { tool } = foe.def, { me } = fight, far = dist(me, foe), mine = bounce && gunTool(tool);
-  if (!tool) return;
-  const from = polar(foe, foe.angle, 30), to = mine ? polar(me, aimAt(me, foe) + (Math.random() < 0.5 ? -1 : 1) * (far < BOUNCE + 60 ? 0.9 + Math.random() * 0.4 : Math.random() * 0.45), BOUNCE) : polar(foe, foe.angle + 1.2 * foe.hand, 62);
-  letFall(foe, from, to, mine);
+function disarm(foe) {                        // 쥐고 있던 무기를 옆에 떨어뜨리고 맨주먹이 됩니다. 떨어진 무기는 주울 수 있습니다
+  if (!foe.def.tool) return;
+  letFall(foe, polar(foe, foe.angle, 30), polar(foe, foe.angle + 1.2 * foe.hand, 62));
   Object.assign(foe, { ...bared(), ...HALT });
 }
 function layKnife(knife) {                     // 바닥이 어지럽지 않게, 너무 많으면 적이 놓친 오래된 것부터 치웁니다

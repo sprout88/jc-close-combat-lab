@@ -724,7 +724,7 @@ function drawFight() {
   for (const foe of [...foes].sort((a, b) => !!hotOf(a) - !!hotOf(b))) drawArms(foe);   // 때리는 주먹이 위로 옵니다
   if (up && RULES.guide) foes.forEach(drawTell);
   fight.shots.forEach(drawShot);
-  for (const o of fight.knives) if (o.hop) drawItem(o);   // 튀어 오는 총은 사람들 위로 보입니다
+  for (const o of fight.knives) if (o.hop) drawItem(o);   // 튀어 가는 무기는 사람들 위로 보입니다
   drawFx();
   const club = me.whip || me.flow?.kind === 'kali', over = club || me.pitch;           // 휘두르는 총은 맞는 머리 위로, 치켜든 총은 내 머리 위로 보입니다
   if (up && !over) drawArms(me);
