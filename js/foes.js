@@ -440,11 +440,10 @@ function flankPath(foe, to) {                  // 덤비는 적: 나를 사이�
 }
 function moveFoe(foe, dt) {
   if (foe.art) return;                        // 무술 시험판에 걸린 적은 내 각본(artOn)이 움직입니다
-  if (foe.freeze > 0) {                       // 맨손 타격에 맞은 적: 하던 자세 그대로 잠깐 굳습니다(artLand). 풀리면 뻗던 공격만 잇고, 나머지는 그만둡니다
+  if (foe.freeze > 0) {                       // 팔을 붙잡힌 적: 놓을 때까지 하던 자세 그대로 굳어 있습니다(pinGrab)
     foe.freeze -= dt;
     artSnap(foe, dt);
     foe.flash = Math.max(0, foe.flash - dt);
-    if (foe.freeze <= 0 && foe.act && foe.act.phase !== 'out') Object.assign(foe, { act: null, rest: 0.3, turn: false });
     return;
   }
   if (foe.down) foe.wrist = foe.bereft = null;   // 넘어지면 아파하기와 허탈해하기가 끝납니다
@@ -498,8 +497,11 @@ function moveFoe(foe, dt) {
     if (gap > 0 && !foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down) {   // 맞아 비틀거리는 동안은 물러나지 않습니다
       Object.assign(foe, polar(foe, aimAt(me, foe), BACKOFF.speed * Math.min(1, gap / 30) * dt)); fence(foe); } }
   fence(foe);
-  if (foe.down) { runDown(foe, dt); return; }
+  if (foe.down) { foe.jolt = null; runDown(foe, dt); return; }
+  const j = foe.jolt, off = j?.off ?? 0;      // 맨손에 젖혀진 고개는 숙임과 따로 셉니다. 맞으면서도 하던 공격을 계속합니다
+  if (j) foe.lean = vec(foe.lean.x - j.x * off, foe.lean.y - j.y * off);
   leanTo(foe, foeLean(foe), dt);
+  if (j) { foe.lean = vec(foe.lean.x + j.x * off, foe.lean.y + j.y * off); artSnap(foe, dt); }
   if (!foe.act) tuck(foe, foeHead, headOf(me), roomOf(foe));
   if (foe.act?.phase !== 'out') for (const o of fight.foes) if (o !== foe) tuck(foe, foeHead, foeHead(o), HEAD_R * (foe.size + o.size) + 4);
   if (foe.swept) checkHit(foe, was);

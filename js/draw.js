@@ -542,7 +542,7 @@ function drawSpike(a, angle, far, r, alpha) {  // a에서 angle 쪽으로 뻗은
 }
 function drawTell(foe) {
   const { act, def } = foe;
-  if (!hotOf(foe) || foe.freeze > 0) return;   // 맨손에 맞아 굳은 동안은 예고를 가립니다
+  if (!hotOf(foe) || foe.freeze > 0) return;   // 팔을 붙잡혀 굳은 동안은 예고를 가립니다
   const winding = act.phase === 'wind', full = winding ? Ease.cubicIn(clamp(act.t / def.wind[0], 0, 1)) : 1;   // 천천히 차다가 끝에서 확 몰아쳐, 다 차는 순간이 곧 때리는 순간입니다
   if (shooter(foe)) {                   // 총알은 줄 전체에 한꺼번에 닿으므로, 줄 전체가 함께 진해집니다. 둘레의 옅은 띠가 조여들어 줄과 하나가 되는 순간 쏩니다
     if (!winding && !(def.burst && act.phase === 'out')) return;   // 소총은 이어 쏘는 동안에도 줄이 남아 있습니다

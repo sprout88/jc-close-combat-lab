@@ -67,7 +67,7 @@ function artFill(tech, still, slow = 1, ease = null, from = 0, start = null) {
 const artWorld = (s, [x, y]) => beside(s.o, s.a, x, y);
 function startArt(tech, foe, still = false, slow = 1, ease = null, game = false, hands = null) {
   /* game이 true면 각본대로 적까지 움직이는 게임(맞을 때마다 하나씩 깎이고 죽어야 쓰러집니다), 'free'면 나만 각본대로 움직입니다.
-     free에서 적은 제 할 일을 하다가, 주먹이 머리에 실제로 닿을 때만 맞아 그 자리에서 굳습니다(artLand). foe는 겨눈 적이고 없어도 됩니다.
+     free에서 적은 제 할 일을 하다가, 주먹이 머리에 실제로 닿을 때만 맞습니다(artLand). 맞아도 하던 일은 계속합니다. foe는 겨눈 적이고 없어도 됩니다.
      hands는 시작할 때의 내 두 손 자리. 주면 앞 동작에서 끊기지 않고 이어집니다 */
   const { me } = fight, free = game === 'free';
   let a = me.angle, o = vec(me.x, me.y), from = 0;
@@ -118,7 +118,6 @@ const ART_GAME = {
   walk: 1,                                    // 때리는 동안 걷는 빠르기(평소에 곱함). 1이면 평소처럼 걷습니다
   close: 75,                                  // 내 몸에서 적의 머리까지 이보다 가까우면 팔꿈치, 멀면 잽과 크로스를 번갈아 냅니다. 팔꿈치가 닿는 거리(약 90)보다 짧게 둡니다
   slack: 6,                                   // 주먹이 머리에 닿았다고 보는 여유
-  freeze: 0.4,                                // 맞은 적이 하던 자세로 굳는 시간. 몸도 머리도 밀리지 않아, 이어 치면 계속 닿습니다
   keep: 0.6,                                  // 자세를 거둔 뒤에도 타격 차례(잽, 크로스)가 이어지는 시간
 };
 const artGap = foe => foe ? dist(fight.me, foeHead(foe)) : Infinity;   // 내 몸에서 적의 머리까지. 타격이 닿는지는 머리로 정하니 고를 때도 머리로 잽니다
@@ -137,7 +136,7 @@ function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 �
   me.combo = { n: n + 1, left: Infinity };
   return true;
 }
-function artLand(s, k) {                      // free에서 꽂는 순간: 내 주먹이 적의 머리에 닿았으면 맞습니다. 적은 몸도 머리도 그 자리에서 하던 자세 그대로 굳습니다
+function artLand(s, k) {                      // free에서 꽂는 순간: 내 주먹이 적의 머리에 닿았으면 맞습니다. 고개만 젖혀지고 하던 것은 끊기지 않아서, 맞으면서도 그대로 공격합니다
   const { me } = fight, hands = artHands(me), chest = chestOf(me), points = [1, -1].flatMap(side => [hands[side], elbow(polar(chest, me.angle + TAU / 4, side * 24), hands[side], side)]);   // 주먹과 팔꿈치가 닿는 곳
   const judge = ART_GAME.judge[s.tech.kind], spots = judge ? judge.map(([x, y]) => beside(s.o, s.a, x, y)) : points;   // kind가 있으면 정해 둔 자리로 판정합니다. 체중이 실려 나간 만큼은 치지 않고 처음 선 자리에서 잽니다
   const reach = f => Math.min(...spots.map(p => dist(p, artBase(f))));
@@ -149,14 +148,13 @@ function artLand(s, k) {                      // free에서 꽂는 순간: 내 �
   sparkAt(foeHead(foe), way, 7, COLOR.ink);
   sound.land();
   if (foe.hp <= 0) { drop(foe, null, way); return; }
-  foe.freeze = Math.max(foe.freeze ?? 0, ART_GAME.freeze);   // 붙잡혀 굳은 적은 그대로 굳어 있습니다
   if (foe.pinned) return;                     // 붙잡힌 적은 맞아도 자세가 바뀌지 않습니다
   artSnap(foe, 0);                            // 앞 반응이 남아 있으면 거두고 새로 젖힙니다
   const [ahead, aside] = k.foe?.h ?? [-6, 0], { scale } = ART_GAME.snap;
   foe.jolt = { ...beside(vec(0, 0), way + PI, (ahead - 10) * scale, aside * scale), t: 0, off: 0 };   // 나를 보는 쪽 기준으로 뒤(-)와 옆으로
 }
 const artBase = f => { const h = foeHead(f), j = f.jolt; return j ? vec(h.x - j.x * j.off * f.size, h.y - j.y * j.off * f.size) : h; };   // 젖혀지기 전의 머리
-function artSnap(foe, dt) {                   // 맞은 적의 고개: out초에 확 젖혀졌다가 back초에 걸쳐 돌아옵니다. foes.js가 굳어 있는 동안 부릅니다
+function artSnap(foe, dt) {                   // 맞은 적의 고개: out초에 확 젖혀졌다가 back초에 걸쳐 돌아옵니다. foes.js가 부릅니다
   const j = foe.jolt;
   if (!j) return;
   const { out, back } = ART_GAME.snap;
