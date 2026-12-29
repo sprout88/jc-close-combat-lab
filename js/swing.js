@@ -28,9 +28,10 @@ function kick() {
    일본도(katana): 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐 한 명만 벱니다.
    몽둥이(bat): 앞을 넓게 쓸어, 닿은 적을 모두 멀리 밀쳐 냅니다. 총 든 적은 넘어집니다.
    back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, curve 휘두르는 트윈, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도,
-   hurt 깎는 수(날붙이는 bladeHurt), stun 비틀거리는 시간, push 밀어내는 거리 */
+   hurt 깎는 수(날붙이는 bladeHurt), stun 비틀거리는 시간, push 밀어내는 거리,
+   walk 휘두르는 동안 걷는 빠르기(평소에 곱함. 없으면 ACT_WALK) */
 const SWING = {
-  slice: { back: 0.02, hit: 0.06, end: 0.16, curve: 'expoOut', arc: 0, near: 16, far: 68, twist: 0, push: 8, one: true },   // near 뺀 손, far 찌른 손(가슴에서 앞으로). 바로 이어서 찌를 수 있게 조금만 밉니다
+  slice: { back: 0.1, hit: 0.15, end: 0.45, walk: 1, curve: 'expoOut', arc: 0, near: 16, far: 68, twist: 0, push: 8, one: true },   // near 뺀 손, far 찌른 손(가슴에서 앞으로). 바로 이어서 찌를 수 있게 조금만 밉니다
   katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 1, stun: 0.5, push: 60, one: true },
   bat: { back: 0.15, hit: 0.35, end: 0.72, curve: 'cubicInOut', arc: 1.3, near: 48, far: 60, twist: 0.35, hurt: 2, stun: 0.6, push: 210 },
 };

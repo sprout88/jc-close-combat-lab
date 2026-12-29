@@ -57,11 +57,13 @@ function myPace() {                           // 걷는 빠르기(배). 때리�
 }
 const MAIM_WALK = 1;                          // 우클릭으로 팔을 꺾거나 손목을 치고 베는 동안 걷는 빠르기(배). 붙든 적도 같이 끌려옵니다(trail)
 const maiming = () => { const { me } = fight; return me.flow ? ['crack', 'kali'].includes(me.flow.kind) : !!(me.cut || me.whip || me.duel); };
+const ACT_WALK = 0.35;                        // 휘두르거나 던지는 동안 걷는 빠르기(배)
 function paceNow() {
   if (maiming()) return MAIM_WALK;
   if (fight.me.grab) return TOSS.walk;
   if (holding()) return 0;
-  return acting() ? 0.35 : 1;
+  const { swing } = fight.me;
+  return swing ? SWING[swing.tool].walk ?? ACT_WALK : acting() ? ACT_WALK : 1;
 }
 /* 내가 보는 쪽으로 숙이는 거리. 머리가 곧 맞는 자리라, 무엇을 하든 거의 같습니다. 때리고 던지고 붙잡는 동안에는 팔과 무기와 어깨만 움직입니다. 허공 잡기만은 몸을 앞으로 기울입니다. */
 const BOW = 8;
