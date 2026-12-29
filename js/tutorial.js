@@ -34,7 +34,7 @@ const LESSONS = [
 
   { id: 'gun', part: '총', title: '총 뺏기', text: '총구가 멈추면 곧 쏩니다. 그 순간 옆으로 비키세요. 가까이 붙어 총 쥔 팔이 청록색이 되면 F로 뺏습니다.', foes: { gun: 1 },
     goals: [goal('WASD', '총알 피하기', missed), goal('F', '총 뺏기', () => flowing('snatch')), goal('클릭', '쏘기', shooting)] },
-  { id: 'stagger', part: '총', title: '던져서 총잡이 멈추기', text: '멀리 있는 총잡이에게 E로 무기를 던지면 잠깐 굳었다가 다시 쏩니다. 그 틈에 다가가 F로 총을 뺏으세요.', tool: 'bat', foes: { gun: 1 },
+  { id: 'stagger', part: '총', title: '던져서 총잡이 멈추기', text: '멀리 있는 총잡이에게 E로 무기를 던지면 한동안 굳었다가 다시 쏩니다. 그 틈에 다가가 F로 총을 뺏으세요.', tool: 'bat', foes: { gun: 1 },
     goals: [goal('E', '던져 맞히기', () => play.struck && play.flying), goal('F', '총 뺏기', () => flowing('snatch')), goal('클릭', '쏘기', shooting)] },
   { id: 'rifle', part: '총', title: '소총', text: '소총은 줄이 굳으면 세 발을 잇달아 쏩니다. 비켜서 다가가 팔에 F를 누르면 뺏습니다. 뺏은 소총은 클릭을 누르고 있으면 이어 쏩니다.', foes: { rifle: 1 },
     goals: [goal('WASD', '총알 피하기', missed), goal('F', '소총 뺏기', () => flowing('wrest')), goal('클릭', '쏘기', shooting)] },

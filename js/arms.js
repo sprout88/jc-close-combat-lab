@@ -440,7 +440,7 @@ function thrownHits(s, at, f) {               // 날아가는 무기가 적의 �
   if (s.tool === 'bat') return lump || touchesTool(head, 'bat', at, s.angle + s.spin, HELD_SCALE);
   return touchesTool(head, s.rounds < 0 ? 'stump' : s.tool, at, s.angle, HELD_SCALE);   // 부러진 일본도는 남은 토막으로 봅니다
 }
-const THROWN_STUN = 0.6;                      // 던진 총이나 몽둥이에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값)
+const THROWN_STUN = 0.6;                      // 던진 총이나 몽둥이에 맞은 적이 경직되는 시간(적의 값이 더 길면 그 값). 총 든 적은 꽂힌 칼을 뽑아 던지는 시간(LODGE)만큼 굳고(reel), 그동안에도 총을 뺏을 수 있습니다
 function flyMine(s, was) {                    // 지나온 길을 잘게 나누어, 처음 닿은 적 하나를 쓰러뜨립니다
   for (let i = 1; i <= 6 && !s.gone; i++) {
     const at = lerp(was, s, i / 6), foe = fight.foes.find(f => !inHands(f) && thrownHits(s, at, f));
@@ -451,7 +451,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
       if (!foe.pinned) Object.assign(foe, HALT);
       if (s.tool === 'bat') foe.hp -= 1;        // 던진 몽둥이는 둘을 깎습니다
       land(foe, s.angle);
-      if (foe.hp > 0) Object.assign(foe, { stun: Math.max(THROWN_STUN, foe.def.daze), push: polar(vec(0, 0), s.angle, s.tool === 'bat' ? SWING.bat.push : 130), flung: true });
+      if (foe.hp > 0) Object.assign(foe, { reel: shooter(foe), stun: Math.max(shooter(foe) ? LODGE.pull + LODGE.toss : THROWN_STUN, foe.def.daze), push: polar(vec(0, 0), s.angle, s.tool === 'bat' ? SWING.bat.push : 130), flung: true });
       s.tool === 'bat' ? sound.bonk() : sound.whip();
       landItem({ ...s, ...polar(at, s.angle + Math.PI, 30) });
       return;

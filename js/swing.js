@@ -164,7 +164,7 @@ function clout(foe, way, { hurt, stun, push }) {   // 휘두른 무기에 맞은
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
   if (knife) wound(foe);                      // 날붙이는 즉발로 깎고 피도 흘리게 합니다
   foe.hp -= knife ? bladeHurt(fight.me.tool) : hurt;
-  jolt(foe, { stun: Math.max(stun, foe.def.daze), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
+  jolt(foe, { stun: Math.max(stun, foe.def.daze, foe.reel ? foe.stun : 0), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   if (foe.hp > 0) foe.open = 0;               // 맞으면 팔을 거두어, 파란 팔이 꺼집니다
   if (!knife) sparkAt(head, way, bat ? 10 : 16, COLOR.ink);
   if (!bat) splashAt(head, way, knife ? 10 : 8);

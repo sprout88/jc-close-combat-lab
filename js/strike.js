@@ -91,7 +91,7 @@ function land(foe, angle, cut = null) {       // cut은 던진 무기나 총에 
   foe.flash = 0.12;
   if (foe.act?.phase !== 'out' && !foe.pinned) {   // 주먹(잽)은 밀어내지 않고 그 자리에서 움찔하게 합니다. 붙잡힌 적은 뻗은 팔 그대로입니다
     if (cut) foe.push = polar(vec(0, 0), angle, 40);
-    Object.assign(foe, { stun: foe.def.daze, act: null, turn: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0 });
+    Object.assign(foe, { stun: Math.max(foe.reel ? foe.stun : 0, foe.def.daze), act: null, turn: false, rest: 0.3 + Math.random() * 0.5, vx: 0, vy: 0 });
   }
   sparkAt(at, angle, 5, COLOR.ink);
   sound.land();

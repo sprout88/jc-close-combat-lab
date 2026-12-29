@@ -200,7 +200,7 @@ const reloading = foe => !foe.act && shooter(foe) && foe.clip <= 0;
 const missedBy = foe => ({ t: 0, struck: !!foe.act.struck, hand: foe.hand });   // 방금 다 뻗은 공격. hand는 때린 손
 function ripeness(foe) {                      // [지금 열리는지, 까닭]
   const { me } = fight, { act, after } = foe, far = gapTo(foe);
-  if (foe.down || foe.stun || foe.wrist || foe.bereft) return [false, '비틀거리거나 아파함'];
+  if (foe.down || foe.stun && !(foe.reel && shooter(foe)) || foe.wrist || foe.bereft) return [false, '비틀거리거나 아파함'];
   if (shooter(foe)) {                         // 총 든 적은 재장전할 때도 늘 총을 쥔 팔을 뻗고 있어서, 손이 닿으면 언제든 파래집니다. 쏘는 순간만 빼고
     if (act?.phase === 'out') return [false, '쏘는 중'];
     if (fight.lost || me.pin || holding()) return [false, '내 손이 바쁨'];
