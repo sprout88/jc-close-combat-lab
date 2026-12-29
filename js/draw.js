@@ -432,7 +432,7 @@ function drawLife({ hp, full, shown = hp, sore = 0 }, { x, y }, color) {
   ctx.globalAlpha = 1;
 }
 function drawHead(o) {
-  const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead;
+  const head = headOf(o), mine = o === fight.me, color = mine ? COLOR.orange : o.pinned ? openBase(o) : COLOR.ink, hit = mine ? COLOR.red : COLOR.dead;
   sized(ctx, o, () => {
     paint(ctx, disc(head.x, head.y, HEAD_R), o.flash ? hit : color, 6.5);
     drawLife(o, head, color);
