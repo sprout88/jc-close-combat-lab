@@ -13,7 +13,7 @@ const FOE_KNOBS = [
   { path: ['near'], label: '공격을 시작하는 거리', min: 40, max: 1000, step: 5 },
   { path: ['step'], label: '내딛는 거리', min: 0, max: 1000, step: 5, except: ['gun', 'rifle'] },
   { path: ['reach'], label: '팔 길이', min: 30, max: 400, step: 5, only: ['fist', 'knife'] },
-  { path: ['arc'], label: '휘두르는 각도', min: 0.06, max: 3.14, step: 0.02, only: ['bat', 'katana'], show: v => `${Math.round(v * 2 / TAU * 360)}도` },
+  { path: ['arc'], label: '휘두르는 각도', min: 0.06, max: 3.14, step: 0.02, only: ['bat'], show: v => `${Math.round(v * 2 / TAU * 360)}도` },
   { path: ['track'], label: '겨눈 채 따라오는 빠르기', min: 0, max: 60, step: 1, only: ['gun', 'rifle'] },
   { path: ['lock'], label: '쏘기 전 조준이 멈추는 시간', min: 0, max: 2, step: 0.02, unit: '초', only: ['gun', 'rifle'] },
   { path: ['ammo'], label: '뺏은 총의 총탄 수', min: 1, max: 60, step: 1, unit: '발', only: ['gun', 'rifle'] },

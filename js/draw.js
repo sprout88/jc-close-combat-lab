@@ -507,9 +507,9 @@ function drawZone(list, r, alpha) {
   flat.setTransform(1, 0, 0, 1, 0, 0);
   flat.clearRect(0, 0, flat.canvas.width, flat.canvas.height);
 }
-function drawFan(foe, full, alpha) {           // 몽둥이나 일본도가 쓸고 갈 부채꼴. 둘 다 안쪽이 비어 있어서 파고들면 삽니다. 몽둥이는 휘두르는 쪽으로, 내려치는 일본도는 앞으로 차오릅니다
-  const { act, def, hand, angle } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, hub = polar(foot, angle, 8), chop = def.tool === 'katana', grip = def.hold ?? BAT_HAND, inner = grip + biteOf(def), outer = mix(inner, grip + longOf(def) + def.r, chop ? full : 1), edge = def.arc + (chop ? def.r / 110 : 0.05);
-  const from = angle + hand * edge, to = angle + hand * mix(edge, -edge, chop ? 1 : full), zone = new Path2D();
+function drawFan(foe, full, alpha) {           // 몽둥이가 쓸고 갈 부채꼴. 안쪽이 비어 있어서 파고들면 삽니다. 휘두르는 쪽으로 차오릅니다
+  const { act, def, hand, angle } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, hub = polar(foot, angle, 8), inner = BAT_HAND + biteOf(def), outer = BAT_HAND + longOf(def) + def.r, edge = def.arc + 0.05;
+  const from = angle + hand * edge, to = angle + hand * mix(edge, -edge, full), zone = new Path2D();
   zone.arc(hub.x, hub.y, outer, from, to, hand > 0);
   zone.arc(hub.x, hub.y, inner, to, from, hand < 0);
   zone.closePath();
@@ -521,14 +521,22 @@ function drawFan(foe, full, alpha) {           // 몽둥이나 일본도가 쓸�
 }
 function drawLine(foe, full, alpha) {          // 칼날이 지나갈 곧은 길. 끝이 뾰족합니다
   const { act, def } = foe, from = act.phase === 'out' ? act.from : foe, end = act.phase === 'out' ? stepOf(foe, 1) : polar(foe, wayOf(foe), strideOf(foe));
-  const at = (o, v) => weaponOf({ ...foe, x: o.x, y: o.y, act: { phase: 'out' } }, v), a = at(from, -1).bite, tip = at(end, 1), far = (dist(a, tip.b) + def.r) * full, point = Math.min(far, 16);
+  const at = (o, v) => weaponOf({ ...foe, x: o.x, y: o.y, act: { phase: 'out' } }, v), a = at(from, -1).bite, tip = at(end, 1), far = dist(a, tip.b) + def.r;
+  drawSpike(a, tip.angle, far * full, def.r, alpha);
+}
+function drawChopLine(foe, full, alpha) {      // 일본도가 내려칠 곧은 길. 단검과 같은 모양이고, 몸 가까이는 비어 있어서 파고들면 삽니다
+  const { act, def } = foe, foot = act.phase === 'wind' ? stepOf(foe, 1) : foe, { bite, b, angle } = weaponOf({ ...foe, x: foot.x, y: foot.y, act: { phase: 'out' } }, 1);
+  drawSpike(bite, angle, (dist(bite, b) + def.r) * full, def.r, alpha);
+}
+function drawSpike(a, angle, far, r, alpha) {  // a에서 angle 쪽으로 뻗은, 끝이 뾰족한 띠
+  const point = Math.min(far, 16);
   ctx.save();
   ctx.translate(a.x, a.y);
-  ctx.rotate(tip.angle);
+  ctx.rotate(angle);
   ctx.globalAlpha = alpha;
   ctx.fillStyle = COLOR.red;
   ctx.beginPath();
-  for (const [x, y] of [[0, -def.r], [far - point, -def.r], [far, 0], [far - point, def.r], [0, def.r]]) ctx.lineTo(x, y);
+  for (const [x, y] of [[0, -r], [far - point, -r], [far, 0], [far - point, r], [0, r]]) ctx.lineTo(x, y);
   ctx.fill();
   ctx.restore();
 }
@@ -545,6 +553,7 @@ function drawTell(foe) {
     return;
   }
   if (def.arc) { drawFan(foe, 1, 0.2); if (winding) drawFan(foe, full, 0.3); return; }
+  if (foe.type === 'katana') { drawChopLine(foe, 1, 0.3); if (winding) drawChopLine(foe, full, 0.5); return; }
   if (foe.type === 'knife') { drawLine(foe, 1, 0.3); if (winding) drawLine(foe, full, 0.5); return; }
   const list = sweepOf(foe);
   drawZone(list, def.r, 0.16);
