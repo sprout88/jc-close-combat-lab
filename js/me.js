@@ -53,12 +53,13 @@ const nearest = () => fight.foes.reduce((a, b) => !a || dist(fight.me, b) < dist
 const RECOIL = { slow: 0.35, back: 7 };       // 쏘는 동안(다음 발을 쏠 수 있을 때까지) 걸음이 느려지는 배율. 때릴 때(paceNow)와 같습니다. 반동에 어깨와 몸이 뒤로 밀리는 거리
 const recoilSlow = () => fight.me.shot ? RECOIL.slow : 1;   // 쏘면서 비켜 다니지 못하게, 이어 쏘는 동안은 내내 느립니다
 function myPace() {                           // 걷는 빠르기(배). 때리는 동안에도 조금은 걷습니다
-  return paceNow() * recoilSlow() * (fight.me.pin ? PIN.slow : 1);   // 적의 팔을 붙잡고 끄는 동안은 느립니다
+  return paceNow() * recoilSlow() * (fight.me.pin ? PIN.slow : 1);   // 적의 팔을 붙잡고 끄는 동안의 빠르기는 PIN.slow입니다
 }
 const MAIM_WALK = 1;                          // 우클릭으로 팔을 꺾거나 손목을 치고 베는 동안 걷는 빠르기(배). 붙든 적도 같이 끌려옵니다(trail)
 const maiming = () => { const { me } = fight; return me.flow ? ['crack', 'kali'].includes(me.flow.kind) : !!(me.cut || me.whip || me.duel); };
 function paceNow() {
   if (maiming()) return MAIM_WALK;
+  if (fight.me.grab) return TOSS.walk;
   if (holding()) return 0;
   return acting() ? 0.35 : 1;
 }

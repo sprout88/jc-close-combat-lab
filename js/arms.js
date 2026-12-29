@@ -6,7 +6,7 @@
    쓰러진 적에게 꽂힌 칼, 빗나간 무기, 쓰러진 적이 놓친 무기는 가까이서 F로 집어 다시 씁니다(pickUp). 집을 것이 없으면 쥔 무기를 옆에 내려놓습니다(layDown). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const trail = (w, to) => vec(to.x + fight.me.x - w.me.x, to.y + fight.me.y - w.me.y);   // 우클릭 반격 중에 내가 걸은 만큼 붙든 적의 자리(to)도 옮겨 갑니다. w.me는 시작할 때 내 자리
-const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 걷거나 때리지 못합니다
+const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 때리지 못하고, 뺏는 동안은 걷지도 못합니다
 const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 지금 두 손이 있는 자리(몸에서 본 자리). 다음 동작이 거기서 이어집니다
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const edged = () => bladed(fight.me.tool);
@@ -90,11 +90,11 @@ function hugGrab() {
   pinGrab(foe);
 }
 /* 파란 팔 붙잡기: 돌아서지 않고 보던 쪽을 그대로 보면서, 가까운 쪽 손으로 그 팔을 붙잡습니다.
-   붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 시간이 지나도 풀리지 않고, 내가 걸으면 적이 질질 끌려옵니다(나는 느려짐). 스페이스를 다시 누르면 메치고, 내가 맞으면 놓습니다.
-   reach 붙잡은 손이 내 가슴에서 떨어질 수 있는 거리(더 멀어지면 끌려옴), slow 끄는 동안 내 걸음, shiver 붙잡힌 팔이 떠는 크기,
+   붙잡힌 적은 몸은 하던 자세 그대로 굳고, 붙잡힌 팔만 부들부들 떱니다(handsOf). 시간이 지나도 풀리지 않고, 내가 걸으면 적이 질질 끌려옵니다. 스페이스를 다시 누르면 메치고, 내가 맞으면 놓습니다.
+   reach 붙잡은 손이 내 가슴에서 떨어질 수 있는 거리(더 멀어지면 끌려옴), slow 끄는 동안 내 걸음(평소에 곱함. 1이면 평소처럼), shiver 붙잡힌 팔이 떠는 크기,
    grab 내 손이 그 손목까지 뻗는 시간(expoOut), tug 붙잡은 뒤 적을 reach까지 홱 끌어당기는 시간, jerk 끌려올 때 적의 고개가 앞으로 쏠리는 정도,
    turn 붙잡은 채 마우스 쪽으로 도는 빠르기(평소 30), arm 붙잡힌 팔이 펼 수 있는 길이(어깨에서 손까지) */
-const PIN = { reach: 62, slow: 0.5, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12, turn: 6, arm: 58 };
+const PIN = { reach: 62, slow: 1, shiver: 2.4, grab: 0.07, tug: 0.16, jerk: 12, turn: 6, arm: 58 };
 const pinShake = p => beside(vec(0, 0), p.foe.angle, Math.sin(p.t * 61) * PIN.shiver, Math.sin(p.t * 49) * PIN.shiver);   // 붙잡힌 팔이 떠는 만큼(handsOf)
 const pinAt = p => armsOf(p.foe)[p.hand].hand;   // 붙잡은 적의 손(떠는 것까지)
 function pinFrame() {                         // 붙잡은 팔을 재는 내 가슴과 방향. 맨손으로 때리는 동안은 몸이 틀리고 쏠려도 때리기 전 자세로 재서, 붙잡힌 팔과 적이 휘둘리지 않습니다
