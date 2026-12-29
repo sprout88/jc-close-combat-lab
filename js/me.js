@@ -66,6 +66,17 @@ function paceNow() {
 const BOW = 8;
 const myLean = () => { const { shot, blow } = fight.me; return BOW + (shot ? RECOIL.back * kickOf(shot.t) : 0) + (blow?.mode === 'hug' ? mimeLean(blow) : 0); };   // 쏘면 몸이 반동에 밀리는 만큼 더 숙여서, 머리는 그대로 두고 어깨와 몸만 뒤로 갑니다
 const pivoting = () => { const { me } = fight; return acting() || holding() || me.steady > 0 || !!me.shot; };   // 동작이 몸을 돌리는 동안. 몸이 머리를 축으로 돌아, 머리는 제자리에 있습니다
+function facing(angle, dt) {                  // 마우스 쪽(터치면 가까운 적 쪽)으로 조금 돌아간 방향
+  if (pointer.touch) { const foe = nearest(); return foe ? turnTo(angle, aimAt(fight.me, foe), easeTo(dt, 16)) : angle; }
+  return pointer.seen ? turnTo(angle, mouseAngle(), easeTo(dt, fight.me.pin ? PIN.turn : 30)) : angle;   // 팔을 붙잡고는 적을 끌고 도느라 더 천천히 돕니다
+}
+function artTurn(s, dt) {                     // 팔을 붙잡은 채 때리는 동안에도 마우스 쪽으로 돕니다. 이어 때리면 자세를 거두고 돌 틈이 없기 때문입니다. 몸이 머리를 축으로 돌아 머리는 제자리입니다
+  const was = s.a, { x, y } = s.lean;
+  s.a = facing(was, dt);
+  const c = Math.cos(s.a - was), n = Math.sin(s.a - was);
+  s.lean = vec(x * c - y * n, x * n + y * c);
+  s.o = vec(s.o.x + x - s.lean.x, s.o.y + y - s.lean.y);
+}
 function moveMe(dt) {
   const me = fight.me, was = vec(me.x, me.y);
   me.flash = Math.max(0, me.flash - dt);
@@ -81,6 +92,7 @@ function moveMe(dt) {
       me.vx = mix(me.vx, x * speed, k);
       me.vy = mix(me.vy, y * speed, k);
       s.o = vec(s.o.x + me.vx * dt, s.o.y + me.vy * dt);
+      if (me.pin) artTurn(s, dt);
     }
     artOn(dt);
     if (s.free && me.art === s) { const at = vec(me.x, me.y); fence(me); s.o = vec(s.o.x + me.x - at.x, s.o.y + me.y - at.y); }   // 벽에 막히면 기준 자리도 같이 막힙니다
@@ -103,8 +115,7 @@ function moveMe(dt) {
   if (me.duel) duelOn(dt);
   if (me.pitch) pitchOn(dt);
   if (!holding() && ![me.swing, me.pitch, !me.blow?.done && me.blow].some(Boolean)) {   // 지르는 동안은 방향이 정해져 있고, 거둘 때부터 다시 마우스를 봅니다
-    if (pointer.touch) { const foe = nearest(); if (foe) me.angle = turnTo(me.angle, aimAt(me, foe), easeTo(dt, 16)); }
-    else if (pointer.seen) me.angle = turnTo(me.angle, mouseAngle(), easeTo(dt, me.pin ? PIN.turn : 30));   // 팔을 붙잡고는 적을 끌고 도느라 더 천천히 돕니다
+    me.angle = facing(me.angle, dt);
   }
   const { x, y } = walking(), k = easeTo(dt, 16), speed = ME.speed * myPace();
   me.vx = mix(me.vx, x * speed, k);

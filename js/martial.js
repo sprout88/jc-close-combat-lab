@@ -72,7 +72,7 @@ function startArt(tech, foe, still = false, slow = 1, ease = null, game = false,
   const { me } = fight, free = game === 'free';
   let a = me.angle, o = vec(me.x, me.y), from = 0;
   if (free) {
-    a = me.pin ? me.angle : foe ? aimAt(me, foe) : aiming() ? mouseAngle() : me.angle;   // 팔을 붙잡은 채로는 돌아서지 않고 보던 쪽으로 칩니다
+    a = me.pin ? me.angle : foe ? aimAt(me, foe) : aiming() ? mouseAngle() : me.angle;   // 팔을 붙잡은 채로는 보던 쪽으로 치기 시작해, 치는 동안 천천히 돕니다(artTurn)
   } else if (game) { a = aimAt(me, foe); o = polar(foe, a, -tech.d); from = tech.d - dist(me, foe); }
   const local = p => { const dx = p.x - o.x, dy = p.y - o.y, c = Math.cos(a), s = Math.sin(a); return [dx * c + dy * s, -dx * s + dy * c]; };
   const start = hands && { r: { w: local(hands[1]) }, l: { w: local(hands[-1]) }, a: bend(a, me.angle) };
