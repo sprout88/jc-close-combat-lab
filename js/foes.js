@@ -494,7 +494,7 @@ function moveFoe(foe, dt) {
   }
   keepHead(foe, vec(was.x + foe.lean.x * foe.size, was.y + foe.lean.y * foe.size), foeHead(foe), headOf(me), headRoom(foe));   // 몸은 나를 통과하고 머리만 막힙니다
   { const gap = def.near - BACKOFF.near - dist(foe, me);   // 자기 무기 끝이 닿는 거리보다 가까우면 뒷걸음질로 그 거리까지 물러납니다. 공격 중이거나 내 손에 붙들렸거나 두 팔을 다친 적은 빼고
-    if (gap > 0 && !foe.act && !foe.stun && !inHands(foe) && !crippled(foe) && !foe.down) {   // 맞아 비틀거리는 동안은 물러나지 않습니다
+    if (gap > 0 && !foe.act && !foe.stun && !foe.lodged && !foe.toss && !inHands(foe) && !crippled(foe) && !foe.down) {   // 맞아 비틀거리거나 꽂힌 칼을 뽑는 동안은 물러나지 않습니다
       Object.assign(foe, polar(foe, aimAt(me, foe), BACKOFF.speed * Math.min(1, gap / 30) * dt)); fence(foe); } }
   fence(foe);
   if (foe.down) { foe.jolt = null; runDown(foe, dt); return; }
