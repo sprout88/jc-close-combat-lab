@@ -16,19 +16,19 @@ const bladeHurt = tool => tool === 'katana' ? KATANA_HURT : BLADE_HURT;
      r 인디케이터와 잔상의 굵기의 절반. 그려진 주먹이나 날의 굵기와 같습니다 */
 const FOES = {
   // 곧게 뻗습니다
-  fist: { name: '주먹', hp: 4, hurt: 1, daze: 0.4, walk: 110, reach: 104, stay: 165, near: 118, step: 26, wind: [0.8, 'quadOut'], out: [0.17, 'expoOut'], back: [0.32, 'cubicInOut'], r: FIST_R },
+  fist: { name: '주먹', hp: 4, hurt: 1, daze: 0.4, walk: 180, reach: 104, stay: 165, near: 118, step: 26, wind: [0.8, 'quadOut'], out: [0.17, 'expoOut'], back: [0.32, 'cubicInOut'], r: FIST_R },
   // 허리께에서 곧고 가늘게 찌릅니다
-  knife: { name: '단검', hp: 4, hurt: 2, daze: 0.4, walk: 110, stay: 175, near: 120, step: 34, tool: 'dagger', bite: 'blade', reach: 78, wind: [0.8, 'quadOut'], out: [0.24, 'expoOut'], back: [0.4, 'cubicInOut'], r: 2.6 },
+  knife: { name: '단검', hp: 4, hurt: 2, daze: 0.4, walk: 180, stay: 175, near: 120, step: 34, tool: 'dagger', bite: 'blade', reach: 78, wind: [0.8, 'quadOut'], out: [0.24, 'expoOut'], back: [0.4, 'cubicInOut'], r: 2.6 },
   // 크게 휘두릅니다. bite는 맞는 부분이고, 손잡이 쪽은 맞지 않아 파고들면 삽니다. step은 굵은 끝이 닿도록 앞뒤로 발을 맞출 수 있는 거리입니다
-  bat: { name: '몽둥이', hp: 4, hurt: 2, daze: 0.4, walk: 110, ammo: 6, stay: 190, near: 135, step: 30, tool: 'bat', bite: 'barrel', arc: 0.85, wind: [0.8, 'quadOut'], out: [0.36, 'cubicInOut'], back: [0.6, 'cubicInOut'], r: 6.5 },
+  bat: { name: '몽둥이', hp: 4, hurt: 2, daze: 0.4, walk: 180, ammo: 6, stay: 190, near: 135, step: 30, tool: 'bat', bite: 'barrel', arc: 0.85, wind: [0.8, 'quadOut'], out: [0.36, 'cubicInOut'], back: [0.6, 'cubicInOut'], r: 6.5 },
   /* 검도의 정면 치기. 가운데로 겨누다가 머리 위로 치켜들고, 멀리서 곧게 내려칩니다. 옆으로 넓은 몽둥이와 달리 좁고 길고 빨라서, 옆으로 비키면 삽니다. 거두는 것이 느립니다.
      hold는 다 내려친 손의 자리. 날의 바깥쪽(tip)만 맞아서, 바짝 붙으면 삽니다 */
-  katana: { name: '일본도', hp: 4, hurt: 2, daze: 0.4, walk: 120, ammo: 5, stay: 210, near: 165, step: 40, hold: 48, tool: 'katana', bite: 'tip', arc: 0.14, wind: [0.8, 'quadOut'], out: [0.15, 'cubicInOut'], back: [0.7, 'cubicInOut'], r: 2.6 },
+  katana: { name: '일본도', hp: 4, hurt: 2, daze: 0.4, walk: 190, ammo: 5, stay: 210, near: 165, step: 40, hold: 48, tool: 'katana', bite: 'tip', arc: 0.14, wind: [0.8, 'quadOut'], out: [0.15, 'cubicInOut'], back: [0.7, 'cubicInOut'], r: 2.6 },
   /* 겨눈 곧은 줄로 한 발씩 쏩니다. 쏘는 순간 바로 맞습니다. 적은 총탄이 떨어지지 않지만 clip발마다 reload초 동안 재장전합니다.
      나는 재장전하지 못합니다. track은 겨누는 동안 총구가 나를 따라오는 빠르기(0이면 처음 겨눈 방향에 굳음), lock은 쏘기 직전 총구가 멈추는 시간. 그 사이에 줄에서 벗어나면 삽니다 */
-  gun: { name: '권총', hp: 4, hurt: 4, daze: 0.4, walk: 110, ammo: 6, clip: 4, reload: 1.5, track: 0, lock: 0.4, stay: 240, near: 380, step: 0, tool: 'pistol', wind: [0.8, 'quadOut'], out: [0.1, 'expoOut'], back: [0.75, 'cubicInOut'], r: 1.5 },
+  gun: { name: '권총', hp: 4, hurt: 4, daze: 0.4, walk: 180, ammo: 6, clip: 4, reload: 1.5, track: 0, lock: 0.4, stay: 240, near: 380, step: 0, tool: 'pistol', wind: [0.8, 'quadOut'], out: [0.1, 'expoOut'], back: [0.75, 'cubicInOut'], r: 1.5 },
   /* 소총: 권총처럼 겨눈 줄로 쏘지만, 줄이 굳으면 그 줄을 따라 rate초마다 burst발을 이어 쏩니다. 더 멀리서, 조금 빨리 겨누고, 탄창이 크고 재장전이 깁니다. 뺏으면 누르고 있는 동안 이어서 쏩니다 */
-  rifle: { name: '소총', hp: 4, hurt: 4, daze: 0.4, walk: 100, ammo: 15, clip: 9, burst: 3, rate: 0.1, spread: 0.05, reload: 2.2, track: 0, lock: 0.4, stay: 320, near: 520, step: 0, tool: 'rifle', wind: [0.7, 'quadOut'], out: [0.32, 'expoOut'], back: [0.5, 'cubicInOut'], r: 1.5 },
+  rifle: { name: '소총', hp: 4, hurt: 4, daze: 0.4, walk: 170, ammo: 15, clip: 9, burst: 3, rate: 0.1, spread: 0.05, reload: 2.2, track: 0, lock: 0.4, stay: 320, near: 520, step: 0, tool: 'rifle', wind: [0.7, 'quadOut'], out: [0.32, 'expoOut'], back: [0.5, 'cubicInOut'], r: 1.5 },
 };
 // 패널에서 고치는 값
 const LINEUP = { fist: 3, knife: 0, bat: 0, katana: 0, gun: 0, rifle: 0 };   // 나올 적의 수
