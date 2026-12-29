@@ -314,12 +314,31 @@ const crowded = foe => fight.foes.some(o => o !== foe && !gripped(o) && dist(foe
 const TYPE_OF = { dagger: 'knife', bat: 'bat', katana: 'katana', pistol: 'gun', rifle: 'rifle' };   // 그 무기를 쥔 적의 종류
 const kindOf = o => o.stuck ?? o.tool;
 const looseArms = () => [...fight.bodies.filter(o => o.how === 'thrown' && !o.pulled && o.stuck !== 'splinter' && o.t >= DROP_TIME), ...fight.knives.filter(o => !o.to && !SCRAP.includes(o.tool))];   // 집을 수 있게 놓여 있는 무기. 부러진 일본도(내구도 0)도 집을 수 있습니다
+/* 둘러싸기: 차례를 기다리는 적도 서 있지 않고, 나를 가운데 둔 원 위에 고르게 나뉜 자리(post)로 갑니다. 지금 서 있는 순서대로 나누어서 서로 엇갈리지 않습니다.
+   내가 한쪽으로 달아나면 그만큼 앞(ahead초 뒤의 나)을 가운데로 삼아, 몇 명은 앞질러 길을 막습니다. 멀리 떨어진 적은 hurry배로 뛰어와서 달려서는 떼어 놓을 수 없습니다. 가까이에서는 제 걸음이라 비켜 피할 틈이 있습니다.
+   settle은 내 움직임을 따라 앞을 고치는 빠르기(작으면 짧게 비켜서는 것에 흔들리지 않음), turn은 한 번에 원을 따라 도는 각도(나를 가로지르지 않게), run은 뛰기 시작하는 거리와 다 뛰는 거리, near·far 자리에 섰다고 보는 거리와 다시 나서는 거리 */
+const SURROUND = { ahead: 0.5, settle: 2.5, turn: 0.7, hurry: 2, run: [40, 140], near: 14, far: 60 };
+const center = () => { const { me } = fight, { x, y } = me.drift ?? me.moved; return vec(me.x + x * SURROUND.ahead, me.y + y * SURROUND.ahead); };   // 곧 내가 있을 자리
+function surround(dt) {
+  const { me } = fight, k = easeTo(dt, SURROUND.settle), was = me.drift ?? vec(0, 0);
+  me.drift = lerp(was, fight.lost ? vec(0, 0) : me.moved, k);
+  const mid = center(), ring = fight.foes.filter(f => !gripped(f) && !crippled(f)).map(foe => ({ foe, at: aimAt(mid, foe) })).sort((a, b) => a.at - b.at), step = TAU / ring.length;
+  let x = 0, y = 0;
+  ring.forEach(({ at }, i) => { x += Math.cos(at - i * step); y += Math.sin(at - i * step); });
+  const base = Math.atan2(y, x);              // 모두가 가장 적게 도는 자리
+  ring.forEach(({ foe, at }, i) => {
+    const { near, stay } = foe.def, way = at + clamp(bend(at, base + i * step), -SURROUND.turn, SURROUND.turn);
+    foe.post = polar(mid, way, clamp(dist(me, foe), Math.min(near - BACKOFF.near, stay), stay));   // 이미 안쪽에 있으면 물러나지 않고 그 거리에서 돕니다
+    fence(foe.post);
+  });
+}
+const hurryOf = left => mix(1, SURROUND.hurry, span(left, ...SURROUND.run));   // 갈 길이 많이 남았을수록 빨리 뜁니다
 // 차례를 받은 적이 다가와 때립니다. 차례는 박자(RULES.beat)에 맞춰 하나씩 나누어 주고, 결국 덤빌 수 있는 적은 모두 덤빕니다.
 function direct(dt) {
-  const { beat } = RULES, { foes, me } = fight;
+  const { beat } = RULES, { foes } = fight, mid = center();   // 달아나는 앞을 막은 적이 먼저 덤빕니다
   fight.beat -= dt;
   if (calmNow() || fight.beat > 0) return;
-  const next = foes.filter(f => !crippled(f) && !f.lodged && !f.turn && !f.stun && f.rest <= 0 && !(f.clip <= 0) && !f.act).sort((a, b) => dist(a, me) - dist(b, me));
+  const next = foes.filter(f => !crippled(f) && !f.lodged && !f.turn && !f.stun && f.rest <= 0 && !(f.clip <= 0) && !f.act).sort((a, b) => dist(a, mid) - dist(b, mid));
   if (!next.length) return;
   next[Math.floor(Math.random() * Math.min(2, next.length))].turn = true;
   fight.beat = beat;
@@ -460,11 +479,11 @@ function moveFoe(foe, dt) {
       foe.angle = foresee(foe);
       foe.slant = Math.atan2(HIP, far + 10);   // 허리에서 내 자리를 지나는 직선
     }
-    // 곧장 걸어와 서고, 한번 서면 내가 꽤 멀어질 때까지 그 자리를 지킵니다. 돌거나 물러나지 않습니다
-    const want = foe.turn ? def.near - 12 : def.stay;
-    if (far < want && (seen || !foe.turn)) foe.still = true; else if (foe.turn || far > want + 110) foe.still = false;
-    const path = foe.turn ? flankPath(foe, to) : to, queued = !foe.turn && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 44 * (foe.size + o.size) && Math.cos(aimAt(foe, o) - to) > 0.6);
-    const speed = foe.still || queued || !def.walk ? 0 : (def.walk + (foe.turn ? 80 : 0)) * pace;   // 앞에 선 사람이 있으면 그 뒤에 섭니다
+    // 차례를 받으면 때릴 수 있는 데까지 곧장 오고, 기다리는 동안은 나를 둘러싸는 자리(post)로 갑니다. 자리에 서면 조금 어긋나는 것은 그냥 둡니다
+    const goal = foe.turn ? me : foe.post ?? me, want = foe.turn ? def.near - 12 : SURROUND.near, left = dist(foe, goal) - want;
+    if (left < 0 && (seen || !foe.turn)) foe.still = true; else if (foe.turn || left > SURROUND.far) foe.still = false;
+    const path = foe.turn ? flankPath(foe, to) : aimAt(foe, goal), queued = !foe.turn && left < SURROUND.far && fight.foes.some(o => o !== foe && o.still && dist(foe, o) < 44 * (foe.size + o.size));   // 자리 가까이에 이미 누가 섰으면 그 곁에 섭니다
+    const speed = foe.still || queued || !def.walk ? 0 : Math.max(def.walk + (foe.turn ? 80 : 0), def.walk * hurryOf(left)) * pace;
     const [x, y] = steer(foe, Math.cos(path) * speed, Math.sin(path) * speed, (def.walk || SPREAD.speed) * pace), k = easeTo(dt, 8);
     foe.vx = mix(foe.vx, x, k);
     foe.vy = mix(foe.vy, y, k);

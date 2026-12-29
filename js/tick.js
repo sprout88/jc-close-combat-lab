@@ -109,6 +109,7 @@ function tickFight(dt) {
   fight.ghosts = fight.ghosts.filter(g => g.age < 0.12);
   if (fight.lost) fight.wait += dt;
   moveMe(dt);
+  surround(dt);
   if (!fight.lost) direct(dt);
   for (const foe of [...fight.foes]) { moveFoe(foe, dt); dragArms(foe); }
   punchHit();
