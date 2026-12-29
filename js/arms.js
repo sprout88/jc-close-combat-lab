@@ -455,7 +455,7 @@ function flyMine(s, was) {                    // 지나온 길을 잘게 나누�
     }
     const wound = headOf(foe);
     if (shooter(foe)) disarm(foe, true);
-    if (bladed(s.tool) && foe.hp > BLADE_HURT) { lodge(foe, s); return; }   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다. 누워 있어도 같고, 일어난 뒤에 뽑습니다
+    if (bladed(s.tool) && foe.hp > bladeHurt(s.tool)) { lodge(foe, s); return; }   // 던진 칼은 벤 것과 같이 깎고, 죽지 않으면 몸에 꽂힌 채 남습니다. 누워 있어도 같고, 일어난 뒤에 뽑습니다
     land(foe, s.angle, 'thrown');
     if (s.rounds < 0) { Object.assign(fight.bodies.at(-1), { stuck: 'katana', rounds: 0 }); sound.stab(); splashAt(wound, s.angle, 12); return; }   // 부러진 일본도도 가슴에 꽂힌 채 남습니다
     const body = fight.bodies.at(-1), sword = s.tool === 'katana';
@@ -477,7 +477,7 @@ const drawnOut = ({ t }) => Ease.quadIn(span(t, LODGE.grip, LODGE.pull)) * LODGE
 const hiltAt = o => polar(lodgeSpot(o), o.lodged.angle + Math.PI, drawnOut(o.lodged));
 function lodge(foe, s) {
   wound(foe);
-  foe.hp -= BLADE_HURT;
+  foe.hp -= bladeHurt(s.tool);
   jolt(foe, { stun: Math.max(foe.stun, foe.def.daze), push: polar(vec(0, 0), s.angle, 20) });
   foe.lodged = { tool: s.tool, rounds: s.rounds < 0 ? 0 : s.rounds, angle: s.angle, t: 0, strain: false };   // 부러진 일본도는 내구도 0으로 꽂힙니다
   if (foe.down) topple(foe, foe.down.angle);   // 누워 있던 적은 다시 처음부터 누워 있습니다

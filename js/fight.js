@@ -3,9 +3,10 @@
 /* 시간은 실제 초, 길이는 방(HALL)의 단위입니다. 내가 맞는 자리는 머리뿐이고, 판정은 그려진 모습과 똑같습니다. */
 const HEAD_R = 21, FIST_R = 11.5;             // 머리와 주먹의 반지름. 그림과 판정이 같은 값을 씁니다
 const ME = { hp: 10, speed: 250 };
-/* 내가 적을 깎는 수: 주먹과 몽둥이는 1, 날붙이(단검, 일본도)는 BLADE_HURT(피가 솟지만 나중에 더 깎이지는 않습니다), 총은 GUN_HURT.
+/* 내가 적을 깎는 수: 주먹과 몽둥이는 1, 단검은 BLADE_HURT, 일본도는 KATANA_HURT(부러져도 같고, 둘 다 피가 솟지만 나중에 더 깎이지는 않습니다), 총은 GUN_HURT.
    적이 나를 깎는 수는 FOES의 hurt입니다 */
-const BLADE_HURT = 2, GUN_HURT = 2;
+const BLADE_HURT = 2, KATANA_HURT = 4, GUN_HURT = 2;
+const bladeHurt = tool => tool === 'katana' ? KATANA_HURT : BLADE_HURT;
 
 /* 적의 종류마다 공격은 하나입니다.
      hp 버티는 수    hurt 내가 맞으면 깎이는 수    daze 맞으면 경직되는 시간    walk 걷는 속도(때리러 갈 때는 80 더 빠름)
@@ -19,7 +20,7 @@ const FOES = {
   // 허리께에서 곧고 가늘게 찌릅니다
   knife: { name: '단검', hp: 4, hurt: 2, daze: 0.4, walk: 110, stay: 175, near: 120, step: 34, tool: 'dagger', bite: 'blade', reach: 78, wind: [0.8, 'quadOut'], out: [0.24, 'expoOut'], back: [0.4, 'cubicInOut'], r: 2.6 },
   // 크게 휘두릅니다. bite는 맞는 부분이고, 손잡이 쪽은 맞지 않아 파고들면 삽니다. step은 굵은 끝이 닿도록 앞뒤로 발을 맞출 수 있는 거리입니다
-  bat: { name: '몽둥이', hp: 4, hurt: 2, daze: 0.4, walk: 110, ammo: 3, stay: 190, near: 135, step: 30, tool: 'bat', bite: 'barrel', arc: 0.85, wind: [0.8, 'quadOut'], out: [0.36, 'cubicInOut'], back: [0.6, 'cubicInOut'], r: 6.5 },
+  bat: { name: '몽둥이', hp: 4, hurt: 2, daze: 0.4, walk: 110, ammo: 6, stay: 190, near: 135, step: 30, tool: 'bat', bite: 'barrel', arc: 0.85, wind: [0.8, 'quadOut'], out: [0.36, 'cubicInOut'], back: [0.6, 'cubicInOut'], r: 6.5 },
   /* 검도의 정면 치기. 가운데로 겨누다가 머리 위로 치켜들고, 멀리서 곧게 내려칩니다. 옆으로 넓은 몽둥이와 달리 좁고 길고 빨라서, 옆으로 비키면 삽니다. 거두는 것이 느립니다.
      hold는 다 내려친 손의 자리. 날의 바깥쪽(tip)만 맞아서, 바짝 붙으면 삽니다 */
   katana: { name: '일본도', hp: 4, hurt: 2, daze: 0.4, walk: 120, ammo: 5, stay: 210, near: 165, step: 40, hold: 48, tool: 'katana', bite: 'tip', arc: 0.14, wind: [0.8, 'quadOut'], out: [0.15, 'cubicInOut'], back: [0.7, 'cubicInOut'], r: 2.6 },

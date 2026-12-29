@@ -28,7 +28,7 @@ function kick() {
    일본도(katana): 적과 같은 정면 치기(KENDO). 머리 위로 치켜들었다가 곧게 내려쳐 한 명만 벱니다.
    몽둥이(bat): 앞을 넓게 쓸어, 닿은 적을 모두 멀리 밀쳐 냅니다. 총 든 적은 넘어집니다.
    back 뒤로 다 빼는 때, hit 다 휘두르는 때, end 풀려나는 때, curve 휘두르는 트윈, arc 양쪽으로 도는 각도, near·far 옆과 정면에서 손이 나가는 거리, twist 몸이 틀어지는 각도,
-   hurt 깎는 수(날붙이는 BLADE_HURT), stun 비틀거리는 시간, push 밀어내는 거리 */
+   hurt 깎는 수(날붙이는 bladeHurt), stun 비틀거리는 시간, push 밀어내는 거리 */
 const SWING = {
   slice: { back: 0.1, hit: 0.15, end: 0.45, curve: 'expoOut', arc: 0, near: 16, far: 68, twist: 0, push: 8, one: true },   // near 뺀 손, far 찌른 손(가슴에서 앞으로). 바로 이어서 찌를 수 있게 조금만 밉니다
   katana: { back: 0.13, hit: 0.23, end: 0.6, curve: 'line', arc: 0.22, near: 18, far: 64, twist: 0.12, hurt: 1, stun: 0.5, push: 60, one: true },
@@ -162,7 +162,7 @@ function swingHit() {                         // 지나온 길을 잘게 나누�
 function clout(foe, way, { hurt, stun, push }) {   // 휘두른 무기에 맞은 적: way 쪽으로 비스듬히 밀려납니다. 날붙이에 맞으면 피를 흘리고, 몽둥이에 맞으면 튕겨 나갑니다
   const from = aimAt(fight.me, foe), head = foeHead(foe), knife = edged(), bat = fight.me.tool === 'bat';
   if (knife) wound(foe);                      // 날붙이는 즉발로 깎고 피도 흘리게 합니다
-  foe.hp -= knife ? BLADE_HURT : hurt;
+  foe.hp -= knife ? bladeHurt(fight.me.tool) : hurt;
   jolt(foe, { stun: Math.max(stun, foe.def.daze), flung: !knife, push: polar(vec(0, 0), from + bend(from, way) * 0.35, push) });
   if (foe.hp > 0) foe.open = 0;               // 맞으면 팔을 거두어, 파란 팔이 꺼집니다
   if (!knife) sparkAt(head, way, bat ? 10 : 16, COLOR.ink);
@@ -214,11 +214,11 @@ function duelOn(dt) {
   me.duel = null;
   next();
 }
-function cutWrist({ foe, side, mark }) {      // 손목을 벤 적은 단검처럼 즉발로 깎이고 피를 흘리며, 놓아줍니다. 그 팔은 영영 못 씁니다
+function cutWrist({ foe, side, mark }) {      // 손목을 벤 적은 즉발로 깎이고, 버티면 피를 흘리며 놓여납니다. 그 팔은 영영 못 씁니다
   const turn = aimAt(fight.me, foe);
   splashAt(mark, turn + side * 0.8, 12);
   sound.cut();
   wound(foe);
-  if ((foe.hp -= BLADE_HURT) <= 0) drop(foe, 'sever', foe.angle); else hurtArm(foe, side, turn, true);
+  if ((foe.hp -= KATANA_HURT) <= 0) drop(foe, 'sever', foe.angle); else hurtArm(foe, side, turn, true);
   wear();
 }

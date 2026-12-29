@@ -92,6 +92,7 @@ const TUNE_MOVES = [
   [19, base => { for (const own of [kept.bat, base?.bat]) if (own?.hp === 10) own.hp = FOES.bat.hp; }],   // 몽둥이 적의 체력을 다른 적과 같게
   [20, base => { for (const id of ['fist', 'knife', 'bat', 'katana', 'gun']) for (const own of [kept[id], base?.[id]]) if (own?.hp === 8) own.hp = FOES[id].hp; }],   // 적의 체력을 반으로
   [21, () => { for (const id of ['bat', 'katana']) if (kept[id]) kept[id].ammo = FOES[id].ammo; }],   // 몽둥이(3)와 일본도(5)의 내구도를 줄이면서, 저장된 값도 코드의 값으로
+  [22, () => { if (kept.bat) kept.bat.ammo = FOES.bat.ammo; }],   // 몽둥이의 내구도를 두 배(6)로
 ];
 function loadTune() {
   try { kept = JSON.parse(recall(TUNE_KEY)) ?? {}; } catch {}
