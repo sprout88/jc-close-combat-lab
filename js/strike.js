@@ -104,12 +104,12 @@ function counter(foe) {
   if (armed(foe)) flowInto(foe, foe.def.tool === 'rifle' ? 'wrest' : 'snatch');
 }
 /* 업어치기(붙잡은 맨손인 적에게 스페이스, pinToss): 확 끌어당기며 등을 돌리고(pull), 어깨 위로 거꾸로 뒤집어 넘겨(flip), 바닥에 메친 채 잠깐 누릅니다(hold).
-   버티는 수와 상관없이 끝납니다. 쥐던 무기는 옆에 내려놓고 맨손으로 메칩니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
+   버티는 수와 상관없이 끝납니다. 쥐던 무기는 오른손에 쥔 채로 메칩니다. 메치는 동안 발과 머리는 제자리에 멈춥니다.
    무적이 아닙니다. 그동안 발이 묶이는데 다른 적은 평소처럼 덤빕니다. 맞아도 끝까지 메치고, 쓰러지면 놓칩니다(loseGrip). */
 const TOSS = { pull: 0.13, flip: 0.27, hold: 0.14, near: 30, far: 116 };   // 세 토막의 시간, 끌어당긴 거리, 떨어지는 거리
 function toss(foe) {
   const me = fight.me, turn = aimAt(me, foe);
-  if (me.tool) { putDown(); Object.assign(me, { tool: null, shot: null, raise: null, sheath: 0, noto: 0 }); }
+  Object.assign(me, { shot: null, raise: null, sheath: 0, noto: 0 });   // 쥔 무기는 그대로 쥐고 있습니다
   drop(foe);
   closeArms();     // 한 번에 한 명만 메칩니다. 다음 사람은 다시 빗나가게 해야 합니다
   const body = fight.bodies.at(-1), grip = foe.openHand, side = -grip;   // 잡은 팔(grip)을 같은 쪽 어깨에 걸치고, 그 안쪽으로 돌아 들어갑니다
@@ -139,6 +139,7 @@ function runToss(dt) {
   }
   if (over < TOSS.pull + TOSS.flip + TOSS.hold) return;
   o.toss = me.grab = null;
+  if (gunTool(me.tool)) me.raise = { t: 0 };  // 총은 다시 들어 겨눕니다
   me.steady = 0.25;                           // 돌아선 몸이 자세를 잡는 동안에도 머리는 제자리에 있습니다
   next();
 }

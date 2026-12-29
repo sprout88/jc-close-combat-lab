@@ -736,7 +736,7 @@ function drawFight() {
     paint(ctx, disc(x + (size - 1) * 70, y + (size - 1) * 90, 30), COLOR.ink, 0);   // 떠 있는 만큼 떨어진 그림자
     ctx.globalAlpha = 1;
     drawBody(me.grab, COLOR.grey);
-    for (const hand of Object.values(gripHands(chestOf(me)))) drawFist(hand, COLOR.orange);   // 움켜쥔 손은 적의 몸 위로 보입니다
+    drawArms(me);                             // 움켜쥔 손과 쥔 무기는 적의 몸 위로 보입니다
   }
   if (up) drawHead(me);
   if (up && me.pitch) drawArms(me);
