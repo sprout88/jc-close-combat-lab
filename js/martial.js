@@ -92,7 +92,7 @@ function artOn(dt) {                          // moveMe가 부릅니다. 기술�
   while (s.fired < keys.length && keys[s.fired].t <= s.t) artFx(s, keys[s.fired++]);
   if (s.free) {                               // 자세를 다 거두면 눌러 둔 다음 타격이 나갑니다. 안 눌렀으면 keep초 안에 누를 때 이어집니다
     const end = s.t >= keys.at(-1).t;
-    if (s.queued && end) { const hands = artHands(me); me.art = null; artStrike(hands); return; }   // 몸과 머리가 제자리로 돌아온 뒤에야 다음 타격이 나갑니다. 클릭만으로 앞으로 밀려 나가지 않습니다
+    if (s.queued && end) { const hands = artHands(me); me.art = null; me.tool ? strike() : artStrike(hands); return; }   // 몸과 머리가 제자리로 돌아온 뒤에야 다음 타격이 나갑니다. 클릭만으로 앞으로 밀려 나가지 않습니다
     if (end) { me.art = null; if (me.combo) me.combo.left = ART_GAME.keep; }
     return;
   }

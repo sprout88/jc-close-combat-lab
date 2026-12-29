@@ -1,7 +1,7 @@
 // 맨손: 때리기와 업어치기
 
 /* ───────── 때리기 ─────────
-   맨손의 클릭은 타격(artStrike, martial.js)입니다. 여기의 손(me.blow)은 무기를 집거나(pick), 칼을 던지거나(throw), 파란 팔을 노리거나(sway), 허공을 잡는(hug) 손입니다.
+   맨손의 클릭은 타격(artStrike, martial.js)입니다. 여기의 손(me.blow)은 칼을 던지거나(throw), 파란 팔을 노리거나(sway), 허공을 잡는(hug) 손입니다.
    맞은 적은 land로 움찔합니다. 마지막 한 대를 맞으면 그 자리에 털썩 쓰러집니다. */
 const BLOW = { hit: 0.09, end: 0.52 };   // 다 뻗는 때, 다 거두는 때(0.43초 동안 거두고, 그동안은 다시 뻗지 못합니다). 뻗는 거리는 RULES.arm입니다
 const blowTimes = b => b?.mode === 'hug' ? { hit: MIME_HIT, end: MIME_END } : BLOW;
@@ -34,13 +34,13 @@ function strike() {
   if (me.tool === 'dagger') { swingWith('slice'); return; }
   artStrike();                                // 맨손 클릭은 한 번에 한 타격: 잽, 크로스, 팔꿈치(martial.js)
 }
-// 손의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다. 허공 잡기는 두 손을 다 내밀고(mimeHands), 나머지는 집으려는 무기나 노리는 파란 팔로 곧게 뻗습니다
+// 손의 자리. p는 0(겨눔)에서 1(다 뻗음)까지입니다. 그림과 판정이 함께 씁니다. 허공 잡기는 두 손을 다 내밀고(mimeHands), 나머지는 노리는 파란 팔로 곧게 뻗습니다
 function myFist(p) {
   const { me } = fight, { blow } = me;
   if (blow?.mode === 'hug') return mimeHands(blow)[me.hand];
   const chest = chestOf(me), guard = beside(chest, me.angle, 32, me.hand * 15);
-  const goal = blow?.body ?? (blow?.mode === 'sway' ? armsOf(blow.foe)[blow.foe.openHand].hand : null);   // 집으려는 무기나 노리는 파란 팔
-  const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), blow.body ? STEEL.pull : RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
+  const goal = blow?.mode === 'sway' ? armsOf(blow.foe)[blow.foe.openHand].hand : null;   // 노리는 파란 팔
+  const to = goal ? polar(chest, aimAt(chest, goal), Math.min(dist(chest, goal), RULES.arm)) : polar(chest, me.angle, me.tool === 'dagger' ? STEEL.reach : RULES.arm);
   return lerp(guard, to, p);
 }
 /* 칼의 클릭: 언제나 정면으로 찌릅니다(SWING.slice). 그인 적은 즉발로 깎이고 피가 튑니다(wound). */
@@ -77,11 +77,11 @@ function touchesArm(at, foe) {                // 파래진 팔에만 판정이 �
   const { shoulder, joint, hand } = armsOf(foe)[foe.openHand];
   return Math.min(offLine(at, shoulder, joint), offLine(at, joint, hand)) < FIST_R + ARM_R || dist(at, hand) < FIST_R + handR(foe);
 }
-function punchHit() {                         // 나와 적이 다 움직인 뒤에 봅니다. 파란 팔을 노린 손(sway)만 판정이 있고, 허공 잡기와 던지거나 집는 손은 다 뻗으면 끝입니다
+function punchHit() {                         // 나와 적이 다 움직인 뒤에 봅니다. 파란 팔을 노린 손(sway)만 판정이 있고, 허공 잡기와 던지는 손은 다 뻗으면 끝입니다
   const b = fight.me.blow;
   if (!b || b.done || b.was === undefined) return;
   if (b.mode === 'sway') { swayHit(b); return; }
-  if (b.p >= 1) { b.done = true; if (b.body) pull(b.body); }
+  if (b.p >= 1) b.done = true;
 }
 /* 맞은 적은 걷거나 쉬거나 당기거나 거두던 중이거나 모두 비틀거리고, 그동안 또 맞으면 더 비틀거립니다. 이미 뻗은 공격만 끊기지 않습니다.
    한 명을 계속 때려 묶어 둘 수 있지만, 그동안 다른 적은 막지 못합니다. */

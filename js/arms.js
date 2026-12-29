@@ -29,7 +29,7 @@ function pull(body) {
   sparkAt(body, aimAt(body, fight.me), 6, COLOR.orange);
   sound.ready();
 }
-/* 뺏기와 줍기와 내려놓기(F): 무기를 든 적의 팔이 파라면 그 무기를 뺏습니다(counter). 없으면 파랗게 보이는 무기로 손을 뻗어 집습니다.
+/* 뺏기와 줍기와 내려놓기(F): 무기를 든 적의 팔이 파라면 그 무기를 뺏습니다(counter). 없으면 파랗게 보이는 무기를 누르는 순간 바로 쥡니다. 손을 뻗고 거두는 시간이 없어 곧바로 때릴 수 있습니다.
    무기를 쥐고 있으면 그 자리에 내려놓고 바꿔 듭니다. 집을 것이 없으면 쥔 무기를 옆에 내려놓고 맨손이 됩니다.
    때리는 도중에 누르면, 누를 때 하려던 것(plan)을 끝나고 나서 합니다. 바꿔 들려다 멀어졌다고 쥔 것을 내려놓지는 않습니다. */
 function pickUp(plan) {
@@ -45,13 +45,13 @@ function pickUp(plan) {
     return;
   }
   if (plan === 'rob' || !item && (plan === 'pick' || !me.tool)) return;
+  letLoose();
   if (acting()) { me.queued = item ? 'pick' : 'lay'; return; }
   if (!item) { layDown(); return; }
-  fight.on = true;                            // 대치 중에 내려놓은 무기로 다시 손을 뻗으면 싸움이 시작됩니다
+  fight.on = true;                            // 대치 중에 내려놓은 무기를 다시 집으면 싸움이 시작됩니다
   if (me.tool) putDown();
-  Object.assign(me, { tool: null, shot: null, raise: null, lay: null, angle: aimAt(me, item), hand: 1 });
-  sound.slip();
-  me.blow = { t: 0, p: 0, far: 1, done: false, mode: 'pick', body: item };
+  Object.assign(me, { tool: null, shot: null, raise: null, lay: null, dump: null, hand: 1 });
+  pull(item);
 }
 const restSlant = () => { const { me } = fight; return gunTool(me.tool) ? gripOf(me).angle : (me.tool === 'katana' ? swordRest().angle : steelAngle(0)) + 1.2 * me.up; };   // 쥐고만 있는 무기의 그려진 방향
 function putDown(angle = restSlant()) {       // 쥔 무기를 옆에 내려놓습니다. 남은 총탄과 내구도는 그대로이고, 다시 주울 수 있습니다

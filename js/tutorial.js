@@ -7,7 +7,7 @@
 const TRIES = 10;
 const mine = () => fight.me, pinning = () => !!mine().pin;
 const missed = () => fight.foes.some(f => f.after && !f.after.struck), allDown = () => !alive(), flowing = kind => mine().flow?.kind === kind;
-const shooting = () => mine().shot?.t < 0.1, picking = () => !!mine().blow?.body, hitWith = tool => play.struck && !!mine().swing && mine().tool === tool;
+const shooting = () => mine().shot?.t < 0.1, picking = () => !!mine().tool && mine().tool !== play.held, hitWith = tool => play.struck && !!mine().swing && mine().tool === tool;
 const goal = (key, label, is, need) => ({ key, label, is, need });
 // id는 해낸 기록이 저장된 이름이니 바꾸지 않고, 내용이 바뀐 단계는 새 id를 씁니다. part는 목록에서 묶는 이름, floor는 바닥에 놓인 무기, bare는 붙잡지 않은 동안 맨손으로 되돌리는 것
 const LESSONS = [
