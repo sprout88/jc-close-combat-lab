@@ -238,20 +238,23 @@ function pinOn(dt) {                          // moveMe가 부릅니다
   fence(foe);
   stride(foe, was, dt);
 }
-/* 막아 주는 적: 스페이스로 팔을 붙잡은 적은 나 대신 맞습니다(foes.js가 coverOf로 보고 coverHit을 부릅니다).
-   총알과 주먹은 거기서 막히고, 칼과 몽둥이와 일본도는 그 적을 깎고 꿰뚫어 나에게도 닿습니다. */
+/* 막아 주는 적: 스페이스로 팔을 붙잡은 적은 나를 막아 줍니다(foes.js가 coverOf로 봅니다).
+   총알은 그 적이 대신 맞아 깎이고(coverHit), 주먹은 막기만 하고 깎이지 않습니다(coverBlock). 칼과 몽둥이와 일본도는 그 적을 다치지 않게 지나쳐 나에게 닿습니다. 다른 적의 근접 공격에 죽어 버리면 방패로 쓸 수 없기 때문입니다. */
 function coverOf() {                          // 막아 주는 자리: 머리와 두 어깨
   const foe = fight.me.pin?.foe;
   if (!foe) return [];
   const chest = chestOf(foe);
   return [{ at: foeHead(foe), r: HEAD_R * foe.size }, ...[-1, 1].map(side => ({ at: polar(chest, foe.angle + TAU / 4, side * 24), r: 13.5 }))];
 }
-function coverHit(angle, hurt = 1) {          // hurt는 깎이는 수. 다 깎이면 내가 손을 놓아 쓰러집니다
+function coverBlock(angle) {                  // 막는 순간의 불똥과 소리
+  sparkAt(foeHead(fight.me.pin.foe), angle, 6, COLOR.ink);
+  sound.land();
+}
+function coverHit(angle) {                    // 총알에 하나 깎입니다. 다 깎이면 내가 손을 놓아 쓰러집니다
   const { foe } = fight.me.pin;
   foe.flash = 0.12;
-  sparkAt(foeHead(foe), angle, 6, COLOR.ink);
-  sound.land();
-  if ((foe.hp -= hurt) > 0) return;
+  coverBlock(angle);
+  if (--foe.hp > 0) return;
   unpin(foe);
   drop(foe, 'shot', angle);
 }

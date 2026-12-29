@@ -81,13 +81,9 @@ function checkHit(foe, was) {                 // 한 걸음 사이를 잘게 나
   for (let i = 1; i <= n; i++) {
     const k = i / n, w = weaponOf({ ...foe, x: mix(was.x, foe.x, k), y: mix(was.y, foe.y, k), act: { phase: 'out' } }, mix(v0, v1, k));
     if (i === n && !(w.short < 0.5)) fight.ghosts.push({ a: w.bite ?? w.a, b: w.b, r: def.r, age: 0 });
-    const hits = (at, r = HEAD_R, part = def.bite) => def.tool === 'katana' && part === def.bite ? w.short >= 0.95 && offEdge(at, w) < r + def.r : def.tool ? touchesTool(at, part, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
+    const hits = (at, r = HEAD_R) => def.tool === 'katana' ? w.short >= 0.95 && offEdge(at, w) < r + def.r : def.tool ? touchesTool(at, def.bite, w.a, w.angle, HELD_SCALE, r, w.short) : dist(at, w.a) < r + def.r;
     if (foe.act.done) continue;               // 공격 하나는 한 번만 맞습니다
-    if (!foe.act.pierced && coverOf().some(c => hits(c.at, c.r, heldAs(foe)))) {   // 팔을 붙잡힌 적이 대신 맞습니다. 몽둥이는 손잡이까지 걸립니다
-      coverHit(foe.angle, def.hurt);
-      if (!def.tool) { foe.act.done = true; continue; }   // 주먹은 붙든 적에게서 멈춥니다
-      foe.act.pierced = true;                             // 칼, 몽둥이, 일본도는 붙든 적을 꿰뚫고 나까지 닿습니다. 총은 fire에서 막힙니다
-    }
+    if (!def.tool && coverOf().some(c => hits(c.at, c.r))) { foe.act.done = true; coverBlock(foe.angle); continue; }   // 주먹은 팔을 붙잡힌 적에게서 막힙니다. 칼, 몽둥이, 일본도는 그 적을 다치지 않게 지나쳐 나에게 닿습니다. 총은 fire에서 막힙니다
     if (hits(head)) { foe.act.done = true; if ((foe.act.struck = takeHit(foe.angle, def.hurt, bladed(def.tool))) && fight.lost && foe.type === 'katana') fight.me.down.slash = foe.hand; }
   }
 }

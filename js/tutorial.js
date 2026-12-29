@@ -38,7 +38,7 @@ const LESSONS = [
     goals: [goal('E', '던져 맞히기', () => play.struck && play.flying), goal('F', '총 뺏기', () => flowing('snatch')), goal('클릭', '쏘기', shooting)] },
   { id: 'rifle', part: '총', title: '소총', text: '소총은 줄이 굳으면 세 발을 잇달아 쏩니다. 비켜서 다가가 팔에 F를 누르면 뺏습니다. 뺏은 소총은 클릭을 누르고 있으면 이어 쏩니다.', foes: { rifle: 1 },
     goals: [goal('WASD', '총알 피하기', missed), goal('F', '소총 뺏기', () => flowing('wrest')), goal('클릭', '쏘기', shooting)] },
-  { id: 'pincover', part: '총', title: '사람 방패', text: '붙잡은 적은 총알과 주먹을 대신 맞아 줍니다. 칼과 몽둥이는 막지 못합니다. 총을 쥔 채 적을 붙잡고 그 뒤에서 쏘세요.', tool: 'pistol', foes: { fist: 1, gun: 2 },
+  { id: 'pincover', part: '총', title: '사람 방패', text: '붙잡은 적은 총알과 주먹을 막아 주고, 총알에만 다칩니다. 칼과 몽둥이는 막지 못합니다. 총을 쥔 채 적을 붙잡고 그 뒤에서 쏘세요.', tool: 'pistol', foes: { fist: 1, gun: 2 },
     goals: [goal('스페이스', '팔 붙잡기', pinning), goal('', '붙잡은 적이 총알 막기', () => play.covered, 3), goal('클릭', '붙잡은 채 쏘기', () => pinning() && shooting())] },
 
   { id: 'fight', part: '실전', title: '맨손 셋', text: '이제 맞으면 체력이 줄어듭니다. 배운 것을 섞어 모두 쓰러뜨리세요.', foes: { fist: 3 }, real: true, goals: [goal('', '모두 쓰러뜨리기', allDown, 1)] },
