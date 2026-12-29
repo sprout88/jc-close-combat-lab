@@ -6,7 +6,7 @@
    쓰러진 적에게 꽂힌 칼, 빗나간 무기, 쓰러진 적이 놓친 무기는 가까이서 F로 집어 다시 씁니다(pickUp). 집을 것이 없으면 쥔 무기를 옆에 내려놓습니다(layDown). */
 const STEEL = { reach: 48, far: 620, fly: 1.1, pull: 100 };   // 찌를 때 가슴에서 손까지, 던진 칼이 나는 거리와 시간, 꽂힌 칼을 뽑을 수 있는 거리
 const trail = (w, to) => vec(to.x + fight.me.x - w.me.x, to.y + fight.me.y - w.me.y);   // 우클릭 반격 중에 내가 걸은 만큼 붙든 적의 자리(to)도 옮겨 갑니다. w.me는 시작할 때 내 자리
-const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 때리지 못하고, 뺏는 동안은 걷지도 못합니다
+const holding = () => !!(fight.me.grab || fight.me.flow || fight.me.cut || fight.me.whip || fight.me.duel);   // 업어치거나 반격으로 끝내는 동안. 때리지 못하지만 걸을 수는 있습니다
 const reachOf = me => { const hands = handsOf(me, chestOf(me)); return { [-1]: inBody(me, hands[-1]), 1: inBody(me, hands[1]) }; };   // 지금 두 손이 있는 자리(몸에서 본 자리). 다음 동작이 거기서 이어집니다
 const bladed = tool => tool === 'dagger' || tool === 'katana';
 const edged = () => bladed(fight.me.tool);

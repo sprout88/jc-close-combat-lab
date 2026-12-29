@@ -55,8 +55,8 @@ const recoilSlow = () => fight.me.shot ? RECOIL.slow : 1;   // 쏘면서 비켜 
 function myPace() {                           // 걷는 빠르기(배). 때리는 동안에도 조금은 걷습니다
   return paceNow() * recoilSlow() * (fight.me.pin ? PIN.slow : 1);   // 적의 팔을 붙잡고 끄는 동안의 빠르기는 PIN.slow입니다
 }
-const MAIM_WALK = 1;                          // 우클릭으로 팔을 꺾거나 손목을 치고 베는 동안 걷는 빠르기(배). 붙든 적도 같이 끌려옵니다(trail)
-const maiming = () => { const { me } = fight; return me.flow ? ['crack', 'kali'].includes(me.flow.kind) : !!(me.cut || me.whip || me.duel); };
+const MAIM_WALK = 1;                          // 우클릭으로 팔을 꺾거나 손목을 치고 베는 동안과 F로 무기를 뺏는 동안 걷는 빠르기(배). 붙든 적도 같이 끌려옵니다(trail)
+const maiming = () => { const { me } = fight; return !!(me.flow || me.cut || me.whip || me.duel); };
 const ACT_WALK = 0.35;                        // 휘두르거나 손을 뻗는 동안 걷는 빠르기(배)
 function paceNow() {
   if (maiming()) return MAIM_WALK;

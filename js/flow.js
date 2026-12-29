@@ -22,7 +22,7 @@ function flowInto(foe, kind) {
     t: 0, kind, foe, turn, slant, side: foe.openHand, from: hand, reach, start: vec(foe.x, foe.y),
     to: polar(me, turn, Math.min(dist(me, foe), FLOW[kind].near)), me: vec(me.x, me.y), look: foe.angle, tool: foe.def.tool, gun: shooter(foe), done: false,
   };
-  Object.assign(me, { blow: null, shot: null, raise: null, queued: false, hand: 1, vx: 0, vy: 0, angle: turn, sheath: 0, noto: 0, flow });
+  Object.assign(me, { blow: null, shot: null, raise: null, queued: false, hand: 1, angle: turn, sheath: 0, noto: 0, flow });
   if (kind === 'kali') sound.land();
 }
 function flowOn(dt) {
