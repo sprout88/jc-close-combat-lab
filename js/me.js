@@ -61,9 +61,8 @@ const ACT_WALK = 0.35;                        // 휘두르거나 손을 뻗는 �
 function paceNow() {
   if (maiming()) return MAIM_WALK;
   if (fight.me.grab) return TOSS.walk;
-  if (holding()) return 0;
   const { swing, pitch, blow } = fight.me;
-  if (pitch || blow?.mode === 'throw') return 1;   // 던지는 동안은 느려지지 않습니다
+  if (pitch || ['throw', 'sway'].includes(blow?.mode)) return 1;   // 던지거나, 뺏으려고 손을 뻗는 동안은 느려지지 않습니다
   return swing ? SWING[swing.tool].walk ?? ACT_WALK : acting() ? ACT_WALK : 1;
 }
 /* 내가 보는 쪽으로 숙이는 거리. 머리가 곧 맞는 자리라, 무엇을 하든 거의 같습니다. 때리고 던지고 붙잡는 동안에는 팔과 무기와 어깨만 움직입니다. 허공 잡기만은 몸을 앞으로 기울입니다. */
