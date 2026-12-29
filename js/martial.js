@@ -111,7 +111,8 @@ function artStop() {                          // 기술을 하다 내가 쓰러�
 const ART_GAME = {
   trio: ['잽', '크로스', '팔꿈치'],           // 클릭마다 차례로 나가는 타격(원투에 팔꿈치)
   reach: 150, cone: 0.7,                      // 겨눌 적을 찾는 거리(몸끼리)와 마우스 쪽에서 벌어진 각도
-  prep: 0.25,                                 // 타격을 준비하는 시간. 각본의 준비 구간을 이 길이로 맞춥니다
+  prep: 0.09,                                 // 타격을 준비하는 시간. 각본의 준비 구간을 이 길이로 맞춥니다
+  back: 0.1,                                  // 꽂은 뒤 자세를 거두는 시간. 다 거두면 다음 타격이 나가므로, prep과 함께 연타의 빠르기를 정합니다(한 대에 약 0.22초)
   damage: 1,                                  // 맨손 한 대에 깎는 체력
   snap: { out: 0.03, back: 0.15, scale: 1.2 },   // 맞은 적의 고개가 젖혀지는 시간, 돌아오는 시간, 각본의 반응(h)에 곱하는 정도. 판정은 젖혀지기 전 자리로 합니다
   judge: { far: [[86, 4], [41, 0]], close: [[56, -8], [30, -10]] },   // 타격이 닿는 자리(내 발에서 겨눈 쪽으로 앞, 옆). 멀리서 치는 것과 붙어서 치는 것이 각각 하나씩입니다
@@ -132,6 +133,7 @@ function artStrike(hands = null) {            // 맨손 클릭 한 번에 한 �
   const name = lab.on && lab.range ? artRange(foe) : forced ? forced[n % forced.length] : artGap(foe) < ART_GAME.close ? '팔꿈치' : ['잽', '크로스'][n % 2];   // 게임: 붙으면 팔꿈치, 아니면 잽과 크로스를 번갈아
   const tech = artCombo([name], false), cut = tech.keys[0].t - ART_GAME.prep;
   tech.keys = tech.keys.map(k => ({ ...k, t: k.t - cut }));
+  tech.keys.at(-1).t = tech.keys.at(-2).t + ART_GAME.back;
   startArt(tech, foe, false, 1, null, 'free', hands);
   me.combo = { n: n + 1, left: Infinity };
   return true;
